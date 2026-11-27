@@ -1113,6 +1113,7 @@ const AUDIO_MODES = [
 ];
 
 const EMOTION_ARCS = [
+  'Auto AI (Menyesuaikan Naskah)',
   'Hook Mengejutkan',
   'Ketegangan Sunyi / Mengintai',
   'Penampakan Monster / Ancaman',
@@ -1593,7 +1594,7 @@ function newProject(mode = 'director') {
     idea: '',
     hooks: [],
     selectedHookIdx: -1,
-    emotionArcs: ['Hook Mengejutkan', 'Ketegangan Sunyi / Mengintai', 'Plot Twist Terbongkar'],
+    emotionArcs: [],
     story: '',
     viralAudit: null,
     characters: [],
@@ -3173,13 +3174,24 @@ function stage0HTML(p) {
 
       <!-- ALUR EMOSI PER KLIP -->
       <div class="card sub mt-12">
-        <strong style="color:#fff;display:block;margin-bottom:8px">📈 Pengatur Emosi per Klip (Emotion Arc)</strong>
+        <div class="row between mb-12">
+          <div>
+            <strong style="color:#fff;display:block">📈 Alur Emosi per Klip (Emotion Arc)</strong>
+            <span class="status-txt">Bisa dibiarkan <b>Auto AI</b> agar emosi tiap klip diatur otomatis sesuai cerita & jenis film.</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn xs ai" onclick="autoEmotionArcAI()" ${busyKeys.has('emo-auto') ? 'disabled' : ''}>
+              ${busyKeys.has('emo-auto') ? '<span class="spin"></span> Mengatur…' : '✦ Atur Emosi Otomatis (AI)'}
+            </button>
+            <button type="button" class="btn xs ghost" onclick="resetEmotionArcAuto()">↺ Reset Auto AI</button>
+          </div>
+        </div>
         <div class="grid-3">
           ${Array.from({ length: cnt }, (_, i) => `
             <div>
               <label style="margin-top:2px">Klip ${String(i + 1).padStart(2, '0')}</label>
               <select onchange="setEmotionArc(${i}, this.value)">
-                ${EMOTION_ARCS.map((em) => `<option value="${esc(em)}" ${(p.emotionArcs?.[i] || EMOTION_ARCS[i % EMOTION_ARCS.length]) === em ? 'selected' : ''}>${esc(em)}</option>`).join('')}
+                ${EMOTION_ARCS.map((em) => `<option value="${esc(em)}" ${(p.emotionArcs?.[i] || EMOTION_ARCS[0]) === em ? 'selected' : ''}>${esc(em)}</option>`).join('')}
               </select>
             </div>
           `).join('')}
@@ -3269,6 +3281,64 @@ function setEmotionArc(idx, val) {
   active.emotionArcs = active.emotionArcs || [];
   active.emotionArcs[idx] = val;
   saveProject(true);
+}
+
+function resetEmotionArcAuto() {
+  if (!active) return;
+  const cnt = Math.max(1, Number(active.clipCount || 3));
+  active.emotionArcs = Array.from({ length: cnt }, () => EMOTION_ARCS[0]);
+  saveProject(true);
+  renderStudio();
+  showToast('Semua klip dikembalikan ke Auto AI.', 'good');
+}
+
+async function autoEmotionArcAI() {
+  if (!active) return;
+  saveStory(true);
+  const cnt = Math.max(1, Number(active.clipCount || 3));
+  const contextText = (active.story || active.idea || '').trim();
+  if (!contextText) {
+    return showToast('Isi ide cerita atau buat naskah dulu agar AI bisa menyesuaikan emosinya.', 'warn');
+  }
+  busyKeys.add('emo-auto');
+  renderStudio();
+  try {
+    const preset = getFilmPreset(active);
+    const allowed = EMOTION_ARCS.filter((x) => !x.startsWith('Auto AI'));
+    const schema = {
+      type: 'OBJECT',
+      properties: {
+        emotions: {
+          type: 'ARRAY',
+          items: { type: 'STRING' }
+        }
+      },
+      required: ['emotions']
+    };
+    const raw = await callGeminiText({
+      jsonSchema: schema,
+      prompt: `Tentukan alur emosi paling pas dan alami untuk ${cnt} klip film pendek berikut dari awal sampai akhir.
+Jenis Film & Era: ${preset.label} (${preset.era})
+Cerita / Ide:
+${contextText.slice(0, 1800)}
+
+Pilih emosi yang paling cocok dari daftar berikut (atau ringkas setara jika perlu):
+${allowed.join(', ')}
+
+Kembalikan TEPAT ${cnt} item emosi berurutan dari Klip 01 sampai Klip ${String(cnt).padStart(2, '0')}.`
+    });
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed.emotions) ? parsed.emotions.slice(0, cnt) : [];
+    while (list.length < cnt) list.push(allowed[list.length % allowed.length]);
+    active.emotionArcs = list;
+    saveProject(true);
+    showToast(`Emosi ${cnt} klip diatur otomatis oleh AI sesuai cerita!`, 'good');
+  } catch (e) {
+    showToast('Gagal mengatur emosi otomatis: ' + e.message, 'error');
+  } finally {
+    busyKeys.delete('emo-auto');
+    renderStudio();
+  }
 }
 
 function saveStory(silent = false) {
@@ -4103,7 +4173,11 @@ async function generateStoryAI() {
     const chosenHook = active.selectedHookIdx >= 0 && active.hooks?.[active.selectedHookIdx]
       ? `HOOK 3 DETIK WAJIB DIPAKAI: "${active.hooks[active.selectedHookIdx].hook}"`
       : '';
-    const arcText = Array.from({ length: cnt }, (_, i) => `Klip ${String(i + 1).padStart(2, '0')}: ${active.emotionArcs?.[i] || 'Dramatis'}`).join(' | ');
+    const arcText = Array.from({ length: cnt }, (_, i) => {
+      const rawEmo = active.emotionArcs?.[i] || EMOTION_ARCS[0];
+      const emoLabel = rawEmo.startsWith('Auto AI') ? 'Otomatis sesuai alur & ketegangan adegan' : rawEmo;
+      return `Klip ${String(i + 1).padStart(2, '0')}: ${emoLabel}`;
+    }).join(' | ');
 
     const out = await callGeminiText({
       systemInstruction: `Kamu adalah sutradara & penulis skenario film pendek AI kelas bioskop untuk TikTok, Reels, dan Shorts. Tulis dalam Bahasa Indonesia yang sangat visual, menegangkan, dan realistis. Setiap adegan HARUS didesain ramah AI Video (1–2 aksi utama jelas per klip, minim gerakan rumit yang rawan glitch, kuat di ekspresi, pencahayaan, kabut/bayangan, dan tempo) serta mematuhi durasi ketat ${dur} detik per klip untuk ${eng.name}.`,
@@ -4368,7 +4442,8 @@ async function generateVideoPromptAI(clipIdx) {
     const meta = active.clipMeta?.[clipIdx] || {};
     const cam = meta.camera && !meta.camera.startsWith('Auto') ? meta.camera : preset.cameraVibe;
     const light = meta.lighting && !meta.lighting.startsWith('Auto') ? meta.lighting : (active.location?.lighting || preset.lightingVibe);
-    const emotion = meta.emotion || active.emotionArcs?.[clipIdx] || 'Dramatis';
+    const rawEmotion = meta.emotion || active.emotionArcs?.[clipIdx] || EMOTION_ARCS[0];
+    const emotion = rawEmotion.startsWith('Auto AI') ? 'Otomatis sesuai alur adegan & ketegangan naskah' : rawEmotion;
 
     const castRef = (active.characters || [])
       .map((c, i) => `@Image${i + 1} (${c.name}): ${c.ageGender}, ${c.ethnicityFace}, head/hair: ${c.hair}, wardrobe/texture: ${c.clothing}, distinctive: ${c.distinctive}`)
@@ -4440,7 +4515,7 @@ Strict Cinematic & Anti-Glitch Rules:
     active.clipMeta[clipIdx] = {
       camera: CAMERA_PRESETS[0],
       lighting: LIGHTING_PRESETS[0],
-      emotion,
+      emotion: rawEmotion,
       ...(active.clipMeta[clipIdx] || {}),
       status: active.clipMeta?.[clipIdx]?.status === 'done' ? 'done' : 'prompt'
     };
