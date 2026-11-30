@@ -897,7 +897,7 @@ const FILM_PRESETS = [
   { id: 'dokumenter', label: '🎥 Mini-Dokumenter / Edukasi Sejarah', era: 'Cinematic Historical / Educational Reenactment', desc: 'National Geographic / Netflix documentary reenactment aesthetic, rich authentic textures', cameraVibe: 'smooth observational tracking shot with informative wide-to-medium framing', lightingVibe: 'natural documentary sunlight or authentic period practical lighting', motionVibe: 'authentic purposeful historical activity, grounded realistic body language', openingPose: 'subject actively engaged in authentic historical craft or journey' }
 ];
 
-const CAT_THEMES = ['Kuliner & Usaha Kecil', 'Persahabatan', 'Drama Keluarga', 'Komedi', 'Kehidupan Sehari-hari', 'Kerja & Uang', 'Romansa', 'Situasi Tak Terduga'];
+const CAT_THEMES = ['Misteri kecil','Petualangan mini','ASMR keseharian','Kebaikan kecil','Komedi salah paham','Kucing di tempat kerja','Kuliner & Usaha Kecil', 'Persahabatan', 'Drama Keluarga', 'Komedi', 'Kehidupan Sehari-hari', 'Kerja & Uang', 'Romansa', 'Situasi Tak Terduga'];
 const CAT_STYLES = [
   { val: 'Hyper-Realistic Cinematic Cat Drama (live-action film look, expressive realistic cats)', label: 'Drama Kucing Sinematik Hiper-Realistis' },
   { val: 'Cinematic 3D Animated Feature Film (Pixar/DreamWorks-level fur & expressive lighting)', label: 'Film Animasi 3D Sinematik' },
@@ -1060,10 +1060,11 @@ function newCatProjectObj(mode = 'quick', overrides = {}) {
     id: uid('cat'),
     title: 'Drama Kucing Tanpa Judul',
     mode,
+    audioMode: 'visual',
     subMode: mode === 'guided' ? 'idea' : '',
     engine: 'veo31',
     language: 'Bahasa Indonesia',
-    theme: CAT_THEMES[0],
+    theme: 'Kuliner & Usaha Kecil',
     visualStyle: CAT_STYLES[0].val,
     aspect: '9:16',
     clipCount: 3,
@@ -3097,6 +3098,14 @@ function createCatProject(mode = 'quick') {
 
 function saveCatStageInputs() {
   if (!activeCat) return;
+  if ($('catSound')) activeCat.audioMode=$('catSound').value;
+  if ($('catActing')) activeCat.actingStyle=$('catActing').value;
+  if ($('catPattern')) activeCat.storyPattern=$('catPattern').value;
+  if ($('catAnchor')) activeCat.sceneAnchor=$('catAnchor').value;
+  if ($('catMusic')) activeCat.musicStyle=$('catMusic').value;
+  if ($('catHook')) activeCat.hookStyle=$('catHook').value;
+  if ($('catEnding')) activeCat.endingStyle=$('catEnding').value;
+  if ($('catSpeech')) activeCat.speechStyle=$('catSpeech').value;
   if ($('catTitle')) activeCat.title = $('catTitle').value;
   if ($('catEngine')) activeCat.engine = $('catEngine').value;
   if ($('catLang')) activeCat.language = $('catLang').value;
@@ -3166,14 +3175,15 @@ function renderCatStudio() {
           </select>
         </div>
         <div>
-          <label>Bahasa Dialog</label>
-          <select id="catLang" onchange="saveCatStageInputs(); saveCatProject(true);">
+          <label for="catLang">${catSoundId(c)==='voice'?'Bahasa narator':'Bahasa dialog'}${catNoWords(c)?' (mode tanpa dialog)':''}</label>
+          <select id="catLang" ${catNoWords(c)?'disabled':''} onchange="saveCatStageInputs(); saveCatProject(true);">
             <option value="Bahasa Indonesia" ${c.language === 'Bahasa Indonesia' ? 'selected' : ''}>Bahasa Indonesia</option>
             <option value="English" ${c.language === 'English' ? 'selected' : ''}>English</option>
           </select>
         </div>
       </div>
 
+      ${catControls(c)}
       <div class="row between mt-12">
         <label style="margin:0">Ide Cerita Kucing</label>
         <button class="btn xs ghost" onclick="catSparkIdeaAI()" ${busyKeys.has('cat-spark') ? 'disabled' : ''}>
@@ -3181,6 +3191,7 @@ function renderCatStudio() {
         </button>
       </div>
       <textarea id="catIdea" class="mt-8" placeholder="Contoh: Kucing oyen membuka warung nasi goreng kecil di pinggir jalan dan diremehkan kucing persia kaya..." onchange="saveCatStageInputs(); saveCatProject(true);">${esc(c.idea)}</textarea>
+      ${catIdeaPicker(c)}
 
       <div class="row mt-12">
         <button class="btn ai small" onclick="generateCatFullAI()" ${busyKeys.has('cat-full') ? 'disabled' : ''}>
@@ -3199,9 +3210,10 @@ function renderCatStudio() {
 
     <div class="card mt-12">
       <div class="card-head">
-        <h4>🐾 Karakter Kucing &amp; Character Sheet 4:3</h4>
+        <h4>🐾 Karakter Kucing &amp; Hewan Lain · Character Sheet 4:3</h4>
         <button class="btn xs good" onclick="activeCat.cats.push({name:'Kucing Baru',species:'',fur:'',face:'',outfit:'',trait:''}); saveCatProject(true); renderCatStudio();">+ Tambah Kucing</button>
       </div>
+      ${guestPicker()}
       ${(c.cats || []).map((k, i) => {
         const imgKey = `cat_sheet_${c.id}_${i}`;
         const img = previewImages[imgKey];
@@ -3217,10 +3229,12 @@ function renderCatStudio() {
               </div>
             </div>
             <div class="grid-3 mt-8">
-              <input value="${esc(k.name)}" placeholder="Nama" onchange="activeCat.cats[${i}].name=this.value; saveCatProject(true);" />
-              <input value="${esc(k.fur)}" placeholder="Warna & jenis bulu" onchange="activeCat.cats[${i}].fur=this.value; saveCatProject(true);" />
+              <input id="animalName${i}" value="${esc(k.name)}" placeholder="Nama" onchange="activeCat.cats[${i}].name=this.value; saveCatProject(true);" />
+              <input value="${esc(k.fur)}" placeholder="Warna, bulu / corak tubuh" onchange="activeCat.cats[${i}].fur=this.value; saveCatProject(true);" />
               <input value="${esc(k.outfit)}" placeholder="Baju / aksesoris" onchange="activeCat.cats[${i}].outfit=this.value; saveCatProject(true);" />
             </div>
+            <div class="grid-2"><div><label for="animalSpecies${i}">Jenis hewan / ras</label><input id="animalSpecies${i}" value="${esc(k.species||'Kucing')}" onchange="activeCat.cats[${i}].species=this.value.trim()||'Kucing';saveCatStageInputs();saveCatProject(true);renderCatStudio()"></div><div><label>Suara khas / bunyi gerak</label><input value="${esc(k.sound||'')}" onchange="activeCat.cats[${i}].sound=this.value;saveCatProject(true)"></div></div>
+            <div class="grid-2"><div><label>Ciri wajah</label><input value="${esc(k.face||'')}" onchange="activeCat.cats[${i}].face=this.value;saveCatProject(true)"></div><div><label>Sifat / kebiasaan</label><input value="${esc(k.trait||'')}" onchange="activeCat.cats[${i}].trait=this.value;saveCatProject(true)"></div></div>
             <textarea class="mono mt-8" style="min-height:66px" placeholder="Prompt Character Sheet Kucing 4:3..." onchange="activeCat.sheets[${i}]=this.value; saveCatProject(true);">${esc(c.sheets[i] || '')}</textarea>
             ${img ? `<img src="${img}" class="img-preview" onclick="openImageLightbox('${img}','${esc(k.name)}')" />` : ''}
           </div>
@@ -3273,57 +3287,50 @@ function deleteCatProject(id) {
 }
 function exportCatMarkdown() {
   const c = activeCat;
-  const md = `# ${c.title}\n\n## Ide\n${c.idea}\n\n## Naskah\n${c.scriptText}\n\n## Opening\n${c.openingPrompt}\n\n## Video Prompts\n${(c.videoPrompts || []).map((v, i) => `### Klip ${i + 1}\n${v}`).join('\n\n')}`;
+  const md = `# ${c.title}\n\n## Pemeran\n${castNotes(c)}\n\n## Arahan\n${animalMode(c,catSoundId(c))[0]} · ${(CAT_ACTING[c.actingStyle]||CAT_ACTING.natural)[0]} · ${c.storyPattern||CAT_PLOTS[0]}\n\n## Ide\n${c.idea}\n\n## Storyboard\n${(c.storyboard||[]).map((b,i)=>[String(i+1)+'. '+b.action,b.reaction,b.dialog,b.sound,b.endFrame].filter(Boolean).join(' | ')).join('\n')}\n\n## Naskah\n${c.scriptText}\n\n## Opening\n${c.openingPrompt}\n\n## Video Prompts\n${(c.videoPrompts || []).map((v, i) => `### Klip ${i + 1}\n${v}`).join('\n\n')}`;
   downloadFile(`${c.title.replace(/[^a-zA-Z0-9_-]/g, '_')}.md`, md);
 }
-async function catSparkIdeaAI() {
-  saveCatStageInputs();
-  busyKeys.add('cat-spark'); renderCatStudio();
-  try {
-    const out = await callGeminiText({ prompt: `Berikan 1 ide cerita drama kucing viral untuk tema "${activeCat.theme}" dalam ${activeCat.language}. 1-2 kalimat singkat tanpa tanda kutip.` });
-    activeCat.idea = out.replace(/^["']|["']$/g, '').trim();
-    saveCatProject(true); showToast('Ide kucing baru dibuat!', 'good');
-  } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('cat-spark'); renderCatStudio(); }
-}
-async function generateCatFullAI() {
-  saveCatStageInputs();
-  const c = activeCat;
-  if (!c.idea.trim()) return showToast('Isi Ide Cerita Kucing dulu.', 'warn');
-  busyKeys.add('cat-full'); renderCatStudio();
-  try {
-    const isSeed = isSeedanceEngine(c.engine);
-    const catList = c.cats.map((k, i) => `${isSeed ? `@image${i + 1} (${k.name})` : k.name}: ${k.fur}, outfit: ${k.outfit}`).join('\n');
-    const tagRule = isSeed ? 'Use @image1 (Name), @image2 (Name) tags.' : 'Do NOT write @image1 tags in text; use clean character descriptions.';
-    const raw = await callGeminiText({
-      prompt: `Buat produksi Drama Kucing (TEPAT ${c.clipCount || 3} klip × ${c.clipDuration || 8} dtk, 1 aksi jelas per klip, 60-90 kata per prompt video).
-${buildDurationPaceRule(c.clipDuration||8)}. Gunakan storyboard ini bila ada: ${JSON.stringify(c.storyboard||[])}.
-Style: ${c.visualStyle} | Bahasa dialog: ${c.language}
-Ide: ${c.idea}\nKucing:\n${catList}\nTag rule: ${tagRule}
-Balas JSON ketat: {"scriptText":"Naskah ringkas","sheets":["English 4:3 sheet prompt per kucing"],"openingPrompt":"English 9:16 opening image prompt","videoPrompts":["English video prompt clip 1","..."]}`,
-      jsonMode: true
-    });
-    const res = extractJSON(raw);
-    c.scriptText = res.scriptText || '';
-    c.sheets = res.sheets || [];
-    c.openingPrompt = res.openingPrompt || '';
-    c.videoPrompts = res.videoPrompts || [];
-    saveCatProject(true); showToast('Paket Drama Kucing lengkap selesai!', 'good');
-  } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('cat-full'); renderCatStudio(); }
-}
-async function generateCatViralKitAI() {
-  busyKeys.add('cat-vk'); renderCatStudio();
-  try {
-    const raw = await callGeminiText({
-      prompt: `Buat Viral Kit aman monetisasi untuk Drama Kucing "${activeCat.title}" — ${activeCat.idea}. Balas JSON: {"youtube":"","tiktok":"","facebook":""}`,
-      jsonMode: true
-    });
-    activeCat.viralKit = extractJSON(raw);
-    saveCatProject(true); showToast('Viral Kit Kucing siap!', 'good');
-  } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('cat-vk'); renderCatStudio(); }
-}
+async function catSparkIdeaAI(){
+    saveCatStageInputs();const c=activeCat;
+    busyKeys.add('cat-spark');renderCatStudio();
+    try{
+      const out=await callGeminiText({prompt:`Tulis satu premis dengan pemeran hewan terpilih dua kalimat dalam ${c.language}. ${catDirection(c)} Pemeran: ${JSON.stringify(c.cats)}. Berikan situasi berbeda dari ${c.idea||'ide sebelumnya'}.`});
+      if(catProjects.includes(c)){c.idea=out.trim();persistAll();}
+    }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-spark');if(currentView==='cat')renderCatStudio();}
+  }
+async function generateCatFullAI(){
+    saveCatStageInputs();const project=activeCat;
+    if(!project.idea.trim()||!project.cats.length)return showToast('Isi ide dan tambahkan setidaknya satu karakter.','warn');
+    if(busyKeys.has('cat-full')||busyKeys.has('cat-story'))return;
+    const c=JSON.parse(JSON.stringify(project)),brief=catBriefSnapshot(project);
+    const priorOutline=c.storyIdea && c.storyIdea!==c.idea ? {} : {script:c.scriptText,clips:c.storyboard||[]};
+    busyKeys.add('cat-full');renderCatStudio();
+    try{
+      const tags=isSeedanceEngine(c.engine)?'Use @Image1, @Image2 etc. mapped to cast order; include only animals visible in the clip.':'Use character names and visual descriptors; do not use @Image tags.';
+      const raw=await callGeminiText({jsonMode:true,prompt:`Buat paket produksi berdasarkan ide ${c.idea}. ${catDirection(c)}
+Existing script and storyboard: ${JSON.stringify(priorOutline)}. Use relevant beats for this idea, adapt sound and clip count to the current selections. Preserve species, markings, face, clothing and cast order: ${JSON.stringify(c.cats)}.
+Exactly ${c.clipCount} storyboard rows and video prompts, each ${c.clipDuration}s at ${c.aspect||'9:16'} for ${getEngineObj(c.engine).short}. Give Indonesian production notes and stage directions. For each row give action, visible reaction, dialogue (or empty string), sound (English sound design including any exact spoken line in the selected language), and end-frame pose. Each next clip starts in the previous end state. Keep each clip achievable in the time available.
+Write a clean English 4:3 character sheet per animal in cast order, explicitly identifying species, then one ${c.aspect||'9:16'} English opening image prompt. Write each video prompt as a standalone English shot, 60–90 words, camera, screen position and eyeline, one cause and reaction, ending pose. Put sound in storyboard.sound. ${tags}
+JSON: {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog":"","sound":"...","endFrame":"..."}],"sheets":["..."],"openingPrompt":"...","videoPrompts":["..."]}`});
+      const d=extractJSON(raw);checkCatPackage(d,c);
+      if(!catProjects.includes(project))return;
+      if(brief!==catBriefSnapshot(project))throw Error('Brief berubah selama proses. Generate lagi untuk memakai perubahan terakhir.');
+      for(const k of ['scriptText','storyboard','sheets','openingPrompt','videoPrompts'])project[k]=d[k];
+      project.storyIdea=c.idea;project.updatedAt=Date.now();persistAll();showToast('Paket Drama Kucing siap.','good');
+    }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-full');if(currentView==='cat')renderCatStudio();}
+  }
+async function generateCatViralKitAI(){
+    saveCatStageInputs();const c=activeCat;
+    if(!c.idea.trim())return showToast('Pilih atau tulis ide episode dulu.','warn');
+    busyKeys.add('cat-vk');renderCatStudio();
+    try{
+      const raw=await callGeminiText({jsonMode:true,prompt:`Buat paket publikasi dalam bahasa Indonesia untuk ${c.title}. Ide: ${c.idea}. Naskah: ${c.scriptText||'-'}. ${catDirection(c)}.
+Untuk setiap platform, berikan 2 alternatif judul yang spesifik, 1 hook visual dari kejadian sebenarnya, caption singkat, dan 1 pertanyaan yang relevan. Sesuaikan YouTube Shorts, TikTok, dan Facebook Reels. Pisahkan baris agar bisa disalin. Jangan menjanjikan viral atau menambah kejadian di luar cerita. JSON {"youtube":"...","tiktok":"...","facebook":"..."}`});
+      const kit=extractJSON(raw);
+      if(!['youtube','tiktok','facebook'].every(k=>typeof kit[k]==='string'&&kit[k].trim()))throw Error('Paket publikasi belum lengkap. Coba lagi.');
+      if(catProjects.includes(c)){c.viralKit=kit;persistAll();showToast('Viral Kit siap.','good');}
+    }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-vk');if(currentView==='cat')renderCatStudio();}
+  }
 async function renderCatSheetImg(idx) {
   const prompt = activeCat.sheets[idx];
   if (!prompt) return showToast('Generate prompt Sheet Kucing dulu.', 'warn');
@@ -3459,7 +3466,7 @@ async function generateCustomSpaceAI() {
   busyKeys.add('cust-ai'); renderCustomSpaces();
   try {
     room.output = await callGeminiText({
-      prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan 3 Prompt Video AI English masing-masing 60-85 kata) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
+      prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan 3 Prompt Video AI English masing-masing 60-85 kata) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nBrief produksi: ${JSON.stringify(roomBrief(room))}. Suara: ${roomSound(room,roomBrief(room))[1]}. ${ROOM_STYLES[roomKind(room)].brief}. Format cepat selalu tiga klip.\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
     });
     persistAll(); showToast('Konten kustom siap!', 'good');
   } catch (e) { showToast(e.message, 'error'); }
@@ -4681,16 +4688,22 @@ async function exportAssembly() {
   finally{if(rec?.state==='recording')rec.stop();for(const el of elements){el.pause?.();el.removeAttribute('src');el.load?.()}stream?.getTracks().forEach(t=>t.stop());nodes.forEach(n=>n.disconnect());if(ctxAudio)await ctxAudio.close().catch(()=>{});s.isExporting=false;if(currentView==='assembler')renderAssembler()}
 }
 
-function catBoardHTML(c){return (c.storyboard||[]).map((b,i)=>`<div class="card sub mt-8"><strong>Klip ${i+1} · ${esc(c.clipDuration)} dtk</strong><p>${esc(b.action)} ${esc(b.reaction)}</p><p>${esc(b.dialog||'')}</p><small>Frame akhir · ${esc(b.endFrame||'')}</small></div>`).join('')}
+function catBoardHTML(c){return (c.storyboard||[]).map((b,i)=>`<div class="card sub mt-8"><strong>Klip ${i+1} · ${esc(c.clipDuration)} dtk</strong><p>${esc(b.action)} ${esc(b.reaction)}</p><p>${esc(b.dialog||'')}</p>${b.sound?`<p><b>Suara</b> · ${esc(b.sound)}</p>`:''}<small>Frame akhir · ${esc(b.endFrame||'')}</small></div>`).join('')}
 
 async function catGenStoryAI(){
-  saveCatStageInputs();const c=activeCat,n=c.clipCount||3,d=c.clipDuration||8;if(!c.idea.trim())return showToast('Isi ide cerita kucing dulu.','warn');
-  busyKeys.add('cat-story');renderCatStudio();
-  try{const raw=await callGeminiText({jsonMode:true,prompt:`Buat naskah dan storyboard tepat ${n} klip × ${d} detik. Ide: ${c.idea}. Tema: ${c.theme}. Gaya: ${c.visualStyle}. Bahasa: ${c.language}. Karakter: ${JSON.stringify(c.cats)}. Audio: ${c.audioMode||'dialog'}. ${buildDurationPaceRule(d)}. Gunakan aksi pembuka yang terlihat, sambungkan endFrame dengan aksi berikutnya, tutup dengan hasil yang dapat dilihat. Balas JSON {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog":"...","endFrame":"..."}]}.`});
-    const data=extractJSON(raw);checkStoryboard(data,n);c.scriptText=data.scriptText||c.scriptText;c.storyboard=data.storyboard;c.updatedAt=Date.now();persistAll();
-  }catch(e){showToast(e.message,'error')}finally{busyKeys.delete('cat-story');if(currentView==='cat')renderCatStudio()}
-}
-
+    saveCatStageInputs();const c=activeCat;
+    if(!c.idea.trim()||!c.cats.length)return showToast('Isi ide dan tambahkan setidaknya satu karakter.','warn');
+    if(busyKeys.has('cat-full')||busyKeys.has('cat-story'))return;
+    const n=c.clipCount||3,withoutWords=catNoWords(c),brief=catBriefSnapshot(c);
+    busyKeys.add('cat-story');renderCatStudio();
+    try{
+      const raw=await callGeminiText({jsonMode:true,prompt:`Buat naskah dan storyboard tepat ${n} klip × ${c.clipDuration}s untuk ${c.idea}. ${catDirection(c)} Pemeran: ${JSON.stringify(c.cats)}. Untuk tiap klip berikan aksi, reaksi fisik, suara yang terdengar tepat saat aksi, posisi akhir yang menyambung. JSON {"scriptText":"naskah","storyboard":[{"action":"...","reaction":"...","dialog":"","sound":"...","endFrame":"..."}]}.`});
+      const d=extractJSON(raw);checkStoryboard(d,n);
+      if(!d.scriptText?.trim()||d.storyboard.some(b=>withoutWords&&String(b.dialog||'').trim()))throw Error('Naskah belum sesuai pilihan suara. Coba generate lagi.');
+      if(brief!==catBriefSnapshot(c))throw Error('Brief berubah selama proses. Generate lagi untuk memakai perubahan terakhir.');
+      if(catProjects.includes(c)){c.scriptText=d.scriptText;c.storyboard=d.storyboard;c.storyIdea=c.idea;c.updatedAt=Date.now();persistAll();}
+    }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-story');if(currentView==='cat')renderCatStudio();}
+  }
 function checkStoryboard(data,count){if(!Array.isArray(data.storyboard)||data.storyboard.length!==Number(count)||data.storyboard.some(c=>!c||typeof c.action!=='string'||!c.action.trim()))throw new Error(`Gemini belum mengembalikan ${count} klip berisi aksi. Naskah sebelumnya masih tersedia.`)}
 
 function cameraExtras(c,idx) {
@@ -4856,7 +4869,7 @@ const ROOM_STYLES = {
   },
   history: {
     fields:[['period','Tempat dan periode','Misal pelabuhan Gresik pada abad ke-15'],['evidence','Catatan fakta atau sumber','Tempel fakta yang sudah diperiksa beserta sumbernya']],
-    brief:'Mini-documentary. Open on an object, map or location that raises a question; reconstruct a process, then explain its significance. Keep clothing, architecture and objects plausible for the supplied period. Use anonymous reenactors. Separate reconstructions from documented facts in the guide. Base specific dates and assertions only on supplied notes. Flag claims needing verification instead of inventing sources. Use brief Indonesian narration timed to the clip.'
+    brief:'Mini-documentary. Open on an object, map or location that raises a question; reconstruct a process, then explain its significance. Keep clothing, architecture and objects plausible for the supplied period. Use anonymous reenactors. Separate reconstructions from documented facts in the guide. Base specific dates and assertions only on supplied notes. Flag claims needing verification instead of inventing sources. If narration is selected, time it to the clip. For full visual mode explain the facts in the Indonesian notes and on-screen action.'
   },
   cooking: {
     fields:[['ingredients','Bahan dan jumlah','Misal tahu putih, bawang putih, kecap'],['technique','Langkah atau tekstur yang ingin ditonjolkan','Misal permukaan tahu kering sebelum dibalik']],
@@ -4902,14 +4915,15 @@ function roomSelect(label,name,choices,value) {
   return `<div><label for="room-${name}">${esc(label)}</label><select id="room-${name}" onchange="updateRoomBrief('${name}',this.value,true)">${choices.map(([id,title])=>`<option value="${esc(id)}" ${String(id)===String(value)?'selected':''}>${esc(title)}</option>`).join('')}</select></div>`;
 }
 function roomEditorHTML(room) {
-  const kind=roomKind(room), b=roomBrief(room), spec=ROOM_STYLES[kind];
+  const kind=roomKind(room), b=roomBrief(room), direction=ROOM_DIRECTIONS[kind];
   const busy=busyKeys.has('plan:'+room.id);
   return `<section><div class="row mt-8"><button class="btn xs" onclick="suggestRoomIdeas()" ${busyKeys.has('ideas:'+room.id)?'disabled':''}>${busyKeys.has('ideas:'+room.id)?'Mencari ide…':'Usulkan 3 ide'}</button>
     ${(room.roomIdeas||[]).map((idea,i)=>`<button class="chip" onclick="chooseRoomIdea(${i})">${esc(idea.title)}</button>`).join('')}</div>
     <h4 class="mt-12">Brief produksi</h4>
-    <div class="grid-2">${spec.fields.map(([id,label,hint])=>`<div><label for="room-${id}">${esc(label)}</label><input id="room-${id}" value="${esc(b[id]||'')}" placeholder="${esc(hint)}" onchange="updateRoomBrief('${id}',this.value)"></div>`).join('')}
+    <div class="grid-2">${roomSelect('Sudut cerita','angle',direction.angles.map(v=>[v,v]),b.angle||direction.angles[0])}${creativeRoomFields(kind).map(([id,label,hint])=>`<div><label for="room-${id}">${esc(label)}</label><input id="room-${id}" value="${esc(b[id]||'')}" placeholder="${esc(hint)}" onchange="updateRoomBrief('${id}',this.value)"></div>`).join('')}
     ${kind==='renovation'?roomSelect('Jumlah pekerja','workers',[1,2,3].map(n=>[n,`${n} pekerja`]),b.workers):''}</div>
     <div class="grid-4 mt-8">
+    ${roomSelect('Mode audio','soundMode',roomAudioChoices(kind).map(v=>[v,ROOM_AUDIO_STYLES[v][0]]),b.soundMode||roomAudioChoices(kind)[0])}
     ${roomSelect('Engine tujuan','engine',ENGINES.map(e=>[e.id,e.short]),b.engine)}
     ${roomSelect('Rasio video','aspect',['9:16','16:9','1:1'].map(v=>[v,v]),b.aspect)}
     ${roomSelect('Durasi per klip','seconds',roomDurations(b.engine).map(n=>[n,`${n} detik`]),b.seconds)}
@@ -4930,7 +4944,7 @@ async function suggestRoomIdeas() {
   busyKeys.add(lock);refreshRoom(room);
   try {
     const renovation=roomKind(room)==='renovation';
-    const raw=await callGeminiText({jsonMode:true,prompt:`Usulkan tiga ide episode berbeda dan mudah divisualkan dalam bahasa Indonesia untuk ${room.name}. Aturan: ${room.desc}. Topik awal: ${room.topic||'-'}. Brief: ${JSON.stringify(roomBrief(room))}. Balas {"ideas":[{"title":"judul spesifik","area":"${renovation?'lokasi pekerjaan':'boleh kosong'}","target":"${renovation?'hasil renovasi yang terlihat':'boleh kosong'}"}]}.`});
+    const raw=await callGeminiText({jsonMode:true,prompt:`Usulkan tiga ide episode berbeda dan mudah divisualkan dalam bahasa Indonesia untuk ${room.name}. Aturan: ${room.desc}. Topik awal: ${room.topic||'-'}. Brief: ${JSON.stringify(roomBrief(room))}. Sudut cerita: ${roomBrief(room).angle||ROOM_DIRECTIONS[roomKind(room)].angles[0]}. Mode audio: ${roomSound(room,roomBrief(room))[1]}. Bedakan masalah, proses, dan hasil dari pilihan sebelumnya: ${JSON.stringify((room.roomIdeas||[]).map(x=>x.title))}. Balas {"ideas":[{"title":"judul spesifik","area":"${renovation?'lokasi pekerjaan':'boleh kosong'}","target":"${renovation?'hasil renovasi yang terlihat':'boleh kosong'}"}]}.`});
     const ideas=extractJSON(raw)?.ideas;
     if(!Array.isArray(ideas)||ideas.length!==3||ideas.some(x=>typeof x?.title!=='string'||!x.title.trim())) throw new Error('Daftar ide belum lengkap. Coba lagi.');
     if(customSpaces.includes(room)){room.roomIdeas=ideas.map(x=>({title:x.title,area:typeof x.area==='string'?x.area:'',target:typeof x.target==='string'?x.target:''}));persistAll();}
@@ -4946,10 +4960,11 @@ function roomInstructions(room,b) {
   const spec=ROOM_STYLES[roomKind(room)];
   return `Create a shootable production package for ${room.name}. User topic: ${room.topic||[b.area,b.target].join(' → ')}. Room rules: ${room.desc}.
 Target: ${getEngineObj(b.engine).short}, ${b.aspect}, exactly ${b.count} clips, ${b.seconds} seconds per clip, ${b.count*b.seconds} seconds total.
-User brief: ${spec.fields.map(([key,label])=>`${label}: ${b[key]||'(unspecified)'}`).join(' | ')}. ${roomKind(room)==='renovation'?`Workers in working shots: ${b.workers}.`:''}
+Sudut cerita: ${b.angle||ROOM_DIRECTIONS[roomKind(room)].angles[0]}. Use it to shape the hook, action and final image.\nUser brief: ${creativeRoomFields(roomKind(room)).map(([key,label])=>`${label}: ${b[key]||'(unspecified)'}`).join(' | ')}. ${roomKind(room)==='renovation'?`Workers in working shots: ${b.workers}.`:''}
 ${spec.brief}
+Selected audio for every clip: ${roomSound(room,b)[1]}
 Write title, hook, script/steps, practical production notes, and clip actions in Indonesian. The hook is an opening visual or line within clip 1. Keep spoken lines short enough for the clip and put exact Indonesian dialogue or narration in the audio field if applicable.
-Write exactly ${b.count+1} English still-image prompts in frames: the first opening state, one shared boundary between each pair of clips, then the final state. Each is standalone and identifies camera, persistent anchors, subject and material state. For clip i, connect frames[i] to frames[i+1] without resets or teleporting. Use stable spatial directions, same character descriptors and wardrobe. Each clip prompt must be a self-contained English paragraph (roughly 55–85 words) with aspect, duration, a single continuous shot, camera, one or two observable actions, starting and ending state, no numbering or image tags. Put the English sound direction in audio separately. No generic superlatives or unverified claims.
+Write exactly ${b.count+1} English still-image prompts in frames: the first opening state, one shared boundary between each pair of clips, then the final state. Each is standalone and identifies camera, persistent anchors, subject and material state. For clip i, connect frames[i] to frames[i+1] without resets or teleporting. Use stable spatial directions, same character descriptors and wardrobe. Each clip prompt must be a self-contained English paragraph (roughly 55–85 words) with aspect, duration, a single continuous shot, camera, one or two observable actions, starting and ending state, no numbering or image tags. Put the English sound direction in audio separately, following the selected audio mode in every clip. No generic superlatives or unverified claims.
 Return JSON: {"title":"...","hook":"...","script":"...","notes":"...","frames":["..."],"clips":[{"action":"...","prompt":"...","audio":"..."}]}.`;
 }
 function validateRoomPlan(raw,b) {
@@ -5039,6 +5054,196 @@ function roomClipToQuick(i,confirmed=false) {
     refs:[start,end].filter(Boolean).map((dataUrl,k)=>({id:uid('ref'),name:k?'Frame akhir':'Frame awal',dataUrl}))});
   saveQuickDraft();switchView('quickvid');showToast('Draf klip siap. Periksa pengaturan lalu klik Generate Video saat siap.','good');
 }
+
+const ANIMAL_GUESTS = {
+  Bebek: ['Bibi','Bulu krem, paruh jingga','Berjalan berbaris, lalu mendadak berhenti','Kwek pendek'],
+  Anjing: ['Bimo','Bulu cokelat, telinga terkulai','Memiringkan kepala saat mendengar bunyi','Guk pendek'],
+  Kelinci: ['Mimi','Bulu abu-abu, telinga panjang','Membeku lalu melompat satu langkah','Ketukan kaki belakang'],
+  Ayam: ['Cici','Bulu cokelat kemerahan, jengger kecil','Mematuk remah lalu menoleh cepat','Petok pelan'],
+  Hamster: ['Pipi','Bulu keemasan, pipi bulat','Menyimpan biji di pipi sambil melirik','Gemerisik biji'],
+  'Kura-kura': ['Koko','Tempurung hijau zaitun berpola','Menjulurkan kepala sesudah suasana tenang','Gesekan kaki di lantai'],
+  Kambing: ['Embi','Bulu putih pendek, telinga panjang','Mengendus daun yang bergerak','Embik pendek'],
+  Burung: ['Piko','Bulu hijau, paruh pendek','Melompat menyamping di tenggeran','Kicau singkat']
+};
+function addGuestAnimal(){
+  saveCatStageInputs();
+  const kind=$('guestKind').value;
+  const custom=kind==='lain';
+  const species=custom?$('guestSpecies').value.trim():kind;
+  if(!species){$('guestSpecies').focus();return showToast('Isi jenis hewan dahulu.','warn');}
+  const [base,fur,trait,sound]=custom?[species,'','','']:ANIMAL_GUESTS[kind];
+  const names=new Set(activeCat.cats.map(k=>k.name));
+  let name=base;
+  for(let n=2;names.has(name);n++)name=base+' '+n;
+  activeCat.cats.push({name,species,fur,trait,sound,face:'',outfit:''});
+  saveCatProject(true);renderCatStudio();
+  $('animalName'+(activeCat.cats.length-1))?.focus();
+}
+function guestPicker(){
+  return `<div class="row mt-8"><label for="guestKind">Karakter hewan lain</label>
+    <select id="guestKind" onchange="$('guestSpecies').hidden=this.value!=='lain'">${Object.keys(ANIMAL_GUESTS).map(v=>`<option>${esc(v)}</option>`).join('')}<option value="lain">Hewan lain…</option></select>
+    <input id="guestSpecies" hidden placeholder="Contoh: Berang-berang" aria-label="Jenis hewan lain">
+    <button class="btn small good" onclick="addGuestAnimal()">+ Tambah Hewan</button></div>`;
+}
+function castHasGuest(c){
+  return (c.cats||[]).some(k=>k.species&&!/kucing|\bcat\b/i.test(k.species));
+}
+function castNotes(c){
+  return (c.cats||[]).map((k,i)=>`${i+1}. ${k.name} (${k.species||'Kucing'}), ${k.trait||''}${k.sound?' — '+k.sound:''}`).join('\n');
+}
+function animalIdeas(c){
+  const pair=c.cats||[];
+  if(!castHasGuest(c)||pair.length<2)return CAT_STARTERS;
+  const guest=pair.find(k=>k.species&&!/kucing|\bcat\b/i.test(k.species)), lead=pair.find(k=>k!==guest);
+  return [...CAT_STARTERS,['Komedi salah paham','Bel giliran siapa?',`${lead.name} menjaga bel meja. Saat ${lead.name} menoleh, ${guest.name} (${guest.species}) menyenggol bel. Keduanya menatap pintu kosong sampai bel bergoyang lagi tepat di depan mereka.`],
+    ['Misteri kecil','Mangkuk yang mengikuti',`${lead.name} menggeser mangkuk kosong ke balik tirai. Dari sisi lain, ${guest.name} mendorongnya kembali. Mereka serempak mengintip dari bawah tirai dan akhirnya saling melihat.`]];
+}
+const CAT_SOUND = {
+  visual:['Tanpa Dialog (Full Visual, Foley/SFX & BGM)','Tell the story through physical comedy and expressions. Time paw sounds, a short feline vocal reaction and one distinctive prop sound to visible actions. No dialogue, lyrics, narration or lip-sync to words.'],
+  meow:['Tanpa dialog · meong & dengkur','Use natural feline sounds such as a questioning chirrup or a brief purr, plus physical foley. No human speech, narration or lip-sync to words.'],
+  foley:['Tanpa dialog · ASMR / suara benda','Close foley from paws, cloth, objects and the room. No vocal sounds or narration.'],
+  comic:['Tanpa dialog · bunyi komedi','Use a distinctive audible cue timed to the gag, such as a tiny bell, a squeaky prop or a surprised cat chirp. Keep light room ambience between beats. No human speech or narrated lines.'],
+  voice:['Narator · kucing bereaksi','One short off-screen narrator line; cats communicate with natural gestures and never mouth the narration.'],
+  dialog:['Dialog antarkucing','Short spoken lines with one identifiable speaker at a time. Give the listening cat a visible reaction.']
+};
+const CAT_ACTING = {
+  natural:['Natural','Use subtle realistic body language appropriate to each species.'],
+  deadpan:['Komedi muka datar','After the surprise, hold a blank stare for a beat, then shift the eyes.'],
+  playful:['Penasaran & usil','Orient toward the object and approach cautiously, using movements natural to the species.'],
+  smug:['Sok tenang lalu malu','Show the confident pose first, then a small retreat or misplaced grooming after the reveal.'],
+  tender:['Hangat & menyentuh','Use a slow blink, a softened posture, or a hesitant approach to convey trust.'],
+  surprise:['Kaget lalu lega','Use a brief freeze followed by a relaxed posture as the harmless cause becomes clear.']
+};
+const CAT_PLOTS=['Ikuti tema','Salah paham yang lucu','Misteri benda hilang','Gagal lalu menemukan cara','Kebaikan berbalas','Kejutan di akhir','Dua tujuan bertabrakan','Rutinitas ASMR'];
+const CAT_MUSIC={auto:['Ikuti mode audio',''],off:['Tanpa musik · hanya suara adegan','No music; retain all selected scene sounds.'],playful:['Instrumental komedi ringan','Soft original playful instrumental, no vocals; briefly dip the music for the gag.'],mystery:['Instrumental misteri ringan','Quiet original plucked instrumental, no vocals; leave space for foley.'],warm:['Instrumental hangat','Gentle original acoustic instrumental, no vocals, under the scene audio.']};
+const CAT_HOOKS=['Aksi langsung di awal','Bunyi dulu, sumbernya terungkap','Reaksi wajah dulu','Benda di tempat yang keliru'];
+const CAT_ENDINGS=['Hasil terlihat jelas','Punchline visual','Balik ke pose pembuka (loop)','Gantung pada penemuan baru'];
+const CAT_SPEECH=['Alami sehari-hari','Pendek dan jenaka','Narasi hangat','Gaya dokumenter'];
+function catMusicRule(c){
+  const mode=c.musicStyle||'auto';
+  return (mode==='auto'||!Object.hasOwn(CAT_MUSIC,mode)?CAT_MUSIC[catSoundId(c)==='visual'?'playful':'off']:CAT_MUSIC[mode])[1];
+}
+const CAT_STARTERS=[
+ ['Misteri kecil','Bunyi dari kardus','Kotak bergetar tiap kali ekor kucing bergerak. Ia membeku dan pelan-pelan menyadari ekornya sendiri menyentuh tutupnya.'],
+ ['Komedi','Penjaga pintu otomatis','Kucing duduk tegak menyambut pintu yang terbuka. Setelah pintu menutup, satu langkah kecilnya membuka pintu lagi.'],
+ ['Kuliner & Usaha Kecil','Pelanggan pertama','Seekor kucing menata mangkuk di meja warung. Lonceng berbunyi, ia berbalik menyambut pelanggan dan mendapati ujung celemeknya tersangkut di tali lonceng.'],
+ ['Kehidupan Sehari-hari','Kursi paling hangat','Kucing memindahkan alas duduk ke petak sinar matahari. Saat akhirnya duduk, petak terang bergeser sedikit dan hanya satu kakinya yang masih hangat.'],
+ ['Petualangan mini','Ekspedisi ke rak bawah','Mainan menggelinding ke bawah rak. Setelah mengintip dari berbagai sisi, kucing menemukan mainannya sudah keluar tepat di belakang kaki belakangnya.'],
+ ['ASMR keseharian','Hujan di teras','Kucing mendengarkan tetes hujan yang jatuh ke mangkuk logam. Ia menggeser mangkuk dengan kaki dan memiringkan telinga saat bunyinya berubah.'],
+ ['Komedi','Pose untuk kamera','Kucing menunggu lampu kamera berkedip sambil memasang wajah tenang. Begitu lampu berkedip, ia malah menoleh ke bayangannya di dinding.'],
+ ['Kebaikan kecil','Sudut yang kering','Air mulai menetes ke alas tidur. Kucing menarik ujung alas ke tempat kering dan mendorong mainan kesayangannya ikut berteduh.']
+];
+function catSoundId(c){return Object.hasOwn(CAT_SOUND,c.audioMode)?c.audioMode:({sfx:'foley',vo:'voice'}[c.audioMode]||'dialog');}
+function catNoWords(c){return ['visual','meow','foley','comic'].includes(catSoundId(c));}
+function catBriefSnapshot(c){
+  return JSON.stringify([c.idea,c.theme,c.visualStyle,c.engine,c.aspect,c.clipCount,c.clipDuration,c.language,
+    catSoundId(c),c.actingStyle,c.storyPattern,c.musicStyle,c.speechStyle,c.hookStyle,c.endingStyle,c.sceneAnchor,c.cats,c.scriptText,c.storyboard]);
+}
+function animalMode(c,mode){
+  if(!castHasGuest(c))return CAT_SOUND[mode];
+  const modes={
+    visual:['Tanpa Dialog (Full Visual, Foley/SFX & BGM)','Time species-appropriate reactions and prop sounds to visible actions. No speech, narration, lyrics or lip-sync.'],
+    meow:['Tanpa dialog — suara khas hewan','Use each visible animal’s characteristic sound or movement foley. No spoken words or narration.'],
+    voice:['Narator — hewan bereaksi','Off-screen narration. Animals react physically and never mouth the narration.'],
+    dialog:['Dialog antarkarakter','Identify one speaker at a time and show the listener reacting.']
+  };
+  return modes[mode]||[CAT_SOUND[mode][0],mode==='foley'?'Use movement, object and room foley only. No vocal sounds.':'Time one comic object sound to a visible reaction. No human speech.'];
+}
+function catDirection(c){
+  const mode=catSoundId(c),acting=CAT_ACTING[c.actingStyle]||CAT_ACTING.natural;
+  return `Tema: ${c.theme}. Pola cerita: ${c.storyPattern||CAT_PLOTS[0]}. Gaya visual: ${c.visualStyle}. Lokasi/objek tetap: ${c.sceneAnchor||'pilih satu lokasi dan satu objek sederhana'}. Ekspresi: ${acting[0]}. ${acting[1]}
+Pemeran sesuai urutan referensi: ${castNotes(c)}. Preserve each named species, body shape and relative size in all shots. Use the selected visual style only as a rendering style.
+Mode suara: ${animalMode(c,mode).join(". ")} ${catNoWords(c)?'Storyboard dialog must be empty in every clip. Script contains only observable action, expressions and permitted sound. No subtitles or quoted speech.':`Spoken language: ${c.language}. Maximum ${maxWordsForDuration(c.clipDuration)} words per clip.`}
+Soundtrack for every clip: ${catMusicRule(c)}. ${catNoWords(c)?'':`Spoken delivery: ${c.speechStyle||CAT_SPEECH[0]}`}. In the first 1–2 seconds: ${c.hookStyle||CAT_HOOKS[0]}. Deliver this ending in the final clip: ${c.endingStyle||CAT_ENDINGS[0]}.
+Use only the listed characters. Build comedy from their contrasting habits and the same visible object. Identify who looks at what, species-appropriate posture, one visible cause and one readable reaction. Vary reactions across clips; keep the same coat, accessories, screen direction and object state. Time each reaction to ${c.clipDuration}s. Use an opening visual and a payoff matching the available ${c.clipCount} clips.`;
+}
+function catSelect(id,label,values,current){
+  return `<div><label for="${id}">${label}</label><select id="${id}" onchange="saveCatStageInputs(); saveCatProject(true);renderCatStudio()">${values.map(([v,l])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+}
+function catControls(c){
+  return `<div class="grid-3 mt-12">${catSelect('catSound','Mode audio',Object.keys(CAT_SOUND).map(v=>[v,animalMode(c,v)[0]]),catSoundId(c))}
+    ${catSelect('catMusic','Musik latar (BGM)',Object.entries(CAT_MUSIC).map(([v,x])=>[v,x[0]]),c.musicStyle||'auto')}
+    ${catSelect('catActing','Gaya ekspresi',Object.entries(CAT_ACTING).map(([v,x])=>[v,x[0]]),c.actingStyle||'natural')}
+    ${catSelect('catPattern','Pola cerita',CAT_PLOTS.map(v=>[v,v]),c.storyPattern||CAT_PLOTS[0])}
+    ${catSelect('catHook','Hook pembuka',CAT_HOOKS.map(v=>[v,v]),c.hookStyle||CAT_HOOKS[0])}
+    ${catSelect('catEnding','Akhir episode',CAT_ENDINGS.map(v=>[v,v]),c.endingStyle||CAT_ENDINGS[0])}
+    ${catNoWords(c)?'':catSelect('catSpeech','Gaya dialog / VO',CAT_SPEECH.map(v=>[v,v]),c.speechStyle||CAT_SPEECH[0])}</div>
+    <label for="catAnchor">Lokasi & objek utama (opsional)</label><input id="catAnchor" value="${esc(c.sceneAnchor||'')}" placeholder="Contoh: teras warung, bel kecil di sisi pintu" onchange="saveCatStageInputs();saveCatProject(true)">
+    <p class="status-txt">Pilihan suara dan ekspresi dipakai saat membuat ide, naskah, dan prompt berikutnya. Untuk memperbarui prompt yang sudah ada, generate kembali paket produksi.</p>`;
+}
+function catIdeaPicker(c){
+  return `<details class="card sub mt-8"><summary>Pilih ide siap pakai (${animalIdeas(c).length}, tanpa API)</summary>
+    ${animalIdeas(c).map(([theme,title,idea],i)=>`<p><strong>${esc(title)}</strong> · ${esc(theme)}<br>${esc(idea)} <button class="btn xs" onclick="chooseCatIdea(${i},false)">Pakai ide</button></p>`).join('')}</details>
+    <div class="row mt-8"><button class="btn small good" onclick="catSuggestFour()" ${busyKeys.has('cat-ideas:'+c.id)?'disabled':''}>${busyKeys.has('cat-ideas:'+c.id)?'Mencari ide…':'Usulkan 4 ide sesuai pilihan (AI)'}</button></div>
+    ${(c.ideaOptions||[]).map((x,i)=>`<div class="card sub mt-8"><strong>${esc(x.title)}</strong><p>${esc(x.idea)}</p><button class="btn xs" onclick="chooseCatIdea(${i},true)">Pakai ide</button></div>`).join('')}`;
+}
+function chooseCatIdea(i,fromAI){
+  saveCatStageInputs();
+  const c=activeCat;
+  if(fromAI){const x=c.ideaOptions[i];c.idea=x.idea;c.title=x.title;}
+  else {const [theme,title,idea]=animalIdeas(c)[i];c.theme=theme;c.title=title;c.idea=idea;}
+  saveCatProject(true);renderCatStudio();$('catIdea')?.focus();
+}
+async function catSuggestFour(){
+  saveCatStageInputs();
+  const c=activeCat,lock='cat-ideas:'+c.id;
+  if(busyKeys.has(lock)) return;
+  busyKeys.add(lock);renderCatStudio();
+  try{
+    const previous=[c.idea,...(c.ideaOptions||[]).map(x=>x.title),...(c.previousIdeaTitles||[])].filter(Boolean).slice(0,20);
+    const raw=await callGeminiText({jsonMode:true,prompt:`Buat empat pilihan episode untuk pemeran hewan terpilih dalam bahasa Indonesia. Bedakan objek, masalah visual dan akhir cerita. Mulai tiap ide dengan peristiwa konkret yang bisa difilmkan. Pemeran: ${JSON.stringify(c.cats)}. ${catDirection(c)} Hindari mengulang: ${JSON.stringify(previous)}. Balas JSON {"ideas":[{"title":"judul","idea":"premis 2 kalimat termasuk hasil akhir"}]}.`});
+    const ideas=extractJSON(raw).ideas;
+    if(!Array.isArray(ideas)||ideas.length!==4||ideas.some(x=>typeof x?.title!=='string'||!x.title.trim()||typeof x.idea!=='string'||!x.idea.trim())||new Set(ideas.map(x=>x.title.trim().toLowerCase())).size!==4)throw Error('Daftar ide belum lengkap atau ada judul kembar. Coba lagi.');
+    if(catProjects.includes(c)){c.previousIdeaTitles=[...(c.ideaOptions||[]).map(x=>x.title),...(c.previousIdeaTitles||[])].slice(0,12);c.ideaOptions=ideas;persistAll();}
+  }catch(e){showToast(e.message,'error');}finally{busyKeys.delete(lock);if(currentView==='cat'&&activeCat===c)renderCatStudio();}
+}
+function catAudioTag(c,description){
+  const mode=catSoundId(c);
+  const ending={visual:'Synchronized foley and natural cat reactions. No spoken words.',meow:'Natural feline vocal cue and audible scene ambience. No human speech.',foley:'Audible foley and room tone. No voices or meowing.',comic:'Comic sound timed to the reaction. No human speech.'};
+  if(castHasGuest(c)){
+    ending.visual='Synchronized movement foley and species-appropriate reactions. No spoken words.';
+    ending.meow='Species-appropriate animal and movement sounds. No human speech.';
+  }
+  return `[Audio: ${description.trim()} ${ending[mode]||''} ${catMusicRule(c)}]`;
+}
+function checkCatPackage(data,c){
+  const valid=x=>typeof x==='string'&&!!x.trim();
+  if(!valid(data.scriptText)||!valid(data.openingPrompt)||!Array.isArray(data.sheets)||data.sheets.length!==c.cats.length||!data.sheets.every(valid)||!Array.isArray(data.videoPrompts)||data.videoPrompts.length!==+c.clipCount||!data.videoPrompts.every(valid)) throw Error('Respons AI belum melengkapi setiap kucing dan klip. Hasil sebelumnya tetap tersedia.');
+  checkStoryboard(data,c.clipCount);
+  for(const b of data.storyboard){
+    if(!valid(b.reaction)||!valid(b.endFrame)||!valid(b.sound))throw Error('Ada klip tanpa ekspresi, suara, atau pose akhir. Coba lagi.');
+    if(catNoWords(c)&&String(b.dialog||'').trim())throw Error('AI menyisipkan dialog pada mode tanpa dialog. Coba generate lagi.');
+    if(catNoWords(c)&&/^(?:hening|diam|senyap|sunyi|silence|silent|none|complete silence|tanpa suara|no (?:audio|sound))\W*$/i.test(b.sound.trim())) throw Error('AI belum memberi bunyi adegan. Coba generate lagi.');
+  }
+  data.videoPrompts=data.videoPrompts.map((pr,i)=>pr.replace(/\s*\[Audio:[\s\S]*?\]\s*$/i,'').trim()+'\n'+catAudioTag(c,data.storyboard[i].sound));
+}
+const ROOM_DIRECTIONS = {
+  renovation:{angles:['Perubahan fungsi ruang','Pemulihan material lama','Perbaikan satu masalah'],fields:[['before','Kondisi awal & kerusakan','Contoh: genteng retak, lantai lembap'],['stages','Urutan kerja & cahaya akhir','Contoh: kosongkan garasi, perbaiki atap, akhiri saat lampu senja menyala']]},
+  history:{angles:['Jejak satu benda','Perubahan tempat','Sehari di masa lampau'],fields:[['question','Pertanyaan sejarah utama','Contoh: bagaimana barang sampai dari kapal ke pasar?'],['uncertainty','Bagian yang masih dugaan','Contoh: warna layar kapal belum diketahui']]},
+  cooking:{angles:['Dari bahan ke hidangan','Satu teknik memasak','Kontras tekstur'],fields:[['tools','Alat masak yang terlihat','Contoh: wajan besi dan spatula kayu'],['sound','Suara ASMR utama','Contoh: desis minyak ketika tahu dibalik']]},
+  product:{angles:['Masalah lalu demo','Cara pakai singkat','Pertanyaan calon pembeli'],fields:[['buyer','Target pembeli','Contoh: pengendara motor harian'],['cta','Ajakan akhir & pengungkapan afiliasi','Contoh: cek ukuran di tautan afiliasi sebelum membeli']]},
+  reflection:{angles:['Satu keputusan kecil','Dua sudut pandang','Pertanyaan untuk diri sendiri'],fields:[['gesture','Gestur yang menunjukkan perubahan','Contoh: berhenti mengetik lalu menelepon'],['closing','Pertanyaan penutup','Contoh: kapan terakhir kamu bertanya dulu?']]},
+  custom:{angles:['Cerita pendek','Demonstrasi','Eksperimen visual'],fields:[['reference','Objek atau lokasi yang harus konsisten','Contoh: pot tanah liat di kiri jendela'],['end','Penutup yang diinginkan','Contoh: hasil nyata yang bisa dibandingkan']]}
+};
+function creativeRoomFields(kind){return [...ROOM_STYLES[kind].fields,...ROOM_DIRECTIONS[kind].fields];}
+const ROOM_AUDIO_STYLES={
+  work:['ASMR kerja · suara alat dan material','Only work foley and natural ambience. No narration, music or dialogue.'],
+  kitchen:['ASMR dapur · suara bahan dan alat','Only synchronized kitchen foley. No speech, narration or music.'],
+  foley:['Full visual · Foley/SFX','No spoken words. Use synchronized location foley and environment sounds without music.'],
+  music:['Full visual · Foley/SFX & BGM','No spoken words. Synchronized foley and quiet original instrumental BGM with no lyrics. Tell the whole episode visually.'],
+  voice:['Voice-over / narasi','Use concise Indonesian off-screen narration with ambient sound. No on-camera lip-sync.'],
+  dialogue:['Dialog langsung + SFX','Use short natural Indonesian dialogue by visible speakers, with synchronized foley.']
+};
+function roomAudioChoices(kind){
+  if(kind==='renovation')return ['work','foley'];
+  if(kind==='cooking')return ['kitchen','foley'];
+  return ['voice','music','foley','dialogue'];
+}
+function roomSound(room,b){
+  const choices=roomAudioChoices(roomKind(room));
+  return ROOM_AUDIO_STYLES[choices.includes(b.soundMode)?b.soundMode:choices[0]];
+}
+
 
 /* ================= BOOTSTRAP ================= */
 (function initApp() {
