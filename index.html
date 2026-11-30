@@ -1233,6 +1233,7 @@ async function discoverActiveGeminiModel(apiKey) {
 }
 
 async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode = false }) {
+  if (textService() !== 'gemini') return callExternalText(textService(),{prompt,system,inlineParts,jsonMode});
   const keys = getApiKeysList();
   const hasCustomKey = keys.length > 0;
   const keyPool = hasCustomKey ? keys : [''];
@@ -1335,14 +1336,14 @@ async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode 
   throw new Error(lastErr);
 }
 
-async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16' }) {
+async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
   const keys = getApiKeysList();
   const hasCustomKey = keys.length > 0;
   const keyPool = hasCustomKey ? keys : [''];
   const imageModels = ['gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
 
   const refParts = refDataUrls.map(dataUrlToInlinePart).filter(Boolean);
-  const fullPrompt = `${prompt}\nAspect ratio: ${aspect}. Photorealistic high quality cinematic still, strictly no watermark or unwanted text.`;
+  const fullPrompt = `${prompt}\nAspect ratio: ${aspect}. ${naturalWorkFrame?'Real smartphone work still, fixed tripod, unchanged camera angle and location anchors, natural surface textures':'Photorealistic high quality cinematic still'}, strictly no watermark or unwanted text.`;
   const body = {
     contents: [{ role: 'user', parts: [...refParts, { text: fullPrompt }] }],
     generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
@@ -1434,8 +1435,9 @@ function updateNavCounts() {
   if ($('navCustomCount')) $('navCustomCount').textContent = customSpaces.length;
 
   const badge = $('modelTopBadge');
+  const textId = textService();
   if (badge) {
-    const shown = lastUsedModel || settings.preferredModel || 'gemini-3-flash-preview';
+    const shown = lastUsedModel || serviceModel(textId) || 'gemini-3-flash-preview';
     const shortName = getModelShortName(shown);
     if (lastModelWasFallback) {
       badge.className = 'meta warn';
@@ -1457,6 +1459,7 @@ function updateNavCounts() {
   if (kStat) {
     const cnt = getApiKeysList().length;
     kStat.textContent = cnt ? `⚡ ${cnt} API Key Aktif · Auto-Rotasi` : '✨ Mode Canvas Aktif · PWA Ready';
+    if(textId!=='gemini') kStat.textContent = TEXT_SERVICES[textId].name + (sessionTextKeys.has(textId)?' · Key siap':' · Isi API key');
   }
 }
 
@@ -1518,7 +1521,7 @@ function renderHome() {
       </div>
     </div>
 
-    ${!keyCount ? `
+    ${!keyCount && textService()==='gemini' ? `
       <div class="notice good mt-12">
         <b>✨ Mode Canvas Auto-Key Aktif:</b> Coba fitur teks Gemini di Canvas. Jika diminta autentikasi, isi kunci Gemini di Pengaturan. Render video memakai kunci penyedia video.
       </div>
@@ -3358,7 +3361,7 @@ function renderCustomSpaces() {
         <div>
           <div class="card-kicker">Ruang Ekspansi Konten Masa Depan</div>
           <h3>🧩 Ruang Konten Lainnya (Modular)</h3>
-          <span class="status-txt">Termasuk template Renovasi Hyperlapse ASMR, Sejarah, Masak, UGC Produk, atau buat niche sendiri.</span>
+          <span class="status-txt">Pilih template untuk membuat ruang, atau buka workspace yang sudah ada. Isi brief, lalu buat prompt video per klip.</span>
         </div>
         <button class="btn primary small" onclick="openNewCustomSpaceModal()">+ Buat Ruang Baru</button>
       </div>
@@ -3381,7 +3384,7 @@ function renderCustomSpaces() {
             <button class="btn xs danger" onclick="deleteCustomSpace('${sp.id}')">✕</button>
           </div>
           <span class="status-txt">${esc(sp.desc || '')}</span>
-          <div class="row mt-12"><button class="btn xs ai" onclick="activeCustom=customSpaces.find(s=>s.id==='${sp.id}'); renderCustomSpaces();">Buka Workspace</button></div>
+          <div class="row mt-12"><button class="btn xs ai" onclick="activeCustom=customSpaces.find(s=>s.id==='${sp.id}'); renderCustomSpaces(); $('roomWorkspace')?.scrollIntoView({block:'start'});">Buka Workspace</button></div>
         </div>
       `).join('')}
       <div class="slot-empty">
@@ -3392,20 +3395,25 @@ function renderCustomSpaces() {
     </div>
 
     ${activeCustom ? `
-      <div class="card mt-12">
+      <div id="roomWorkspace" class="card mt-12">
         <div class="card-head">
           <div><div class="card-kicker">Workspace Aktif</div><h3>${esc(activeCustom.name)}</h3></div>
+
+        </div>
+        <label>Topik / Konsep Episode</label>
+        <input id="roomTopic" value="${esc(activeCustom.topic || '')}" placeholder="Ketik topik yang ingin dibuat..." onchange="activeCustom.topic=this.value; persistAll();" />
+        ${roomEditorHTML(activeCustom)}
+        <details class="card sub mt-12" ${activeCustom.output?'open':''}><summary>Paket teks cepat · mode lama (3 klip)</summary>
+        <p class="status-txt">Versi bebas untuk topik di atas. Hasil lama bisa kamu edit dan unduh di sini.</p>
           <div class="row">
             <button class="btn small ai" onclick="generateCustomSpaceAI()" ${busyKeys.has('cust-ai') ? 'disabled' : ''}>
               ${busyKeys.has('cust-ai') ? '<span class="spin"></span>' : '✦'} Generate Paket Konten (AI)
             </button>
             <button class="btn small good" onclick="downloadFile('${esc(activeCustom.name).replace(/[^a-zA-Z0-9_-]/g,'_')}.md', activeCustom.output||'')">⬇ .MD</button>
           </div>
-        </div>
-        <label>Topik / Konsep Episode</label>
-        <input value="${esc(activeCustom.topic || '')}" placeholder="Ketik topik yang ingin dibuat..." onchange="activeCustom.topic=this.value; persistAll();" />
         <label>Hasil Naskah, Prompt &amp; Panduan</label>
         <textarea class="tall mono" onchange="activeCustom.output=this.value; persistAll();">${esc(activeCustom.output || '')}</textarea>
+        </details>
       </div>
     ` : ''}
   `;
@@ -3427,15 +3435,19 @@ function saveNewCustomSpace() {
   if (!name) return showToast('Nama ruang wajib diisi.', 'warn');
   const sp = { id: uid('cs'), name, desc: $('csDesc')?.value || '', topic: '', output: '' };
   customSpaces.unshift(sp); activeCustom = sp; persistAll(); closeModal(); renderCustomSpaces();
+  $('roomWorkspace')?.scrollIntoView({block:'start'});
 }
 function createCustomFromTemplate(i) {
   const t = CUSTOM_TEMPLATES[i];
   const sp = { id: uid('cs'), name: t.name, desc: t.desc, topic: '', output: '' };
   customSpaces.unshift(sp); activeCustom = sp; persistAll(); renderCustomSpaces();
+  $('roomWorkspace')?.scrollIntoView({block:'start'});
   showToast(`Template "${t.name}" aktif!`, 'good');
 }
 function deleteCustomSpace(id) {
   openConfirmModal('Hapus ruang konten ini?', () => {
+    const plan=customSpaces.find(s=>s.id===id)?.clipPackage;
+    if(plan) plan.frames.forEach((_,i)=>delPreviewImg(roomFrameKey(plan,i)));
     customSpaces = customSpaces.filter((s) => s.id !== id);
     if (activeCustom && activeCustom.id === id) activeCustom = customSpaces[0] || null;
     persistAll(); renderCustomSpaces();
@@ -3443,14 +3455,15 @@ function deleteCustomSpace(id) {
 }
 async function generateCustomSpaceAI() {
   if (!activeCustom) return;
+  const room=activeCustom;
   busyKeys.add('cust-ai'); renderCustomSpaces();
   try {
-    activeCustom.output = await callGeminiText({
+    room.output = await callGeminiText({
       prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan 3 Prompt Video AI English masing-masing 60-85 kata) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
     });
     persistAll(); showToast('Konten kustom siap!', 'good');
   } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('cust-ai'); renderCustomSpaces(); }
+  finally { busyKeys.delete('cust-ai'); if(currentView==='custom') renderCustomSpaces(); }
 }
 
 /* ================= VIEW: BEDAH VIDEO AI (UPLOAD VIDEO MP4/MOV + SCREENSHOT -> STUDIO) ================= */
@@ -3500,7 +3513,7 @@ function renderAnalyzer() {
 
       <div class="row mt-12">
         <button class="btn ai" onclick="analyzeUploadedMediaAI()" ${busyKeys.has('v2p') || (!v2pState.file && !v2pState.notes.trim()) ? 'disabled' : ''}>
-          ${busyKeys.has('v2p') ? '<span class="spin"></span> Sedang Membedah...' : '🎞 Bedah dengan Gemini AI'}
+          ${busyKeys.has('v2p') ? '<span class="spin"></span> Sedang Membedah...' : `🎞 Bedah dengan ${TEXT_SERVICES[textService()].name}`}
         </button>
       </div>
 
@@ -3570,11 +3583,11 @@ async function analyzeUploadedMediaAI() {
     let mediaParts = [];
     if (v2pState.file) {
       const sizeMB = v2pState.file.size / (1024 * 1024);
-      if (v2pState.isImage || sizeMB <= 15) {
+      if (v2pState.isImage || (textService()==='gemini' && sizeMB <= 15)) {
         const dataUrl = await readFileAsDataURL(v2pState.file);
         mediaParts = [dataUrlToInlinePart(dataUrl)].filter(Boolean);
       } else {
-        showToast('Video > 15 MB, mengekstrak 6 keyframe utama...', 'info');
+        showToast('Mengambil 6 cuplikan gambar untuk analisis visual...', 'info');
         mediaParts = await extractVideoKeyframes(v2pState.file, 6);
       }
     }
@@ -3868,6 +3881,8 @@ function renderProjects() {
 /* ================= VIEW: PUSAT BANTUAN ================= */
 function renderHelp() {
   const guides = [
+    ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt dan Co-Pilot. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar dan suara memakai Gemini, sedangkan video memakai penyedia render.'],
+    ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt ke engine pilihanmu atau siapkan draf di Buat Video AI. Paket teks cepat tetap tersedia di bawah workspace.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata + Dubbing WAV → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
     ['3. Studio Dubbing WAV AI (Solusi Lip-Sync Meleset)', 'Jika lip-sync AI Video sering meleset, render video tanpa dialog lalu klik tombol "🔊 Generate Suara WAV" di Tahap 05. Kamu bisa memilih karakter suara, memutarnya langsung, dan mengunduh file .WAV untuk dipasang di CapCut.'],
@@ -3900,7 +3915,8 @@ function renderSettings() {
         </div>
       </div>
 
-      <div class="row between">
+      ${textSettingsHTML()}
+      <div class="row between mt-12">
         <label style="margin:0">🔑 Multi Gemini API Key (1 per Baris — Auto-Rotasi Anti-Limit · Aktif: ${keyCount} Key)</label>
         <button class="btn xs ghost" id="toggleKeyBtn" onclick="toggleKeyMaskUI()">👁 Tampilkan</button>
       </div>
@@ -3969,6 +3985,7 @@ function toggleKeyMaskUI() {
 }
 
 function saveSettingsUI() {
+  saveTextFields();
   rememberVideoFields();
   settings.apiKeysText = $('setApiKeys')?.value || '';
   settings.preferredModel = $('setModel')?.value || 'gemini-3-flash-preview';
@@ -3983,6 +4000,7 @@ function saveSettingsUI() {
   lastApiError = '';
   persistAll();
   showToast('Pengaturan disimpan!', 'good');
+  if (currentView==='settings') renderSettings();
 }
 
 async function testApiConnectionUI() {
@@ -3994,7 +4012,7 @@ async function testApiConnectionUI() {
     const note = lastModelWasFallback ? `Fallback → ${usedShort}` : `${usedShort} ✓`;
     showToast(`✓ ${note} — ${reply.slice(0, 55)}`, lastModelWasFallback ? 'warn' : 'good');
   } catch (e) { showToast('Tes gagal: ' + e.message, 'error'); }
-  finally { busyKeys.delete('test-api'); renderSettings(); }
+  finally { busyKeys.delete('test-api'); if(currentView==='settings') renderSettings(); }
 }
 
 let draftTimer,draftLoaded=false;
@@ -4309,7 +4327,7 @@ function getVideoKey(provider=settings.videoProvider||'fal') {
 
 function videoSettingsHTML() {
   const p=settings.videoProvider||'fal';
-  return `<div class="card sub mt-12"><h4>Render video</h4><div class="grid-2"><div><label>Penyedia video</label><select id="videoProvider" onchange="changeVideoProvider(this.value)">${['fal','byteplus','piapi','custom'].map((v,i)=>`<option value="${v}" ${v===p?'selected':''}>${['fal.ai','BytePlus ModelArk','PiAPI','API kustom'][i]}</option>`).join('')}</select></div><div><label>Kunci API penyedia ini</label><input type="password" autocomplete="off" id="videoProviderKey" value="${esc(getVideoKey(p))}"></div></div><div id="videoAdvanced">${videoAdvancedHTML(p)}</div><p class="status-txt">Kunci video dan kunci Gemini diatur terpisah. Tombol Tes Koneksi AI menguji Gemini.</p></div>`;
+  return `<div class="card sub mt-12"><h4>Render video</h4><div class="grid-2"><div><label>Penyedia video</label><select id="videoProvider" onchange="changeVideoProvider(this.value)">${['fal','byteplus','piapi','custom'].map((v,i)=>`<option value="${v}" ${v===p?'selected':''}>${['fal.ai','BytePlus ModelArk','PiAPI','API kustom'][i]}</option>`).join('')}</select></div><div><label>Kunci API penyedia ini</label><input type="password" autocomplete="off" id="videoProviderKey" value="${esc(getVideoKey(p))}"></div></div><div id="videoAdvanced">${videoAdvancedHTML(p)}</div><p class="status-txt">Tombol Tes Koneksi AI menguji penyedia teks yang dipilih. Render video memakai kunci penyedia video di atas.</p></div>`;
 }
 
 function videoAdvancedHTML(p) {
@@ -4743,6 +4761,283 @@ async function sendCopilotMsg() {
     if ($('copilotSendBtn')) $('copilotSendBtn').disabled = false;
     box.scrollTop = box.scrollHeight;
   }
+}
+
+const TEXT_SERVICES = {
+  gemini: { name: 'Gemini (Google)' },
+  openai: { name: 'OpenAI (GPT)', model: 'gpt-4.1-mini', url: 'https://api.openai.com/v1/chat/completions' },
+  claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' }
+};
+const sessionTextKeys = new Map();
+function textService() {
+  return Object.hasOwn(TEXT_SERVICES, settings.textService) ? settings.textService : 'gemini';
+}
+function serviceModel(id) {
+  return id === 'gemini' ? settings.preferredModel : settings.textModels?.[id] || TEXT_SERVICES[id].model;
+}
+function textSettingsHTML() {
+  const provider = textService();
+  return `<section class="card sub mt-12"><h4>Penyedia AI teks</h4>
+    <label for="textServiceChoice">Gunakan untuk ide, judul, naskah, storyboard, bedah visual, dan prompt</label>
+    <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
+    ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
+      <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
+      <input id="textKey-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${sessionTextKeys.has(id)?'Key aktif di tab ini. Isi untuk mengganti.':'Tempel API key dari akun penyedia'}">
+      ${sessionTextKeys.has(id)?`<button class="btn xs ghost mt-8" onclick="forgetTextKey('${id}',this)">Lupakan key di tab ini</button>`:''}</div>
+      <div><label for="textModel-${id}">ID model API</label><input id="textModel-${id}" value="${esc(serviceModel(id))}" autocomplete="off" spellcheck="false"></div></div>
+      <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name} saat kamu memakai fitur AI. Key hanya disimpan di memori tab. Masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
+    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar dan suara memakai Gemini. Render video memakai penyedia di bagian Render video.</p></section>`;
+}
+function showTextKeyFields() {
+  const selected = $('textServiceChoice').value;
+  for (const id of ['openai','claude']) $('textPanel-'+id).hidden = id !== selected;
+}
+function forgetTextKey(id,button) {
+  sessionTextKeys.delete(id);
+  const input = $('textKey-'+id);
+  input.value = ''; input.placeholder = 'Tempel API key dari akun penyedia';
+  button.remove(); updateNavCounts(); showToast('Key dihapus dari tab ini.');
+}
+function saveTextFields() {
+  if (!$('textServiceChoice')) return;
+  settings.textService = $('textServiceChoice').value;
+  settings.textModels = {};
+  for (const id of ['openai','claude']) {
+    const key = $('textKey-'+id).value.trim();
+    if (key) sessionTextKeys.set(id,key);
+    settings.textModels[id] = $('textModel-'+id).value.trim() || TEXT_SERVICES[id].model;
+  }
+}
+async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=false}) {
+  const service = TEXT_SERVICES[id], model = serviceModel(id), key = sessionTextKeys.get(id);
+  try {
+    if (!key) throw new Error(`Isi API key ${service.name} di Pengaturan, lalu simpan.`);
+    const isOpenAI = id === 'openai';
+    const rules = [getSystemSafetyAndBrain(),system,jsonMode?'Return exactly one valid JSON object. Do not wrap it in Markdown.':''].filter(Boolean).join('\n\n');
+    const content = inlineParts.filter(Boolean).map(part=>{
+      if (part.text) return {type:'text',text:part.text};
+      const {mimeType,data} = part.inlineData || {};
+      if (!data || !['image/jpeg','image/png','image/webp','image/gif'].includes(mimeType)) throw new Error(`Untuk ${service.name}, gunakan gambar JPG, PNG, WebP, atau GIF.`);
+      return isOpenAI ? {type:'image_url',image_url:{url:`data:${mimeType};base64,${data}`}}
+        : {type:'image',source:{type:'base64',media_type:mimeType,data}};
+    });
+    content.push({type:'text',text:String(prompt)});
+    const userMessage = {role:'user',content};
+    const body = isOpenAI
+      ? {model,messages:[...(rules?[{role:'system',content:rules}]:[]),userMessage],...(jsonMode?{response_format:{type:'json_object'}}:{})}
+      : {model,max_tokens:8192,...(rules?{system:rules}:{}),messages:[userMessage]};
+    const headers = isOpenAI ? {Authorization:'Bearer '+key}
+      : {'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+    const res = await fetch(service.url,{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) {
+      const hint = {401:'Periksa API key.',403:'Periksa izin key dan akses model.',404:'Periksa ID model yang tersedia di akunmu.',429:'Periksa kuota, kredit, atau batas permintaan.'}[res.status] || '';
+      const detail = String(data.error?.message || '').split(key).join('[key]').replace(/sk-[\w*-]+/gi,'[key]').slice(0,260);
+      throw new Error(`${service.name} • HTTP ${res.status}. ${hint} ${detail}`.trim());
+    }
+    const choice = data.choices?.[0];
+    const stop = isOpenAI ? choice?.finish_reason : data.stop_reason;
+    if (['length','max_tokens','model_context_window_exceeded'].includes(stop)) throw new Error('Respons terpotong. Ringkas brief atau kurangi jumlah klip, lalu coba lagi.');
+    const value = isOpenAI ? choice?.message?.content : data.content?.filter(block=>block.type==='text').map(block=>block.text).join('\n');
+    if (typeof value !== 'string' || !value.trim()) throw new Error(`${service.name} tidak mengembalikan teks. Periksa model dan isi permintaan.`);
+    if (textService()===id) {lastUsedModel = data.model || model; lastModelWasFallback=false; lastApiError=''; updateNavCounts();}
+    return value.trim();
+  } catch(err) {
+    const message = err instanceof TypeError ? `Koneksi ke ${service.name} gagal. Periksa jaringan atau akses API dari browser ini.` : err.message;
+    if (textService()===id) lastApiError=message;
+    throw new Error(message);
+  }
+}
+
+const ROOM_STYLES = {
+  renovation: {
+    fields:[['area','Area yang direnovasi','Misal garasi truk semi-terbuka'],['target','Hasil akhir yang diinginkan','Misal lantai rata, genteng utuh, lampu menyala saat senja'],['anchors','Patokan lokasi yang harus tetap','Misal tiang kiri, pintu di tengah, pagar kanan']],
+    brief:'Real smartphone work footage played at high speed, one fixed tripod, unchanged lens, framing and physical anchors. First still shows the empty site without workers. Show workers entering and leaving with tools. Lock worker count and identity (default lead is a 55-year-old Javanese man). One or two achievable tasks per clip; show hands, tools, material being moved and the resulting state. No magically finished work or appearing vehicles. Show textures, debris removal and plausible light progression. Final frame matches the requested target. Only work ASMR; no narration, music or dialogue. Avoid photorealistic, beautiful, modern, stunning, cinematic and amazing in English prompts.'
+  },
+  history: {
+    fields:[['period','Tempat dan periode','Misal pelabuhan Gresik pada abad ke-15'],['evidence','Catatan fakta atau sumber','Tempel fakta yang sudah diperiksa beserta sumbernya']],
+    brief:'Mini-documentary. Open on an object, map or location that raises a question; reconstruct a process, then explain its significance. Keep clothing, architecture and objects plausible for the supplied period. Use anonymous reenactors. Separate reconstructions from documented facts in the guide. Base specific dates and assertions only on supplied notes. Flag claims needing verification instead of inventing sources. Use brief Indonesian narration timed to the clip.'
+  },
+  cooking: {
+    fields:[['ingredients','Bahan dan jumlah','Misal tahu putih, bawang putih, kecap'],['technique','Langkah atau tekstur yang ingin ditonjolkan','Misal permukaan tahu kering sebelum dibalik']],
+    brief:'Trace the same ingredients through preparation, cooking and plating. Keep quantities, utensils, hand positions, stove and food state continuous. Choose one legible texture change per clip. Use macro details where helpful. Synchronize specific kitchen sounds to gestures; no voice, music or unrelated sounds.'
+  },
+  product: {
+    fields:[['product','Produk dan masalah pembeli','Misal alat ukur tekanan ban untuk pengendara motor'],['evidence','Bukti demo atau spesifikasi yang tersedia','Misal rekaman penggunaan asli atau spesifikasi dari kemasan']],
+    brief:'Problem, visual demonstration, supported benefit, proportionate call to action. Preserve exact design, packaging, color and relevant hand placement. Use only supplied evidence for measurable claims. If no evidence is supplied, create a clearly illustrative concept; never simulate readings, personal testimonials, test results, or proof of actual use. Note where real footage and affiliate disclosure belong.'
+  },
+  reflection: {
+    fields:[['situation','Situasi yang dekat dengan penonton','Misal salah paham karena pesan singkat'],['takeaway','Refleksi yang ingin dibawa pulang','Misal tanyakan maksud sebelum menyimpulkan']],
+    brief:'Show one recognizable situation, a visible choice, consequence and a small shift in perspective. Keep wardrobe and setting consistent. Prefer gestures to abstract exposition. Give one grounded takeaway in Indonesian. Avoid diagnosing, inventing studies or promising outcomes.'
+  },
+  custom: {
+    fields:[['audience','Untuk siapa konten ini?','Misal pemula yang ingin merawat tanaman'],['goal','Tujuan dan batasan visual','Misal tunjukkan satu cara menyiram dan satu tanda tanah cukup lembap']],
+    brief:'Follow the custom room description and audience. Establish the setting, show one understandable cause and effect per clip, then pay off the opening question with a concrete visual.'
+  }
+};
+const TEMPLATE_KINDS=['renovation','history','cooking','product','reflection'];
+function roomKind(room) {
+  return TEMPLATE_KINDS[CUSTOM_TEMPLATES.findIndex(t=>t.name===room.name)] || 'custom';
+}
+function roomDurations(engine) {
+  const max=getEngineObj(engine).maxDur;
+  if(engine==='veo31') return [4,6,8];
+  return [5,6,8,10,15,20,30].filter(n=>n<=max);
+}
+function roomBrief(room) {
+  const saved=room.productionBrief || {};
+  const engine=ENGINES.some(e=>e.id===saved.engine)?saved.engine:getEngineObj(settings.defaultEngine).id;
+  const durations=roomDurations(engine);
+  return {...saved,engine, seconds:durations.includes(+saved.seconds)?+saved.seconds:durations.includes(+settings.defaultDuration)?+settings.defaultDuration:8,
+    count:Math.max(1,Math.min(8,parseInt(saved.count)||4)),aspect:['9:16','16:9','1:1'].includes(saved.aspect)?saved.aspect:'9:16',
+    workers:Math.min(3,Math.max(1,parseInt(saved.workers)||1))};
+}
+function updateRoomBrief(name,value,redraw=false) {
+  activeCustom.productionBrief={...roomBrief(activeCustom),[name]:value};
+  if(name==='engine') activeCustom.productionBrief=roomBrief(activeCustom);
+  persistAll();
+  if(redraw) renderCustomSpaces();
+}
+function roomSelect(label,name,choices,value) {
+  return `<div><label for="room-${name}">${esc(label)}</label><select id="room-${name}" onchange="updateRoomBrief('${name}',this.value,true)">${choices.map(([id,title])=>`<option value="${esc(id)}" ${String(id)===String(value)?'selected':''}>${esc(title)}</option>`).join('')}</select></div>`;
+}
+function roomEditorHTML(room) {
+  const kind=roomKind(room), b=roomBrief(room), spec=ROOM_STYLES[kind];
+  const busy=busyKeys.has('plan:'+room.id);
+  return `<section><div class="row mt-8"><button class="btn xs" onclick="suggestRoomIdeas()" ${busyKeys.has('ideas:'+room.id)?'disabled':''}>${busyKeys.has('ideas:'+room.id)?'Mencari ide…':'Usulkan 3 ide'}</button>
+    ${(room.roomIdeas||[]).map((idea,i)=>`<button class="chip" onclick="chooseRoomIdea(${i})">${esc(idea.title)}</button>`).join('')}</div>
+    <h4 class="mt-12">Brief produksi</h4>
+    <div class="grid-2">${spec.fields.map(([id,label,hint])=>`<div><label for="room-${id}">${esc(label)}</label><input id="room-${id}" value="${esc(b[id]||'')}" placeholder="${esc(hint)}" onchange="updateRoomBrief('${id}',this.value)"></div>`).join('')}
+    ${kind==='renovation'?roomSelect('Jumlah pekerja','workers',[1,2,3].map(n=>[n,`${n} pekerja`]),b.workers):''}</div>
+    <div class="grid-4 mt-8">
+    ${roomSelect('Engine tujuan','engine',ENGINES.map(e=>[e.id,e.short]),b.engine)}
+    ${roomSelect('Rasio video','aspect',['9:16','16:9','1:1'].map(v=>[v,v]),b.aspect)}
+    ${roomSelect('Durasi per klip','seconds',roomDurations(b.engine).map(n=>[n,`${n} detik`]),b.seconds)}
+    ${roomSelect('Jumlah klip','count',Array.from({length:8},(_,i)=>[i+1,`${i+1} klip`]),b.count)}</div>
+    <div class="row mt-12"><button id="makeRoomPlan" class="btn primary" onclick="generateRoomPlan()" ${busy?'disabled':''}>${busy?'Menyusun paket…':'Buat naskah & prompt per klip'}</button>
+    <span class="status-txt">${b.count} klip × ${b.seconds} detik = ${b.count*b.seconds} detik · ${TEXT_SERVICES[textService()].name}</span></div></section>
+    ${room.clipPackage?roomPackageHTML(room):''}`;
+}
+function refreshRoom(room) {
+  if(currentView!=='custom' || activeCustom!==room) return;
+  const expanded=[...document.querySelectorAll('#roomWorkspace details[data-frame][open]')].map(el=>el.dataset.frame);
+  renderCustomSpaces();
+  document.querySelectorAll('#roomWorkspace details[data-frame]').forEach(el=>{el.open=expanded.includes(el.dataset.frame);});
+}
+async function suggestRoomIdeas() {
+  const room=activeCustom, lock='ideas:'+room.id;
+  if(busyKeys.has(lock)) return;
+  busyKeys.add(lock);refreshRoom(room);
+  try {
+    const renovation=roomKind(room)==='renovation';
+    const raw=await callGeminiText({jsonMode:true,prompt:`Usulkan tiga ide episode berbeda dan mudah divisualkan dalam bahasa Indonesia untuk ${room.name}. Aturan: ${room.desc}. Topik awal: ${room.topic||'-'}. Brief: ${JSON.stringify(roomBrief(room))}. Balas {"ideas":[{"title":"judul spesifik","area":"${renovation?'lokasi pekerjaan':'boleh kosong'}","target":"${renovation?'hasil renovasi yang terlihat':'boleh kosong'}"}]}.`});
+    const ideas=extractJSON(raw)?.ideas;
+    if(!Array.isArray(ideas)||ideas.length!==3||ideas.some(x=>typeof x?.title!=='string'||!x.title.trim())) throw new Error('Daftar ide belum lengkap. Coba lagi.');
+    if(customSpaces.includes(room)){room.roomIdeas=ideas.map(x=>({title:x.title,area:typeof x.area==='string'?x.area:'',target:typeof x.target==='string'?x.target:''}));persistAll();}
+  } catch(e){showToast(e.message,'error');} finally {busyKeys.delete(lock);refreshRoom(room);}
+}
+function chooseRoomIdea(index) {
+  const room=activeCustom, idea=room.roomIdeas[index];
+  room.topic=idea.title;
+  if(roomKind(room)==='renovation') room.productionBrief={...roomBrief(room),area:idea.area||roomBrief(room).area,target:idea.target||roomBrief(room).target};
+  persistAll();refreshRoom(room);
+}
+function roomInstructions(room,b) {
+  const spec=ROOM_STYLES[roomKind(room)];
+  return `Create a shootable production package for ${room.name}. User topic: ${room.topic||[b.area,b.target].join(' → ')}. Room rules: ${room.desc}.
+Target: ${getEngineObj(b.engine).short}, ${b.aspect}, exactly ${b.count} clips, ${b.seconds} seconds per clip, ${b.count*b.seconds} seconds total.
+User brief: ${spec.fields.map(([key,label])=>`${label}: ${b[key]||'(unspecified)'}`).join(' | ')}. ${roomKind(room)==='renovation'?`Workers in working shots: ${b.workers}.`:''}
+${spec.brief}
+Write title, hook, script/steps, practical production notes, and clip actions in Indonesian. The hook is an opening visual or line within clip 1. Keep spoken lines short enough for the clip and put exact Indonesian dialogue or narration in the audio field if applicable.
+Write exactly ${b.count+1} English still-image prompts in frames: the first opening state, one shared boundary between each pair of clips, then the final state. Each is standalone and identifies camera, persistent anchors, subject and material state. For clip i, connect frames[i] to frames[i+1] without resets or teleporting. Use stable spatial directions, same character descriptors and wardrobe. Each clip prompt must be a self-contained English paragraph (roughly 55–85 words) with aspect, duration, a single continuous shot, camera, one or two observable actions, starting and ending state, no numbering or image tags. Put the English sound direction in audio separately. No generic superlatives or unverified claims.
+Return JSON: {"title":"...","hook":"...","script":"...","notes":"...","frames":["..."],"clips":[{"action":"...","prompt":"...","audio":"..."}]}.`;
+}
+function validateRoomPlan(raw,b) {
+  const d=extractJSON(raw);
+  const string=v=>typeof v==='string'&&v.trim().length>0;
+  if(!['title','hook','script','notes'].every(k=>string(d?.[k]))||!Array.isArray(d.frames)||d.frames.length!==b.count+1||!d.frames.every(string)||!Array.isArray(d.clips)||d.clips.length!==b.count||d.clips.some(c=>!['action','prompt','audio'].every(k=>string(c?.[k])))) throw new Error('Respons AI belum melengkapi naskah, semua klip, dan gambar patokan. Paket sebelumnya tetap tersedia. Coba lagi.');
+  return {id:uid('plan'),engine:b.engine,aspect:b.aspect,seconds:b.seconds,title:d.title,hook:d.hook,script:d.script,notes:d.notes,frames:d.frames,
+    clips:d.clips.map(c=>({action:c.action,prompt:c.prompt.trim()+`\n[Audio: ${c.audio.trim()}]`}))};
+}
+async function generateRoomPlan(confirmed=false) {
+  const room=activeCustom,b=roomBrief(room),lock='plan:'+room.id;
+  if(busyKeys.has(lock)) return;
+  if(roomKind(room)==='renovation' && (!b.area?.trim()||!b.target?.trim())) return showToast('Isi area dan hasil akhir renovasi, atau pilih salah satu usulan ide.','warn');
+  if(roomKind(room)!=='renovation'&&!room.topic?.trim()) return showToast('Isi topik episode atau pilih usulan ide.','warn');
+  if(room.clipPackage && !confirmed) return openConfirmModal('Ganti paket per klip dan gambar patokannya dengan hasil baru?',()=>{if(activeCustom===room)generateRoomPlan(true);});
+  busyKeys.add(lock);refreshRoom(room);
+  try {
+    const plan=validateRoomPlan(await callGeminiText({jsonMode:true,prompt:roomInstructions(room,b)}),b);
+    if(!customSpaces.includes(room))return;
+    const prior=room.clipPackage;
+    room.clipPackage=plan;persistAll();
+    if(prior) for(let i=0;i<prior.frames.length;i++) delPreviewImg(roomFrameKey(prior,i));
+    showToast(`Paket ${room.name} siap. ${b.count} prompt video tersedia.`,'good');
+  } catch(e){showToast(e.message,'error');} finally {busyKeys.delete(lock);refreshRoom(room);}
+}
+function roomFrameName(i,n) {
+  return i===0?'Before / frame awal':i===n?'After / frame akhir':`Checkpoint ${i} · akhir klip ${i}`;
+}
+function roomFrameKey(plan,i){return `room_${plan.id}_frame_${i}`;}
+function roomPlanMarkdown(p) {
+  const body=[`# ${p.title}`,`${getEngineObj(p.engine).short} | ${p.aspect} | ${p.clips.length} × ${p.seconds} detik`,`## Hook\n${p.hook}`,`## Naskah / tahapan\n${p.script}`,`## Catatan produksi\n${p.notes}`];
+  p.frames.forEach((f,i)=>body.push(`## ${roomFrameName(i,p.clips.length)}\n${f}`));
+  p.clips.forEach((c,i)=>body.push(`## Klip ${i+1} · ${i*p.seconds}–${(i+1)*p.seconds} detik\n${c.action}\n\n${c.prompt}`));
+  return body.join('\n\n');
+}
+function editRoomPlan(field,value,i) {
+  const p=activeCustom.clipPackage;
+  if(field==='frames') p.frames[i]=value;
+  else if(field==='prompt') p.clips[i].prompt=value;
+  else p[field]=value;
+  persistAll();
+}
+function roomPackageHTML(room) {
+  const p=room.clipPackage, n=p.clips.length;
+  const frames=p.frames.map((f,i)=>{
+    const key=roomFrameKey(p,i),url=previewImages[key];
+    return `<details class="card sub mt-8" data-frame="${esc(key)}"><summary>${esc(roomFrameName(i,n))}${url?' · gambar tersedia':''}</summary>
+    <label>Prompt gambar (English)</label><textarea onchange="editRoomPlan('frames',this.value,${i})">${esc(f)}</textarea>
+    <div class="row mt-8"><button class="btn xs" onclick="copyText(activeCustom.clipPackage.frames[${i}],'Prompt gambar')">Salin prompt gambar</button>
+    <button class="btn xs" onclick="makeRoomFrame(${i})" ${busyKeys.has(key)?'disabled':''}>${busyKeys.has(key)?'Memproses…':'Buat gambar (Gemini)'}</button>
+    <label class="btn xs" style="margin:0">Unggah gambar<input class="hidden" type="file" accept="image/png,image/jpeg,image/webp" onchange="makeRoomFrame(${i},this.files[0])"></label></div>
+    ${url&&safeAsset(url,'image')?`<img src="${esc(url)}" alt="${esc(roomFrameName(i,n))}" style="max-width:180px;max-height:180px;margin-top:8px;cursor:pointer" onclick="openImageLightbox(previewImages[roomFrameKey(activeCustom.clipPackage,${i})],'Gambar patokan')">`:''}</details>`;
+  }).join('');
+  return `<article class="card sub mt-12"><div class="card-head"><div><div class="card-kicker">Paket per klip</div><h3>${esc(p.title)}</h3><span class="status-txt">${esc(getEngineObj(p.engine).short)} · ${esc(p.aspect)} · ${n} × ${esc(p.seconds)} detik</span></div>
+    <button class="btn small good" onclick="downloadFile('paket-klip.md',roomPlanMarkdown(activeCustom.clipPackage))">Unduh paket .MD</button></div>
+    <strong>Hook</strong><p>${esc(p.hook)}</p><label>Naskah / tahapan</label><textarea onchange="editRoomPlan('script',this.value)">${esc(p.script)}</textarea>
+    <p class="status-txt" style="white-space:pre-wrap">${esc(p.notes)}</p>
+    <h4>Gambar patokan</h4><p class="status-txt">Mulai dari frame awal. Setiap checkpoint menutup satu klip dan membuka klip berikutnya.</p>${frames}
+    <h4 class="mt-12">Prompt video per klip</h4><p class="status-txt">Salin ke ${esc(getEngineObj(p.engine).short)}, atau kirim ke studio Seedance untuk menyiapkan render.</p>
+    ${p.clips.map((c,i)=>`<section class="card sub mt-8"><strong>Klip ${i+1} · ${i*p.seconds}–${(i+1)*p.seconds} detik</strong><p>${esc(c.action)}</p>
+    <label for="room-clip-${i}">Prompt video (English) dan audio</label><textarea id="room-clip-${i}" class="mono" onchange="editRoomPlan('prompt',this.value,${i})">${esc(c.prompt)}</textarea>
+    <div class="row mt-8"><button class="btn xs" onclick="copyText(activeCustom.clipPackage.clips[${i}].prompt,'Prompt klip')">Salin prompt</button>
+    <button class="btn xs good" onclick="roomClipToQuick(${i})">Kirim ke Buat Video AI (Seedance)</button></div></section>`).join('')}</article>`;
+}
+async function makeRoomFrame(i,file) {
+  const room=activeCustom,p=room.clipPackage,key=roomFrameKey(p,i);
+  if(busyKeys.has(key))return;
+  const first=previewImages[roomFrameKey(p,0)],previous=previewImages[roomFrameKey(p,i-1)];
+  if(!file&&i>0&&!first)return showToast('Buat atau unggah frame awal agar lokasi dan sudut kamera menjadi acuan.','warn');
+  if(file&&!['image/png','image/jpeg','image/webp'].includes(file.type))return showToast('Pilih gambar JPG, PNG, atau WebP.','warn');
+  if(!file&&!p.frames[i].trim())return showToast('Isi prompt gambar terlebih dahulu.','warn');
+  busyKeys.add(key);refreshRoom(room);
+  try {
+    const url=file?await readFileAsDataURL(file):await callGeminiImage({prompt:p.frames[i],aspect:p.aspect,
+      naturalWorkFrame:roomKind(room)==='renovation',refDataUrls:i?[...new Set([first,previous].filter(Boolean))]:[]});
+    if(customSpaces.includes(room)&&room.clipPackage===p){await ImageStore.set(key,url);showToast('Gambar patokan tersedia.','good');}
+  } catch(e){showToast(e.message,'error');}finally{busyKeys.delete(key);refreshRoom(room);}
+}
+function roomClipToQuick(i,confirmed=false) {
+  const p=activeCustom.clipPackage, clip=p.clips[i];
+  if(!clip.prompt.trim())return showToast('Isi prompt klip terlebih dahulu.','warn');
+  if(quickVidState.pending||busyKeys.has('qv-render'))return showToast('Selesaikan tugas render yang sedang berjalan sebelum mengirim klip.','warn');
+  if(!confirmed&&(quickVidState.prompt.trim()||quickVidState.refs.length))return openConfirmModal('Ganti prompt dan referensi dalam draf Buat Video AI dengan klip ini?',()=>roomClipToQuick(i,true));
+  const start=previewImages[roomFrameKey(p,i)], end=previewImages[roomFrameKey(p,i+1)];
+  if(end&&!start)return showToast('Frame akhir sudah ada. Tambahkan frame awal klip ini agar urutan gambar benar.','warn');
+  Object.assign(quickVidState,{prompt:clip.prompt,aspect:p.aspect,duration:p.seconds,model:'seedance-2.5',refMode:start?'first_last':'omni',
+    refs:[start,end].filter(Boolean).map((dataUrl,k)=>({id:uid('ref'),name:k?'Frame akhir':'Frame awal',dataUrl}))});
+  saveQuickDraft();switchView('quickvid');showToast('Draf klip siap. Periksa pengaturan lalu klik Generate Video saat siap.','good');
 }
 
 /* ================= BOOTSTRAP ================= */
