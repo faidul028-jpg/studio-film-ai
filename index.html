@@ -903,6 +903,7 @@ const FILM_PRESETS = [
 
 const CAT_THEMES = ['Misteri kecil','Petualangan mini','ASMR keseharian','Kebaikan kecil','Komedi salah paham','Kucing di tempat kerja','Kuliner & Usaha Kecil', 'Persahabatan', 'Drama Keluarga', 'Komedi', 'Kehidupan Sehari-hari', 'Kerja & Uang', 'Romansa', 'Situasi Tak Terduga'];
 const CAT_STYLES = [
+  { val: 'Raw Real Smartphone Home Video — Humanlike Cat Drama (authentic phone recording inside an ordinary lived-in Indonesian home, natural room light, slight handheld shake, ordinary phone colors and sharpness, plain uncluttered background; real chubby short-haired cats with stable faces and bodies, no clothing or costumes except one small bow or collar, standing and behaving like a human couple with readable facial reactions and paw gestures; exactly the listed cast only, no extra or background cats and no cat photos, posters or cat images on screens; not cinematic, not animation, not a luxury house, no watermark or on-screen text)', label: '📱 Rekaman HP Nyata — Drama Kucing Rumah Gaya Manusia' },
   { val: 'Hyper-Realistic Cinematic Cat Drama (live-action film look, expressive realistic cats)', label: 'Drama Kucing Sinematik Hiper-Realistis' },
   { val: 'Cinematic 3D Animated Feature Film (Pixar/DreamWorks-level fur & expressive lighting)', label: 'Film Animasi 3D Sinematik' },
   { val: 'Cozy Dramatic Realism (warm Asian street drama cinema aesthetic, shallow depth of field)', label: 'Realisme Drama Jalanan Hangat' }
@@ -1140,7 +1141,9 @@ function newCatProjectObj(mode = 'quick', overrides = {}) {
     id: uid('cat'),
     title: 'Drama Kucing Tanpa Judul',
     mode,
-    audioMode: 'visual',
+    audioMode: 'meow',
+    actingStyle: 'humanlike',
+    musicStyle: 'off',
     subMode: mode === 'guided' ? 'idea' : '',
     engine: 'veo31',
     language: 'Bahasa Indonesia',
@@ -5381,13 +5384,14 @@ function animalIdeas(c){
 }
 const CAT_SOUND = {
   visual:['Tanpa Dialog (Full Visual, Foley/SFX & BGM)','Tell the story through physical comedy and expressions. Time paw sounds, a short feline vocal reaction and one distinctive prop sound to visible actions. No dialogue, lyrics, narration or lip-sync to words.'],
-  meow:['Tanpa dialog · meong & dengkur','Use natural feline sounds such as a questioning chirrup or a brief purr, plus physical foley. No human speech, narration or lip-sync to words.'],
+  meow:['Tanpa dialog · suara kucing sesuai perilaku','Use only natural cat vocalizations synchronized to each visible behavior and mouth movement: scolding meows when ordering or accusing, low complaining meows when reluctant, whining when pretending to be sick or ashamed, coughing when faking illness, purring when pleased, a sharp yowl when shocked, plus room and object foley. No human speech, narration or lip-sync to words.'],
   foley:['Tanpa dialog · ASMR / suara benda','Close foley from paws, cloth, objects and the room. No vocal sounds or narration.'],
   comic:['Tanpa dialog · bunyi komedi','Use a distinctive audible cue timed to the gag, such as a tiny bell, a squeaky prop or a surprised cat chirp. Keep light room ambience between beats. No human speech or narrated lines.'],
   voice:['Narator · kucing bereaksi','One short off-screen narrator line; cats communicate with natural gestures and never mouth the narration.'],
   dialog:['Dialog antarkucing','Short spoken lines with one identifiable speaker at a time. Give the listening cat a visible reaction.']
 };
 const CAT_ACTING = {
+  humanlike:['Seperti pasangan manusia','Stand upright and act like a human couple: point, scold, plead, hide evidence, freeze when caught, and react with clear readable facial expressions while keeping real cat bodies and natural cat vocalizations.'],
   natural:['Natural','Use subtle realistic body language appropriate to each species.'],
   deadpan:['Komedi muka datar','After the surprise, hold a blank stare for a beat, then shift the eyes.'],
   playful:['Penasaran & usil','Orient toward the object and approach cautiously, using movements natural to the species.'],
