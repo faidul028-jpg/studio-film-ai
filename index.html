@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -965,6 +964,34 @@ function getEngineObj(id) { return ENGINES.find((e) => e.id === id) || ENGINES[0
 function getPresetObj(id) { return FILM_PRESETS.find((p) => p.id === id) || FILM_PRESETS[0]; }
 function getModelShortName(id) { return (GEMINI_MODEL_OPTIONS.find((m) => m.id === id) || {}).short || id || 'Gemini'; }
 function isSeedanceEngine(id) { return id === 'seedance25'; }
+
+/* ===== KUNCI GAYA VISUAL (STYLE LOCK) =====
+   Satu kalimat gaya yang sama dipakai di naskah, character sheet, frame
+   pembuka, dan prompt video, supaya genre tidak bergeser antar klip. */
+function styleLockText(preset, loc) {
+  const lighting = loc && loc.lighting
+    ? `${loc.lighting}, keeping the genre lighting mood: ${preset.lightingVibe}`
+    : preset.lightingVibe;
+  return `${preset.desc} (${preset.era}). Lighting: ${lighting}. Movement quality: ${preset.motionVibe}.`;
+}
+function styleLockRule(preset, loc) {
+  return `STYLE LOCK (wajib dipertahankan persis, jangan ganti genre/era/pencahayaan/kualitas gerak): ${styleLockText(preset, loc)}`;
+}
+/* Pemeriksa hasil prompt video: jumlah kata, tag @Image, tag audio, dialog persis. */
+function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
+  const issues = [];
+  const text = String(txt || '').trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  const [minW, maxW] = dur <= 5 ? [40, 75] : dur <= 10 ? [50, 95] : [80, 145];
+  if (words < minW || words > maxW) issues.push(`jumlah kata ${words}, target ${minW}-${maxW} kata`);
+  const hasTag = /@Image\d+/.test(text);
+  if (isSeed && !hasTag) issues.push('tag @Image1/@Image2 wajib ada untuk Seedance');
+  if (!isSeed && hasTag) issues.push('tag @Image dilarang untuk engine ini');
+  if (!/\[Audio:[^\]]*\]\s*$/.test(text)) issues.push('prompt harus diakhiri tag [Audio: ...]');
+  const spoken = String(dialog || '').trim();
+  if (spoken && !text.includes(spoken)) issues.push('dialog harus dikutip persis seperti aslinya');
+  return issues;
+}
 
 function maxWordsForDuration(sec) {
   const s = Number(sec) || 8;
@@ -2259,6 +2286,7 @@ async function generateStoryAI() {
     const raw = await callGeminiText({
       prompt: `Kamu adalah sutradara film kelas dunia. Buat naskah utuh + breakdown storyboard TEPAT ${count} klip (masing-masing ${dur} detik):
 Judul: ${active.title} | Genre: ${preset.label} (${preset.era})
+${styleLockRule(preset, active.location)}
 Ide: ${active.idea}
 Hook: ${active.selectedHook || 'Pembuka visual langsung ke konflik'}
 Audio: ${active.audioMode} (${active.dialogueStyle})${lockedChars}${mem}
@@ -2561,8 +2589,9 @@ async function generateSingleSheetPromptAI(idx) {
   try {
     const preset = getPresetObj(active.preset);
     const txt = await callGeminiText({
-      prompt: `Write ONE clean 4:3 photorealistic Character Reference Sheet prompt in English for ${c.name}.
-Style: ${preset.desc} (${preset.era})
+      prompt: `Write ONE clean 4:3 Character Reference Sheet prompt in English for ${c.name}.
+${styleLockRule(preset, null)}
+Render the character exactly in that genre style and era wardrobe; natural unretouched skin, no glamour retouching, no modern items that break the era.
 Character: ${c.name}, ${c.ageGender}, face & hair: ${c.faceHair}, outfit: ${c.clothing}${c.distinctive ? `, detail: ${c.distinctive}` : ''}.
 Show full-body front, 3/4 view, side profile, and 2 natural facial close-ups on a plain neutral grey studio backdrop with soft even lighting. Concise (55-85 words), NO text labels. OUTPUT ONLY THE PROMPT.`
     });
@@ -2664,13 +2693,13 @@ async function generateOpeningPromptAI() {
     const clip0 = active.storyboard[0] || {};
     const isSeed = isSeedanceEngine(active.engine);
     const loc = active.location || {};
-    const charInfo = (active.characters || []).map((c, i) => `${isSeed ? `@Image${i + 1} (${c.name})` : c.name}: ${c.ageGender}, ${c.faceHair}, wearing ${c.clothing}`).join('\n');
+    const charInfo = (active.characters || []).map((c, i) => `${isSeed ? `@Image${i + 1} (${c.name})` : c.name}: ${c.ageGender}, ${c.faceHair}, wearing ${c.clothing}${c.distinctive ? `, distinctive: ${c.distinctive}` : ''}`).join('\n');
     const tagRule = isSeed
       ? 'WAJIB gunakan tag @Image1 (Nama), @Image2 (Nama).'
       : 'DILARANG menulis @Image1/@Image2 di dalam teks prompt! Gunakan nama + ciri fisik singkat.';
     const txt = await callGeminiText({
       prompt: `Write ONE crisp cinematic English ${active.aspect} Opening Start Frame image prompt (60-90 words).
-Style: ${preset.desc} | Lighting: ${loc.lighting || preset.lightingVibe}
+${styleLockRule(preset, loc)}
 Location: ${loc.name || ''} ${loc.timeWeather || ''} ${loc.details || ''}
 Cast:\n${charInfo}
 Clip 01 Action: ${clip0.action || active.idea}
@@ -2847,7 +2876,7 @@ async function generateVideoPromptAI(idx) {
     const nextClip = active.storyboard[idx + 1];
     const cast = getClipCastList(clip);
     const charDesc = cast.map(({ idx: ci, char }) =>
-      `${isSeed ? `@Image${ci + 1} (${char.name})` : `${char.name} (${char.ageGender}, ${char.clothing})`}`
+      `${isSeed ? `@Image${ci + 1} (${char.name})` : `${char.name} (${char.ageGender}, ${char.faceHair}, wearing ${char.clothing}${char.distinctive ? `, distinctive: ${char.distinctive}` : ''})`}`
     ).join('; ');
     const loc = active.location || {};
 
@@ -2861,7 +2890,9 @@ async function generateVideoPromptAI(idx) {
       ? `No lip-sync. Voice Over in ${active.dialogueStyle} (<= ${maxW} words): "${clip.dialog || ''}".`
       : (clip.dialog ? `Short spoken dialogue in ${active.dialogueStyle} (<= ${maxW} words, natural lip-sync): "${clip.dialog}".` : 'Natural ambient SFX only, no random speech.');
 
-    const camRule = (clip.camera && clip.camera !== CAMERA_PRESETS[0]) ? `${clip.camera} (${preset.cameraVibe})` : preset.cameraVibe;
+    /* Kamera pilihan pengguna menang penuh; gaya kamera preset hanya untuk mode Auto,
+       supaya tidak ada instruksi bertabrakan (mis. CCTV statis vs tracking dinamis). */
+    const camRule = (clip.camera && clip.camera !== CAMERA_PRESETS[0]) ? clip.camera : preset.cameraVibe;
     const emoRule = (clip.emotion && clip.emotion !== AUTO_EMOTION_LABEL) ? clip.emotion : 'Natural dramatic tension matching the scene';
     const hfMotion = (HIGGSFIELD_MOTIONS.find((m) => m.id === clip.cinemaMotion) || {}).prompt || '';
     const hfLens = (CINEMA_LENSES.find((l) => l.id === clip.cinemaLens) || {}).prompt || '';
@@ -2875,7 +2906,8 @@ RULES:
 3) Explicit spatial blocking, eye-line, and ONE-WAY movement direction so AI never glitches or loops.
 4) ${shotPlan.guide}. Strictly NO blood/gore.`,
       prompt: `Write ONE ${active.aspect} video prompt for CLIP ${idx + 1} of ${active.storyboard.length} (EXACTLY ${dur} seconds).
-Genre & Look: ${preset.desc} | Location: ${loc.name || ''} (${loc.lighting || preset.lightingVibe})
+${styleLockRule(preset, loc)}
+Location: ${loc.name || ''}
 Location anchors: ${loc.details || ''} | Weather: ${loc.timeWeather || ''}
 Cast: ${charDesc || 'Keep main actor consistent'}
 Story Premise: ${active.idea}
@@ -2888,7 +2920,21 @@ Audio: ${audioRule}
 Tag Rule: ${tagRule} Use only the supplied cast tags. Preserve any quoted speech in its original language.
 OUTPUT ONLY THE FINAL ENGLISH PROMPT with a short [Audio: ...] tag at the end.`
     });
-    active.videoPrompts[idx] = txt.trim();
+    /* Periksa hasil; kalau melanggar aturan, minta AI memperbaikinya sekali. */
+    let finalPrompt = txt.trim();
+    const issues = checkVideoPrompt(finalPrompt, { isSeed, dur, dialog: active.audioMode === 'sfx' ? '' : clip.dialog });
+    if (issues.length) {
+      try {
+        const repaired = await callGeminiText({
+          prompt: `Perbaiki prompt video berikut. Masalah: ${issues.join('; ')}.\nPertahankan adegan, gaya visual, dan dialog persisnya. ${styleLockRule(preset, loc)}\nTag Rule: ${tagRule}\nOUTPUT ONLY THE FINAL ENGLISH PROMPT with a short [Audio: ...] tag at the end.\n\n${finalPrompt}`
+        });
+        const candidate = repaired.trim();
+        if (candidate && checkVideoPrompt(candidate, { isSeed, dur, dialog: active.audioMode === 'sfx' ? '' : clip.dialog }).length < issues.length) {
+          finalPrompt = candidate;
+        }
+      } catch { /* hasil awal tetap dipakai */ }
+    }
+    active.videoPrompts[idx] = finalPrompt;
     saveProject(true); showToast(`Prompt Video Klip ${idx + 1} siap!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('vp_' + idx); renderStudio(); }
@@ -3509,7 +3555,7 @@ async function generateCatVideoPromptsAI(only) {
   busyKeys.add(key); renderCatStudio();
   try {
     const looks = c.cats.map((k, i) => `${i + 1}. ${k.name}: ${String(c.sheets[i] || [k.species, k.fur, k.face, k.outfit].filter(Boolean).join(', ')).slice(0, 350)}`).join('\n');
-    const base = `${catDirection(c)}
+    const base = `STYLE LOCK (wajib dipertahankan persis di setiap prompt, jangan ganti gaya visual): ${c.visualStyle}.\n${catDirection(c)}
 Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipDuration}s.
 Cast look (keep identical in every shot):\n${looks}
 Opening frame: ${c.openingPrompt || '-'}
@@ -5391,4 +5437,3 @@ function roomSound(room,b){
   </script>
 </body>
 </html>
-```
