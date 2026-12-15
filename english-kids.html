@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6c5ce7">
-<title>English Fun Kids — Belajar Bahasa Inggris Anak 5–6 Tahun</title>
+<title>English Fun Kids Pro — Aplikasi Belajar Bahasa Inggris Anak 5–6 Tahun</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#fff7d6,#e8f7ff 55%,#f3e8ff);color:#263238;min-height:100vh}
 .wrap{max-width:920px;margin:auto;padding:16px 14px 92px}header{text-align:center;padding:18px 8px 8px}.logo{font-size:58px}.title{font-size:34px;font-weight:900;color:#5b4bc4;margin:2px}.sub{color:#607d8b;font-weight:650}
@@ -18,16 +18,24 @@ button.btn{border:0;border-radius:999px;padding:14px 20px;font:inherit;font-weig
 input,select,textarea{width:100%;padding:13px;border:2px solid #d1c4e9;border-radius:16px;font:inherit;margin:6px 0 12px;background:#fff}label{font-weight:850}.small{font-size:14px;color:#607d8b;line-height:1.55}.hidden{display:none!important}.feedback{font-size:24px;font-weight:950;text-align:center;min-height:34px}.parent li{margin:8px 0;line-height:1.5}.pill{display:inline-block;background:#ede7f6;color:#5e35b1;border-radius:99px;padding:6px 11px;font-weight:850;margin:3px}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);display:flex;justify-content:center;gap:6px;padding:9px;box-shadow:0 -6px 24px rgba(0,0,0,.1)}nav button{border:0;background:transparent;font:inherit;font-weight:900;padding:9px 13px;border-radius:99px}nav button.active{background:#6c5ce7;color:#fff}
 @media(max-width:560px){.title{font-size:29px}.word{font-size:38px}.bigemo{font-size:88px}.stats{gap:7px}.stat{padding:9px 4px}}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.level{background:#fff;border-radius:20px;padding:14px;border:3px solid #ede7f6}.level b{color:#5b4bc4}.chip{display:inline-block;background:#fff;border:3px solid #d1c4e9;border-radius:999px;padding:12px 16px;margin:5px;font-weight:950;cursor:pointer}.chip.used{opacity:.35}.slot{min-height:58px;background:#fff8e1;border:3px dashed #ffca28;border-radius:18px;padding:12px;font-size:22px;font-weight:900}.story{font-size:21px;line-height:1.7;background:#fff;border-radius:20px;padding:16px}.memory{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.mem{height:82px;font-size:38px;border:0;border-radius:18px;background:#6c5ce7;color:#fff;cursor:pointer}.mem.open{background:#fff;color:#263238;border:3px solid #b39ddb}.check{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:12px;margin:8px 0;font-weight:800}.check input{width:auto;margin:0;transform:scale(1.4)}nav{overflow-x:auto;justify-content:flex-start}nav button{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo">🦁🌈</div><div class="title">English Fun Kids</div><div class="sub">Belajar bahasa Inggris dari nol untuk anak 5–6 tahun</div></header>
+<header><div class="logo">🦁🌈</div><div class="title">English Fun Kids Pro</div><div class="sub">Dari kata pertama sampai berani bicara kalimat sederhana</div></header>
 
 <section id="home">
  <div class="stats"><div class="stat"><b id="stars">0</b>⭐ Bintang</div><div class="stat"><b id="learned">0</b>📚 Kata</div><div class="stat"><b id="streak">0</b>🔥 Hari</div></div>
  <div class="card big"><h2>🎯 Misi Hari Ini: 5 Menit Saja</h2><p class="small">Dengar → tirukan keras-keras → pilih gambar. Sedikit setiap hari lebih cepat daripada lama tetapi jarang.</p><button class="btn green" onclick="startDaily()">▶ Mulai Misi Hari Ini</button></div>
- <div class="card"><h2>🗺️ Pilih Petualangan</h2><div id="lessons" class="grid"></div></div>
+ <div class="card"><h2>🏆 Jalur Level</h2><div class="levels">
+<div class="level"><b>Level 1 · Kata Pertama</b><p class="small">Sapaan, warna, angka, hewan, keluarga.</p></div>
+<div class="level"><b>Level 2 · Kalimat Pendek</b><p class="small">I like..., I can..., This is..., I am...</p></div>
+<div class="level"><b>Level 3 · Tanya Jawab</b><p class="small">What, where, who, how many, can you?</p></div>
+<div class="level"><b>Level 4 · Cerita Mini</b><p class="small">Membaca dan memahami cerita 5–8 kalimat.</p></div>
+<div class="level"><b>Level 5 · Berani Bicara</b><p class="small">Dialog peran, bercerita, dan presentasi mini.</p></div></div>
+<p class="small">Karena dasar sudah paham, mulai dari menu <b>Kalimat</b>, <b>Dialog</b>, dan <b>Cerita</b>. Ulangi kata lama lewat kuis agar tidak lupa.</p></div>
+<div class="card"><h2>🗺️ Pilih Petualangan</h2><div id="lessons" class="grid"></div></div>
  <div class="card parent"><h2>👨‍👩‍👧 Panduan Orang Tua</h2><ul>
  <li>Temani anak dan ikut mengucapkan kata dengan semangat.</li>
  <li>Ulangi kata yang sama dalam kegiatan nyata: saat makan, mandi, bermain, dan berpakaian.</li>
@@ -55,14 +63,37 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);disp
 <p class="small">AI membuat cerita dan percakapan sangat sederhana berdasarkan tema pilihan. Fitur ini opsional; semua pelajaran utama tetap bisa dipakai tanpa API key. API key hanya disimpan di browser ini dan jangan dibagikan.</p>
 <label>Penyedia AI</label><select id="provider"><option value="gemini" selected>Google Gemini</option><option value="groq">Groq — kuota gratis</option><option value="openrouter">OpenRouter — model gratis</option></select>
 <label>API key orang tua</label><input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
-<label>Tema</label><select id="aiTheme"><option>hewan lucu</option><option>keluarga</option><option>makanan sehat</option><option>warna dan angka</option><option>bermain di taman</option><option>sekolah</option></select>
+<label>Jenis materi AI</label><select id="aiType"><option>cerita dan percakapan</option><option>dialog tanya jawab</option><option>kuis mendengarkan</option><option>lagu pendek dan gerakan</option><option>latihan kalimat</option></select><label>Level anak</label><select id="aiLevel"><option>Level 2 - kalimat pendek</option><option>Level 1 - kata pertama</option><option>Level 3 - tanya jawab</option><option>Level 4 - cerita mini</option><option>Level 5 - berani bicara</option></select><label>Tema</label><select id="aiTheme"><option>hewan lucu</option><option>keluarga</option><option>makanan sehat</option><option>warna dan angka</option><option>bermain di taman</option><option>sekolah</option></select>
 <button class="btn green" onclick="makeAI()">✨ Buatkan Cerita & Percakapan</button>
 <div id="aiOut" class="sentence">Cerita AI akan muncul di sini.</div>
 <button class="btn" onclick="speak(document.getElementById('aiOut').innerText)">🔊 Bacakan</button>
 <p class="small">Ambil key gratis: Groq di console.groq.com/keys atau OpenRouter di openrouter.ai/keys. Kuota gratis tetap ada batasnya.</p></div></section>
+
+<section id="skills" class="hidden">
+ <div class="card"><h2>🔤 Phonics: Bunyi Huruf</h2><p class="small">Tekan huruf, dengarkan bunyinya, lalu tirukan kata contohnya.</p><div id="phonics"></div><div id="phonicOut" class="sentence">Pilih huruf untuk mulai.</div></div>
+ <div class="card"><h2>🧩 Susun Kalimat</h2><p class="small">Tekan kata-kata dalam urutan yang benar.</p><div id="sentenceTarget" class="sentence"></div><div id="sentenceSlot" class="slot"></div><div id="sentenceChips"></div><div id="sentenceFeedback" class="feedback"></div>
+ <button class="btn orange" onclick="speak(sentenceAnswer)">🔊 Dengar Contoh</button><button class="btn green" onclick="newSentence()">Kalimat Baru ➡</button></div>
+ <div class="card"><h2>💬 Dialog Berperan</h2><label>Pilih dialog</label><select id="dialogSelect" onchange="renderDialog()"></select><div id="dialogBox" class="story"></div>
+ <button class="btn" onclick="playDialog()">▶ Dengarkan Dialog</button><button class="btn pink" onclick="practiceDialog()">🎤 Giliranku Bicara</button><div id="dialogFeedback" class="feedback"></div></div>
+ <div class="card"><h2>❓ Tanya Jawab Cepat</h2><div id="qaBox" class="story"></div><div id="qaChoices" class="choices"></div><div id="qaFeedback" class="feedback"></div><button class="btn green" onclick="newQA()">Pertanyaan Baru ➡</button></div>
+</section>
+<section id="games" class="hidden">
+ <div class="card"><h2>🃏 Memory Match</h2><p class="small">Buka dua kartu dan temukan pasangan gambar yang sama. Saat cocok, dengarkan nama bahasa Inggrisnya.</p><div id="memoryBoard" class="memory"></div><div id="memoryFeedback" class="feedback"></div><button class="btn green" onclick="newMemory()">Main Lagi</button></div>
+ <div class="card"><h2>👀 Mana yang Berbeda?</h2><p class="small">Pilih gambar yang tidak satu kelompok.</p><div id="oddChoices" class="choices"></div><div id="oddFeedback" class="feedback"></div><button class="btn green" onclick="newOdd()">Soal Baru ➡</button></div>
+ <div class="card"><h2>✅ Benar atau Salah?</h2><div id="tfBox" class="story"></div><div class="big"><button class="btn green" onclick="answerTF(true)">✅ Benar</button><button class="btn orange" onclick="answerTF(false)">❌ Salah</button></div><div id="tfFeedback" class="feedback"></div><button class="btn" onclick="newTF()">Soal Baru ➡</button></div>
+</section>
+<section id="stories" class="hidden"><div class="card"><h2>📖 Cerita Mini</h2><label>Pilih cerita</label><select id="storySelect" onchange="renderStory()"></select><div id="storyBox" class="story"></div>
+<button class="btn" onclick="speak(currentStory.en)">🔊 Dengarkan Cerita</button><button class="btn orange" onclick="toggleStoryMeaning()">🇮🇩 Arti Indonesia</button>
+<h3>Pertanyaan Pemahaman</h3><div id="storyQuestion" class="sentence"></div><div id="storyChoices" class="choices"></div><div id="storyFeedback" class="feedback"></div></div>
+<div class="card"><h2>🎵 Lagu & Gerakan</h2><p class="small">Nyanyikan sambil bergerak. Tekan dengar, lalu tirukan baris demi baris.</p><div id="songs"></div></div></section>
+<section id="parent" class="hidden"><div class="card"><h2>📊 Dashboard Orang Tua</h2><div id="parentStats" class="story"></div>
+<h3>Rencana 15 Menit Hari Ini</h3><div id="dailyPlan"></div>
+<h3>Kalimat Orang Tua di Rumah</h3><div id="parentPhrases"></div>
+<button class="btn green" onclick="copyReport()">📋 Salin Laporan Belajar</button><button class="btn light" onclick="resetProgress()">↺ Atur Ulang Kemajuan</button>
+<p class="small">Kemajuan tersimpan di browser perangkat ini. Untuk hasil terbaik: 5 menit kata, 5 menit kalimat/dialog, 5 menit permainan atau cerita.</p></div></section>
 </div>
 
-<nav><button id="nav-home" class="active" onclick="show('home')">🏠 Belajar</button><button id="nav-quiz" onclick="show('quiz');newQuiz()">🎮 Main</button><button id="nav-ai" onclick="show('ai')">🤖 AI</button></nav>
+<nav><button id="nav-home" class="active" onclick="show('home')">🏠 Belajar</button><button id="nav-skills" onclick="show('skills')">💬 Kalimat</button><button id="nav-quiz" onclick="show('quiz');newQuiz()">🎮 Kuis</button><button id="nav-games" onclick="show('games');newMemory();newOdd();newTF()">🃏 Game</button><button id="nav-stories" onclick="show('stories')">📖 Cerita</button><button id="nav-parent" onclick="show('parent');renderParent()">👨‍👩‍👧 Orang Tua</button><button id="nav-ai" onclick="show('ai')">🤖 AI</button></nav>
 
 <script>
 const DATA=[
@@ -76,6 +107,13 @@ const DATA=[
 {id:'actions',title:'Gerakan',emo:'🏃',words:[['Run','Berlari','🏃','I can run.'],['Jump','Melompat','🤸','I can jump.'],['Sing','Bernyanyi','🎤','I can sing.'],['Dance','Menari','💃','I can dance.'],['Sleep','Tidur','😴','I want to sleep.'],['Play','Bermain','🧸','Let’s play!']]},
 {id:'feelings',title:'Perasaan',emo:'😊',words:[['Happy','Senang','😊','I am happy.'],['Sad','Sedih','😢','I am sad.'],['Hungry','Lapar','🍽️','I am hungry.'],['Thirsty','Haus','🥤','I am thirsty.'],['Tired','Lelah','🥱','I am tired.'],['Excited','Bersemangat','🤩','I am excited!']]},
 {id:'school',title:'Sekolah',emo:'🎒',words:[['Book','Buku','📚','This is a book.'],['Pencil','Pensil','✏️','This is a pencil.'],['Bag','Tas','🎒','This is my bag.'],['Teacher','Guru','🧑‍🏫','Hello, teacher!'],['Friend','Teman','🧒','This is my friend.'],['School','Sekolah','🏫','I go to school.']]}
+,{id:'home',title:'Di Rumah',emo:'🏠',words:[['Door','Pintu','🚪','Open the door.'],['Chair','Kursi','🪑','Sit on the chair.'],['Table','Meja','🪵','The book is on the table.'],['Bed','Tempat tidur','🛏️','I sleep in my bed.'],['Kitchen','Dapur','🍳','Mother is in the kitchen.'],['Bathroom','Kamar mandi','🛁','I wash in the bathroom.']]}
+,{id:'nature',title:'Alam & Cuaca',emo:'🌳',words:[['Sun','Matahari','☀️','The sun is hot.'],['Rain','Hujan','🌧️','It is raining.'],['Tree','Pohon','🌳','The tree is tall.'],['Flower','Bunga','🌼','The flower is pretty.'],['Moon','Bulan','🌙','I see the moon.'],['Star','Bintang','⭐','I see a star.']]}
+,{id:'transport',title:'Kendaraan',emo:'🚗',words:[['Car','Mobil','🚗','The car is fast.'],['Bus','Bus','🚌','I ride a bus.'],['Bike','Sepeda','🚲','I ride my bike.'],['Train','Kereta','🚆','The train is long.'],['Boat','Perahu','⛵','The boat is on the water.'],['Plane','Pesawat','✈️','The plane can fly.']]}
+,{id:'opposites',title:'Lawan Kata',emo:'↔️',words:[['Big','Besar','🐘','The elephant is big.'],['Small','Kecil','🐜','The ant is small.'],['Hot','Panas','🔥','It is hot.'],['Cold','Dingin','🧊','It is cold.'],['Fast','Cepat','🐆','The cheetah is fast.'],['Slow','Lambat','🐢','The turtle is slow.']]}
+,{id:'questions',title:'Kata Tanya',emo:'❓',words:[['What','Apa','❓','What is this?'],['Where','Di mana','📍','Where is my bag?'],['Who','Siapa','🧒','Who is she?'],['How many','Berapa banyak','🔢','How many apples?'],['Can you','Bisakah kamu','💪','Can you jump?'],['Do you like','Apakah kamu suka','❤️','Do you like bananas?']]}
+,{id:'jobs',title:'Pekerjaan',emo:'🧑‍🏫',words:[['Teacher','Guru','🧑‍🏫','She is a teacher.'],['Doctor','Dokter','🧑‍⚕️','He is a doctor.'],['Farmer','Petani','🧑‍🌾','The farmer works outside.'],['Driver','Pengemudi','🚗','The driver is kind.'],['Cook','Juru masak','🧑‍🍳','The cook makes food.'],['Firefighter','Pemadam kebakaran','🧑‍🚒','The firefighter helps people.']]}
+
 ].map(l=>({...l,words:l.words.map(w=>({en:w[0],id:w[1],emo:w[2],sentence:w[3]}))}));
 let lesson=DATA[0],idx=0,quizWord=null;
 let state=JSON.parse(localStorage.getItem('englishFunKids')||'{"stars":0,"learned":[],"days":[],"done":[]}');
@@ -84,7 +122,7 @@ function today(){return new Date().toISOString().slice(0,10)}
 function markDay(){if(!state.days.includes(today()))state.days.push(today())}
 function renderStats(){stars.textContent=state.stars;learned.textContent=state.learned.length;streak.textContent=state.days.length;
  lessons.innerHTML=DATA.map(l=>`<button class="lesson ${state.done.includes(l.id)?'done':''}" onclick="openLesson('${l.id}')"><div class="emo">${l.emo}</div><b>${l.title}</b><span>${l.words.length} kata ${state.done.includes(l.id)?'✅':''}</span></button>`).join('')}
-function show(id){['home','learn','quiz','ai'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));let n=document.getElementById('nav-'+id);if(n)n.classList.add('active');window.scrollTo(0,0)}
+function show(id){['home','learn','quiz','ai','skills','games','stories','parent'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));let n=document.getElementById('nav-'+id);if(n)n.classList.add('active');window.scrollTo(0,0)}
 function openLesson(id){lesson=DATA.find(x=>x.id===id);idx=0;show('learn');renderWord();speak(current().en)}
 function current(){return lesson.words[idx]}
 function renderWord(){let w=current();emo.textContent=w.emo;word.textContent=w.en;mean.textContent=w.id;sentence.textContent=w.sentence;step.textContent=`${lesson.title} • Kata ${idx+1} dari ${lesson.words.length}`;bar.style.width=((idx+1)/lesson.words.length*100)+'%';speakResult.textContent=''}
@@ -104,13 +142,69 @@ function newQuiz(){let words=allWords();quizWord=words[Math.floor(Math.random()*
 function answer(btn,en){if(en===quizWord.en){btn.classList.add('right');quizFeedback.textContent='🌟 Benar! Great job!';state.stars+=2;markDay();save();speak('Great job! '+quizWord.en)}else{btn.classList.add('wrong');quizFeedback.textContent='💪 Coba lagi ya!';speak(quizWord.en)}}
 async function makeAI(){let key=apiKey.value.trim(),p=provider.value,theme=aiTheme.value;if(!key){aiOut.textContent='Minta orang tua memasukkan API key dulu ya.';return}
  localStorage.setItem('englishFunKidsKey',key);aiOut.textContent='AI sedang membuat cerita...';
- let prompt=`Buat materi bahasa Inggris untuk anak Indonesia umur 5-6 tahun yang baru mulai, tema ${theme}. Format: 1) Cerita 5 kalimat sangat pendek, setiap kalimat bahasa Inggris sederhana lalu arti Indonesianya. 2) Percakapan 4 baris. 3) Tiga kata target dengan emoji. Gunakan kata yang sangat mudah, ulangi kata target, jangan memakai tata bahasa rumit.`;
+ let prompt=`Buat materi bahasa Inggris untuk anak Indonesia umur 5-6 tahun, ${aiLevel.value}, jenis materi: ${aiType.value}, tema ${theme}. Anak sudah memahami kata dasar. Format jelas untuk orang tua: 1) Tujuan belajar. 2) Lima kata/frasa target dengan emoji dan arti. 3) Materi utama sesuai jenis yang dipilih, bahasa Inggris sederhana lalu arti Indonesia. 4) Tiga pertanyaan latihan dengan jawaban. 5) Aktivitas gerak 2 menit di rumah. Ulangi frasa target secara alami, jangan memakai tata bahasa rumit, dan beri pujian dalam bahasa Inggris.`;
  try{let text='';
   if(p==='gemini'){let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});let d=await r.json();if(!r.ok)throw Error(d.error?.message||'Gemini error');text=d.candidates[0].content.parts.map(x=>x.text).join('')}
   else{let cfg=p==='groq'?['https://api.groq.com/openai/v1/chat/completions','openai/gpt-oss-120b']:['https://openrouter.ai/api/v1/chat/completions','openrouter/free'];
    let r=await fetch(cfg[0],{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:cfg[1],messages:[{role:'user',content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error?.message||'API error');text=d.choices[0].message.content}
   aiOut.innerText=text}catch(e){aiOut.textContent='Belum berhasil: '+e.message}}
 apiKey.value=localStorage.getItem('englishFunKidsKey')||'';
+
+const PHONICS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l,i)=>[l,['apple','ball','cat','dog','egg','fish','goat','hat','ink','jam','kite','lion','moon','nose','orange','pig','queen','rabbit','sun','tiger','umbrella','van','water','box','yellow','zebra'][i],['🍎','⚽','🐱','🐶','🥚','🐠','🐐','🎩','🖋️','🍓','🪁','🦁','🌙','👃','🍊','🐷','👑','🐰','☀️','🐯','☂️','🚐','💧','📦','💛','🦓'][i]]);
+phonics.innerHTML=PHONICS.map((x,i)=>`<button class="chip" onclick="playPhonic(${i})">${x[0]} ${x[2]}</button>`).join('');
+function playPhonic(i){let x=PHONICS[i];phonicOut.innerHTML=`<b>${x[0]}</b> is for <b>${x[1]}</b> ${x[2]}`;speak(x[0]+'. '+x[0]+' is for '+x[1]+'. '+x[1]+'.')}
+const SENTENCES=[['I like apples.','Aku suka apel.'],['I can jump high.','Aku bisa melompat tinggi.'],['This is my mother.','Ini ibuku.'],['The cat is small.','Kucing itu kecil.'],['I want some water.','Aku mau air.'],['Where is my bag?','Di mana tasku?'],['I see a red car.','Aku melihat mobil merah.'],['She is my friend.','Dia temanku.'],['We play in the park.','Kami bermain di taman.'],['I am happy today.','Aku senang hari ini.']];
+let sentenceAnswer='',sentenceBuilt=[];
+function newSentence(){let x=SENTENCES[Math.floor(Math.random()*SENTENCES.length)];sentenceAnswer=x[0];sentenceBuilt=[];sentenceTarget.textContent='Artinya: '+x[1];sentenceSlot.textContent='Susun di sini...';sentenceFeedback.textContent='';
+ let words=x[0].replace('.','').replace('?','').split(' ');sentenceChips.innerHTML=shuffle([...words]).map(w=>`<button class="chip" onclick="pickWord(this,'${w}')">${w}</button>`).join('')}
+function pickWord(btn,w){btn.classList.add('used');btn.disabled=true;sentenceBuilt.push(w);sentenceSlot.textContent=sentenceBuilt.join(' ');
+ let clean=sentenceAnswer.replace('.','').replace('?','');if(sentenceBuilt.join(' ')===clean){sentenceFeedback.textContent='🌟 Hebat! Kalimatmu benar!';state.stars+=3;markDay();save();speak(sentenceAnswer)}else if(sentenceBuilt.length>=clean.split(' ').length){sentenceFeedback.textContent='💪 Hampir! Dengarkan contohnya lalu coba lagi.'}}
+const DIALOGS=[
+{title:'Berkenalan',lines:[['A','Hello! What is your name?','Halo! Siapa namamu?'],['B','My name is Ani.','Namaku Ani.'],['A','How old are you?','Berapa umurmu?'],['B','I am six years old.','Umurku enam tahun.']]},
+{title:'Di Toko Buah',lines:[['A','Hello! Do you like apples?','Halo! Apakah kamu suka apel?'],['B','Yes, I do.','Ya, aku suka.'],['A','How many apples?','Berapa apel?'],['B','Three apples, please.','Tiga apel, tolong.']]},
+{title:'Bermain Bersama',lines:[['A','Can you run?','Bisakah kamu berlari?'],['B','Yes, I can run fast.','Ya, aku bisa berlari cepat.'],['A','Can you jump?','Bisakah kamu melompat?'],['B','Yes! Let’s play!','Ya! Ayo bermain!']]},
+{title:'Perasaan Hari Ini',lines:[['A','How are you today?','Bagaimana kabarmu hari ini?'],['B','I am happy.','Aku senang.'],['A','Are you hungry?','Apakah kamu lapar?'],['B','Yes, I want some rice.','Ya, aku mau nasi.']]}];
+dialogSelect.innerHTML=DIALOGS.map((d,i)=>`<option value="${i}">${d.title}</option>`).join('');
+function currentDialog(){return DIALOGS[+dialogSelect.value]}
+function renderDialog(){dialogBox.innerHTML=currentDialog().lines.map(l=>`<p><b>${l[0]}:</b> ${l[1]}<br><span class="small">${l[2]}</span></p>`).join('');dialogFeedback.textContent=''}
+function playDialog(){speak(currentDialog().lines.map(l=>l[1]).join(' '))}
+function practiceDialog(){let line=currentDialog().lines[1][1];dialogFeedback.textContent='🎤 Ucapkan: '+line;speak(line)}
+const QA=[['What is this? 🍎',['It is an apple.','It is a car.','I am happy.'],0],['Where is the cat? 🐱',['Under the table.','I like milk.','Good morning.'],0],['How many stars? ⭐⭐⭐',['Two.','Three.','Ten.'],1],['Can you swim? 🏊',['Yes, I can.','It is red.','My name is Ani.'],0],['Do you like bananas? 🍌',['Yes, I do.','I am six.','Goodbye.'],0],['What color is it? 🔵',['It is blue.','It is a dog.','I can run.'],0]];
+let qa=null;function newQA(){qa=QA[Math.floor(Math.random()*QA.length)];qaBox.innerHTML=`<b>${qa[0]}</b>`;qaFeedback.textContent='';qaChoices.innerHTML=qa[1].map((x,i)=>`<button class="choice" onclick="answerQA(this,${i})"><small>${x}</small></button>`).join('');speak(qa[0].replace(/[^\x00-\x7F]/g,''))}
+function answerQA(btn,i){if(i===qa[2]){btn.classList.add('right');qaFeedback.textContent='🌟 Benar! Great job!';state.stars+=2;save()}else{btn.classList.add('wrong');qaFeedback.textContent='💪 Coba lagi ya.'}}
+let memOpen=[],memMatched=0;
+function newMemory(){let words=shuffle([...allWords()]).slice(0,6);let cards=shuffle([...words,...words]);memOpen=[];memMatched=0;memoryFeedback.textContent='Temukan 6 pasangan!';
+ memoryBoard.innerHTML=cards.map((w,i)=>`<button class="mem" data-en="${w.en}" data-emo="${w.emo}" onclick="flipMem(this)">?</button>`).join('')}
+function flipMem(btn){if(btn.classList.contains('open')||memOpen.length>=2)return;btn.classList.add('open');btn.textContent=btn.dataset.emo;memOpen.push(btn);
+ if(memOpen.length===2){let[a,b]=memOpen;if(a.dataset.en===b.dataset.en){memMatched++;memoryFeedback.textContent='🌟 '+a.dataset.en+'!';speak(a.dataset.en);memOpen=[];if(memMatched===6){state.stars+=10;markDay();save();memoryFeedback.textContent='🏆 Semua pasangan ditemukan! +10 bintang'}}else setTimeout(()=>{a.classList.remove('open');b.classList.remove('open');a.textContent='?';b.textContent='?';memOpen=[]},800)}}
+const ODD=[[['🍎','Apple'],['🍌','Banana'],['🍇','Grapes'],['🚗','Car'],3], [['🐱','Cat'],['🐶','Dog'],['🐦','Bird'],['🍰','Cake'],3], [['🔴','Red'],['🔵','Blue'],['🟢','Green'],['🐘','Elephant'],3], [['✈️','Plane'],['🚗','Car'],['🚌','Bus'],['🍎','Apple'],3]];
+let odd=null;function newOdd(){odd=ODD[Math.floor(Math.random()*ODD.length)];oddFeedback.textContent='';oddChoices.innerHTML=odd.slice(0,4).map((x,i)=>`<button class="choice" onclick="answerOdd(this,${i})">${x[0]}<small>${x[1]}</small></button>`).join('')}
+function answerOdd(btn,i){if(i===odd[4]){btn.classList.add('right');oddFeedback.textContent='🌟 Benar!';state.stars+=2;save();speak(odd[i][1])}else{btn.classList.add('wrong');oddFeedback.textContent='💪 Lihat kelompoknya lagi ya.'}}
+const TF=[['The elephant is big. 🐘',true],['The fish can fly. 🐠',false],['I have two eyes. 👀',true],['The sun is cold. ☀️',false],['A banana is yellow. 🍌',true],['A turtle is very fast. 🐢',false]];
+let tf=null;function newTF(){tf=TF[Math.floor(Math.random()*TF.length)];tfBox.innerHTML=`<b>${tf[0]}</b>`;tfFeedback.textContent='';speak(tf[0].replace(/[^\x00-\x7F]/g,''))}
+function answerTF(v){if(v===tf[1]){tfFeedback.textContent='🌟 Benar!';state.stars+=2;save()}else tfFeedback.textContent='💪 Coba pikirkan lagi ya.'}
+const STORIES=[
+{title:'Kiki the Cat',en:'Kiki is a small cat. Kiki sees a red ball. Kiki runs and jumps. Kiki plays with the ball. Kiki is happy.',id:'Kiki adalah kucing kecil. Kiki melihat bola merah. Kiki berlari dan melompat. Kiki bermain dengan bola. Kiki senang.',q:'What color is the ball?',choices:['Red','Blue','Green'],a:0},
+{title:'Ani and the Apple',en:'Ani is hungry. She sees an apple. The apple is red and sweet. Ani eats the apple. Now Ani is happy.',id:'Ani lapar. Dia melihat sebuah apel. Apel itu merah dan manis. Ani makan apel itu. Sekarang Ani senang.',q:'Why does Ani eat?',choices:['She is hungry.','She is sleepy.','She is cold.'],a:0},
+{title:'Bobo the Elephant',en:'Bobo is a big elephant. Bobo walks to the river. Bobo drinks water. Bobo sprays water with his nose. Bobo is cool and happy.',id:'Bobo adalah gajah besar. Bobo berjalan ke sungai. Bobo minum air. Bobo menyemprotkan air dengan belalainya. Bobo sejuk dan senang.',q:'Where does Bobo go?',choices:['To school','To the river','To bed'],a:1},
+{title:'My Family',en:'This is my mother. This is my father. I have a baby sister. We eat rice together. I love my family.',id:'Ini ibuku. Ini ayahku. Aku punya adik perempuan. Kami makan nasi bersama. Aku sayang keluargaku.',q:'Who does the child love?',choices:['The family','A cat','A teacher'],a:0}];
+storySelect.innerHTML=STORIES.map((x,i)=>`<option value="${i}">${x.title}</option>`).join('');
+let currentStory=STORIES[0],showMeaning=false;
+function renderStory(){currentStory=STORIES[+storySelect.value];showMeaning=false;storyBox.innerHTML=`<b>${currentStory.title}</b><p>${currentStory.en}</p><p id="storyMeaning" class="small hidden">${currentStory.id}</p>`;
+ storyQuestion.textContent=currentStory.q;storyFeedback.textContent='';storyChoices.innerHTML=currentStory.choices.map((x,i)=>`<button class="choice" onclick="answerStory(this,${i})"><small>${x}</small></button>`).join('')}
+function toggleStoryMeaning(){document.getElementById('storyMeaning').classList.toggle('hidden')}
+function answerStory(btn,i){if(i===currentStory.a){btn.classList.add('right');storyFeedback.textContent='🌟 Benar! Kamu memahami ceritanya!';state.stars+=3;save()}else{btn.classList.add('wrong');storyFeedback.textContent='💪 Baca atau dengarkan lagi ya.'}}
+const SONGS=[['Head and Shoulders','Head, shoulders, knees and toes. Eyes, ears, mouth and nose.'],['If You Are Happy','If you are happy, clap your hands. If you are happy, stomp your feet.'],['Colors Song','Red, blue, yellow, green. I see colors everywhere.'],['Counting Song','One, two, three, four, five. Jump up high and touch the sky.']];
+songs.innerHTML=SONGS.map((x,i)=>`<div class="sentence"><b>${x[0]}</b><br>${x[1]}<br><button class="btn orange" onclick="speak(SONGS[${i}][1])">🔊 Dengarkan</button></div>`).join('');
+const PLAN=['Dengar dan tirukan 6 kata baru','Susun 3 kalimat','Main 1 dialog berperan','Baca 1 cerita mini','Main memory atau kuis gambar','Pakai 5 kata Inggris saat kegiatan di rumah'];
+function renderParent(){parentStats.innerHTML=`⭐ Bintang: <b>${state.stars}</b><br>📚 Kata dipelajari: <b>${state.learned.length}</b><br>✅ Tema selesai: <b>${state.done.length} dari ${DATA.length}</b><br>🔥 Hari belajar: <b>${state.days.length}</b>`;
+ dailyPlan.innerHTML=PLAN.map((x,i)=>`<label class="check"><input type="checkbox" onchange="if(this.checked){state.stars+=1;markDay();save();renderParent()}"> ${x}</label>`).join('');
+ let phrases=[['Good morning!','Selamat pagi!'],['Let’s wash our hands.','Ayo cuci tangan.'],['What is this?','Ini apa?'],['Can you help me?','Bisakah kamu membantuku?'],['Great job!','Kerja bagus!'],['Time to sleep.','Waktunya tidur.']];
+ parentPhrases.innerHTML=phrases.map(x=>`<div class="sentence"><b>${x[0]}</b> — ${x[1]} <button class="btn light" onclick="speak('${x[0]}')">🔊</button></div>`).join('')}
+function copyReport(){let t=`Laporan English Fun Kids Pro\nBintang: ${state.stars}\nKata dipelajari: ${state.learned.length}\nTema selesai: ${state.done.length}/${DATA.length}\nHari belajar: ${state.days.length}`;navigator.clipboard?.writeText(t);alert('Laporan disalin.')}
+function resetProgress(){if(confirm('Atur ulang semua bintang dan kemajuan?')){state={stars:0,learned:[],days:[],done:[]};save();renderParent()}}
+newSentence();renderDialog();newQA();renderStory();
+
 renderStats();
 </script>
 </body>
