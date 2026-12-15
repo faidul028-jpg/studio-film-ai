@@ -812,6 +812,7 @@ const GEMINI_MODEL_OPTIONS = [
 ];
 
 const ENGINES = [
+  { id: 'muse', name: '✨ Muse Video (Khusus Buat Video Pakai Muse · 5–10 Detik)', short: 'Muse Video', maxDur: 10 },
   { id: 'veo31', name: 'Google Flow / Veo 3.1 (8 Detik Native Audio)', short: 'Veo 3.1', maxDur: 8 },
   { id: 'omniflash', name: 'Omni 1.2 Flash (5–10 Detik Cepat & Sinematik)', short: 'Omni Flash', maxDur: 10 },
   { id: 'dola', name: 'Dola AI / Seedance Fast (5–10 Detik Gerak Luwes)', short: 'Dola AI', maxDur: 10 },
@@ -923,7 +924,7 @@ let settings = {
   apiKeysText: '',
   activeKeyIndex: 0,
   preferredModel: 'gemini-3-flash-preview',
-  defaultEngine: 'veo31',
+  defaultEngine: 'muse',
   defaultDuration: 8,
   defaultDialogueStyle: DIALOGUE_STYLES[0],
   defaultTtsVoice: 'Kore',
@@ -997,6 +998,7 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
 /* Durasi yang benar-benar didukung tiap engine; pilihan di UI mengikuti ini. */
 function engineDurations(engineId) {
   return {
+    muse: [5, 8, 10],
     veo31: [5, 8],
     omniflash: [5, 8, 10],
     dola: [5, 8, 10],
@@ -1015,6 +1017,7 @@ function clampDuration(engineId, dur) {
 /* Sintaks khas tiap engine, dimasukkan ke prompt video. */
 function engineSyntaxRule(engineId) {
   return {
+    muse: 'Engine Muse Video (prompt akan dikirim ke Muse untuk dibuatkan video): tulis SATU prompt final mandiri dalam bahasa Inggris yang jelas dan berurutan, tanpa tag @Image dan tanpa menyebut nama engine di dalam prompt. Mulai dengan rasio dan jenis rekaman, lalu lokasi serta cahaya. Sebutkan hanya karakter yang benar-benar tampil, dengan nama, ciri wajah/tubuh, pakaian atau aksesori tetap, dan posisi kiri-kanan; tegaskan jumlah karakter persis dan larangan karakter tambahan, bayangan karakter lain, foto/poster karakter, atau gambar karakter di layar bila tidak diminta. Beri satu aksi utama yang sebab-akibatnya terbaca dalam durasi klip: keadaan awal, pemicu, reaksi wajah/bahasa tubuh, lalu pose atau hasil akhir. Jangan menumpuk banyak aksi, perpindahan lokasi, atau perubahan kostum. Kamera harus satu gaya yang konsisten, misalnya handheld smartphone dengan goyangan ringan, dan subjek tetap terlihat jelas. Pertahankan gaya visual, latar, properti, arah gerak, dan identitas karakter dari awal sampai akhir. Akhiri selalu dengan tag [Audio: ...] yang menyebut bunyi persis mengikuti perilaku dan benda di adegan; bila tanpa dialog tegaskan No human speech, dan bila tanpa musik tegaskan No music. Tanpa teks, subtitle, logo, atau watermark di gambar. Prompt harus siap ditempel langsung ke chat Muse tanpa penjelasan tambahan.',
     veo31: 'Engine Veo 3.1: satu shot kontinu fotorealistik, audio native; dialog dikutip persis dalam tanda kutip; sebut kamera, pencahayaan, dan ambience secara eksplisit; tanpa teks, subtitle, atau watermark di gambar.',
     omniflash: 'Engine Omni Flash: gerakan subjek harus sederhana dan terbaca cepat; satu aksi utama saja, hindari aksi majemuk dan perpindahan lokasi.',
     dola: 'Engine Dola/Seedance Fast: gerakan luwes dengan fisika natural, satu arah gerak yang jelas, tanpa gerakan berbalik yang membingungkan.',
@@ -1110,10 +1113,10 @@ function newHumanProjectObj(mode = 'director', overrides = {}) {
     mode,
     episode: 1,
     preset: 'karma',
-    engine: isSeed30 ? 'seedance25' : (settings.defaultEngine || 'veo31'),
+    engine: isSeed30 ? 'seedance25' : (settings.defaultEngine || 'muse'),
     aspect: isLong ? '16:9' : '9:16',
     clipCount: count,
-    clipDuration: clampDuration(isSeed30 ? 'seedance25' : (settings.defaultEngine || 'veo31'), dur),
+    clipDuration: clampDuration(isSeed30 ? 'seedance25' : (settings.defaultEngine || 'muse'), dur),
     audioMode: 'dialog',
     dialogueStyle: settings.defaultDialogueStyle || DIALOGUE_STYLES[0],
     characterCount: 0,
@@ -1145,7 +1148,7 @@ function newCatProjectObj(mode = 'quick', overrides = {}) {
     actingStyle: 'humanlike',
     musicStyle: 'off',
     subMode: mode === 'guided' ? 'idea' : '',
-    engine: 'veo31',
+    engine: 'muse',
     language: 'Bahasa Indonesia',
     theme: 'Kuliner & Usaha Kecil',
     visualStyle: CAT_STYLES[0].val,
@@ -4411,7 +4414,7 @@ function saveSettingsUI() {
   settings.apiKeysText = $('setApiKeys')?.value || '';
   settings.preferredModel = $('setModel')?.value || 'gemini-3-flash-preview';
   settings.monetizationSafe = $('setMonet')?.value === '1';
-  settings.defaultEngine = $('setDefEng')?.value || 'veo31';
+  settings.defaultEngine = $('setDefEng')?.value || 'muse';
   settings.defaultDuration = Number($('setDefDur')?.value) || 8;
   settings.defaultTtsVoice = $('setDefVoice')?.value || 'Kore';
   settings.globalBrain = $('setBrain')?.value || '';
