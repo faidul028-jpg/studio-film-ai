@@ -53,7 +53,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);disp
 
 <section id="ai" class="hidden"><div class="card"><h2>🤖 Teman AI untuk Orang Tua</h2>
 <p class="small">AI membuat cerita dan percakapan sangat sederhana berdasarkan tema pilihan. Fitur ini opsional; semua pelajaran utama tetap bisa dipakai tanpa API key. API key hanya disimpan di browser ini dan jangan dibagikan.</p>
-<label>Penyedia AI</label><select id="provider"><option value="groq">Groq — kuota gratis</option><option value="openrouter">OpenRouter — model gratis</option><option value="gemini">Google Gemini</option></select>
+<label>Penyedia AI</label><select id="provider"><option value="gemini" selected>Google Gemini</option><option value="groq">Groq — kuota gratis</option><option value="openrouter">OpenRouter — model gratis</option></select>
 <label>API key orang tua</label><input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
 <label>Tema</label><select id="aiTheme"><option>hewan lucu</option><option>keluarga</option><option>makanan sehat</option><option>warna dan angka</option><option>bermain di taman</option><option>sekolah</option></select>
 <button class="btn green" onclick="makeAI()">✨ Buatkan Cerita & Percakapan</button>
