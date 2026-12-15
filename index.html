@@ -3594,6 +3594,34 @@ function catRunAll() {
   } else generateCatFullAI();
 }
 
+/* Prompt ramping: gaya visual panjang (98 kata) tidak boleh disalin utuh ke
+   prompt video 60-90 kata, karena aksi utama kalah oleh aturan gaya. */
+function compactCatStyle(c) {
+  const v = String(c.visualStyle || '');
+  if (v.startsWith('Raw Real Smartphone')) {
+    return 'raw handheld smartphone home video, natural light, slight shake, ordinary Indonesian home, plain background, real cats, no costumes except one small bow or collar, no text or watermark';
+  }
+  return v.split(/\s+/).slice(0, 24).join(' ');
+}
+function checkCatVideoPrompt(txt, c) {
+  const issues = [];
+  const text = String(txt || '').trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  if (words < 40 || words > 75) issues.push(`jumlah kata ${words}, target 40-75 kata sebelum tag audio`);
+  const hasTag = /@Image\d+/.test(text);
+  if (isSeedanceEngine(c.engine) && !hasTag) issues.push('tag @Image wajib ada untuk Seedance');
+  if (!isSeedanceEngine(c.engine) && hasTag) issues.push('tag @Image dilarang untuk engine ini');
+  if (/\[Audio:/.test(text)) issues.push('tag [Audio: ...] ditambahkan terpisah, jangan ditulis di prompt');
+  const n = (c.cats || []).length;
+  const numWord = {1:'one',2:'two',3:'three',4:'four'}[n];
+  if (n && !new RegExp(`exactly\\s+(?:${n}|${numWord})\\b`, 'i').test(text)) {
+    issues.push(`wajib menyebut persis jumlah pemeran, misalnya "exactly ${numWord || n} cats"`);
+  }
+  if (/\b(badge|name tag|signboard|poster|billboard)\b/i.test(text) && !/\bno\b[^.]*\b(badge|name tag|signboard|poster|billboard)\b/i.test(text)) {
+    issues.push('jangan menambah badge/papan/poster bertuliskan teks');
+  }
+  return issues;
+}
 function catWithAudio(c, prompt, sound) {
   return String(prompt).replace(/\s*\[Audio:[\s\S]*?\]\s*$/i, '').trim() + '\n' + catAudioTag(c, String(sound || ''));
 }
@@ -3655,19 +3683,21 @@ async function generateCatVideoPromptsAI(only) {
   busyKeys.add(key); renderCatStudio();
   try {
     const looks = c.cats.map((k, i) => `${i + 1}. ${k.name}: ${String(c.sheets[i] || [k.species, k.fur, k.face, k.outfit].filter(Boolean).join(', ')).slice(0, 350)}`).join('\n');
-    const base = `STYLE LOCK (wajib dipertahankan persis di setiap prompt, jangan ganti gaya visual): ${c.visualStyle}.\n${catDirection(c)}
+    const compactStyle = compactCatStyle(c);
+    const base = `STYLE LOCK (pertahankan maknanya, tetapi JANGAN menyalin kalimat gaya ini utuh ke prompt; padatkan gaya menjadi maksimal 16 kata di dalam prompt): ${compactStyle}.
+${catDirection(c).split(c.visualStyle).join(compactStyle)}
 Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipDuration}s. ${engineSyntaxRule(c.engine)}
 Cast look (keep identical in every shot):\n${looks}
 Opening frame: ${c.openingPrompt || '-'}
 Full storyboard in order: ${JSON.stringify(c.storyboard)}
-Write each video prompt as a standalone English shot, 60–90 words: camera, screen position and eyeline, one visible cause and one reaction, ending pose. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
+Write each video prompt as a standalone English shot, 45–70 words before the audio tag: aspect and recording type, location, exactly ${(c.cats||[]).length} named cast only with left/right positions, ONE trigger and ONE reaction only (maximum two beats; never chain walking, grabbing, falling and reacting in one clip), specific ears/eyes/body/paw expression, stable ending pose. Use only the corresponding storyboard clip; never import actions, characters, props or background animals/sounds from other clips, and never invent badges, signs, posters or readable text. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
     const raw = await callGeminiText({ jsonMode: true, prompt: single
       ? `${base}\nWrite ONLY the prompt for clip ${only + 1} of ${n}. JSON {"prompt":"..."}`
       : `${base}\nWrite exactly ${n} prompts, one per storyboard clip, in order. JSON {"videoPrompts":["..."]}` });
     const d = extractJSON(raw), ok = (x) => typeof x === 'string' && x.trim();
-    const catCheck = (t) => checkImagePrompt(t, { minW: 45, maxW: 110, isSeed: isSeedanceEngine(c.engine) });
+    const catCheck = (t) => checkCatVideoPrompt(t, c);
     const fixCat = async (t) => repairPromptOnce(t.trim(), catCheck(t.trim()),
-      `Pertahankan adegan, gaya visual (${c.visualStyle}), dan pemeran persisnya. Prompt video kucing bahasa Inggris 60-90 kata, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
+      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris 45-70 kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
     if (single) {
       if (!ok(d.prompt)) throw Error('Prompt klip belum lengkap. Coba lagi.');
       const fixed = await fixCat(d.prompt);
@@ -3723,7 +3753,7 @@ async function generateCatFullAI(){
       const raw=await callGeminiText({jsonMode:true,prompt:`Buat paket produksi berdasarkan ide ${c.idea}. ${catDirection(c)}
 Existing script and storyboard: ${JSON.stringify(priorOutline)}. Use relevant beats for this idea, adapt sound and clip count to the current selections. Preserve species, markings, face, clothing and cast order: ${JSON.stringify(c.cats)}.
 Exactly ${c.clipCount} storyboard rows and video prompts, each ${c.clipDuration}s at ${c.aspect||'9:16'} for ${getEngineObj(c.engine).short}. Give Indonesian production notes and stage directions. For each row give action, visible reaction, dialogue (or empty string), sound (English sound design including any exact spoken line in the selected language), and end-frame pose. Each next clip starts in the previous end state. Keep each clip achievable in the time available.
-Write a clean English 4:3 character sheet per animal in cast order, explicitly identifying species, then one ${c.aspect||'9:16'} English opening image prompt. Write each video prompt as a standalone English shot, 60–90 words, camera, screen position and eyeline, one cause and reaction, ending pose. Put sound in storyboard.sound. ${tags}
+Write a clean English 4:3 character sheet per animal in cast order, explicitly identifying species, then one ${c.aspect||'9:16'} English opening image prompt. Write each video prompt as a standalone English shot, 45–70 words before any audio tag: compress the visual style to at most 16 words (never copy the style description verbatim), state exactly ${c.cats.length} named cast only with left/right positions, ONE trigger and ONE reaction only, specific ears/eyes/body/paw expression, stable ending pose. Never invent extra characters, background animals, badges, signs, posters or readable text. Put sound in storyboard.sound. ${tags}
 JSON: {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog":"","sound":"...","endFrame":"..."}],"sheets":["..."],"openingPrompt":"...","videoPrompts":["..."]}`});
       const d=extractJSON(raw);checkCatPackage(d,c);
       if(!catProjects.includes(project))return;
@@ -5506,7 +5536,8 @@ function catAudioTag(c,description){
     ending.visual='Synchronized movement foley and species-appropriate reactions. No spoken words.';
     ending.meow='Species-appropriate animal and movement sounds. No human speech.';
   }
-  return `[Audio: ${description.trim()} ${ending[mode]||''} ${catMusicRule(c)}]`;
+  const shortDesc = String(description || '').trim().split(/\s+/).slice(0, 16).join(' ');
+  return `[Audio: ${shortDesc} ${ending[mode]||''} ${catMusicRule(c)}]`;
 }
 function checkCatPackage(data,c){
   const valid=x=>typeof x==='string'&&!!x.trim();
