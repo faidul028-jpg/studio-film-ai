@@ -26,7 +26,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);disp
 <header><div class="logo">🦁🌈</div><div class="title">English Fun Kids Pro</div><div class="sub">Dari kata pertama sampai berani bicara kalimat sederhana</div></header>
 
 <section id="home">
- <div class="stats"><div class="stat"><b id="stars">0</b>⭐ Bintang</div><div class="stat"><b id="learned">0</b>📚 Kata</div><div class="stat"><b id="streak">0</b>🔥 Hari</div></div>
+ <button id="installBtn" class="btn green" style="width:100%;margin-bottom:12px" onclick="installApp()">📱 Install di Android</button><div class="stats"><div class="stat"><b id="stars">0</b>⭐ Bintang</div><div class="stat"><b id="learned">0</b>📚 Kata</div><div class="stat"><b id="streak">0</b>🔥 Hari</div></div>
  <div class="card big"><h2>🎯 Misi Hari Ini: 5 Menit Saja</h2><p class="small">Dengar → tirukan keras-keras → pilih gambar. Sedikit setiap hari lebih cepat daripada lama tetapi jarang.</p><button class="btn green" onclick="startDaily()">▶ Mulai Misi Hari Ini</button></div>
  <div class="card"><h2>🏆 Jalur Level</h2><div class="levels">
 <div class="level"><b>Level 1 · Kata Pertama</b><p class="small">Sapaan, warna, angka, hewan, keluarga.</p></div>
@@ -205,6 +205,9 @@ function copyReport(){let t=`Laporan English Fun Kids Pro\nBintang: ${state.star
 function resetProgress(){if(confirm('Atur ulang semua bintang dan kemajuan?')){state={stars:0,learned:[],days:[],done:[]};save();renderParent()}}
 newSentence();renderDialog();newQA();renderStory();
 
+let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null}else alert('Di Chrome Android: tekan menu titik tiga ⋮, lalu pilih Install app atau Tambahkan ke layar utama.')}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./english-kids-sw.js'))}
 renderStats();
 </script>
 </body>
