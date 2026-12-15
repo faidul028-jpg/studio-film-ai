@@ -5409,6 +5409,18 @@ function catMusicRule(c){
   return (mode==='auto'||!Object.hasOwn(CAT_MUSIC,mode)?CAT_MUSIC[catSoundId(c)==='visual'?'playful':'off']:CAT_MUSIC[mode])[1];
 }
 const CAT_STARTERS=[
+ ['Drama Keluarga','Suami Pura-Pura Sakit','Di dapur rumah biasa, istri kucing menunjuk tumpukan piring kotor. Suami kucing langsung memegang perut, batuk-batuk, dan berbaring lemas di sofa. Begitu istrinya pergi, ia bangun sehat untuk makan camilan dan menonton TV, tetapi istrinya sudah menunggu di belakang sofa sambil memegang sapu. Ia membeku, pura-pura batuk lagi, lalu berjalan pincang menuju piring kotor.'],
+ ['Drama Keluarga','Test Pack Garis Dua','Istri kucing keluar dari kamar mandi sambil memegang test pack bergaris dua dengan wajah kesal. Suaminya malah mengedip genit dan bergoyang kecil menggoda. Istri meledak marah, lalu kamera memperlihatkan ruangan yang sudah dipenuhi anak-anak kucing mereka. Suami memegang kepala dan menunduk malu.'],
+ ['Komedi','Ketahuan Sembunyi Camilan','Istri kucing menemukan bungkus camilan kosong di bawah sofa dan menatap suaminya dengan curiga. Suami menggeleng polos sambil menyembunyikan camilan lain di belakang punggung. Saat ia mundur, belasan bungkus camilan jatuh dari balik bantal. Istri menunjuk semuanya, suami merintih dan menyerahkan camilan terakhir.'],
+ ['Drama Keluarga','Lupa Hari Jadi','Istri kucing menunggu di meja makan dengan kue kecil dan wajah berharap. Suami pulang santai, melihat kalender, lalu panik dan berlari keluar. Ia kembali membawa bunga layu dan hadiah terbungkus koran. Istri menatap datar, membuka hadiah, dan ternyata isinya makanan kucing kesukaannya.'],
+ ['Komedi','Rebutan Remote TV','Pasangan kucing duduk di sofa dan berebut remote seperti suami istri. Suami menyembunyikan remote di bawah perutnya dan pura-pura tidur. Istri menyalakan TV dengan cakar, lalu remote di bawah perut suami berbunyi karena tertekan. Suami ketahuan dan terpaksa menyerahkan remote.'],
+ ['Komedi salah paham','Bau Parfum di Kerah','Istri kucing mencium bau parfum dari kerah suaminya dan langsung menginterogasinya di bawah lampu meja. Suami berkeringat dan menunjuk tas belanja. Ternyata ia baru membeli parfum sebagai hadiah, tetapi botolnya bocor di tas. Istri malu, lalu pura-pura tidak terjadi apa-apa.'],
+ ['Drama Keluarga','Gaji yang Disembunyikan','Suami kucing menyembunyikan amplop uang di bawah karpet dan berjalan santai. Istri yang membersihkan rumah menemukan amplop itu, lalu menunggu di sofa sambil mengipas-ngipaskan uangnya. Suami pulang, membeku, dan langsung berlutut memohon. Istri memasukkan uang ke celengan bersama.'],
+ ['Komedi','Rebutan Selimut','Di tempat tidur, suami kucing menarik seluruh selimut sampai istrinya kedinginan. Istri menariknya kembali lebih kuat sampai suami terguling ke lantai. Suami naik lagi dengan wajah memelas, lalu mereka tidur berpelukan di bawah selimut yang sama.'],
+ ['Komedi','Masakan Gosong','Istri kucing menyajikan ikan yang gosong dan menatap suaminya penuh harap. Suami mencicipi, matanya berair, tetapi mengangguk dan mendengkur seolah sangat enak. Saat istri berbalik, ia diam-diam memberi sisa ikan kepada tanaman. Istri menoleh dan menangkap basah dirinya.'],
+ ['Komedi salah paham','Main HP Diam-Diam','Suami kucing tersenyum sendiri melihat HP di bawah selimut. Istri curiga, merebut HP, dan menemukan ia sedang memesan makanan favorit istrinya. Istri malu dan mengembalikan HP, tetapi tepat saat itu muncul notifikasi diskon camilan untuk suami.'],
+ ['Drama Keluarga','Pulang Terlalu Malam','Istri kucing menunggu di depan pintu sambil memegang sapu dan menatap jam dinding. Suami masuk berjinjit membawa sepatu di cakar. Lampu menyala, ia membeku, lalu menunjukkan kantong obat dan bubur hangat untuk istrinya yang sedang tidak enak badan.'],
+ ['Komedi','Diet yang Gagal','Suami kucing berdiri di timbangan dan menahan perut agar angkanya terlihat kecil. Istri menaruh camilan di depannya. Ia menatap camilan, menatap timbangan, lalu duduk dan makan sambil menutup angka timbangan dengan ekornya.'],
  ['Misteri kecil','Bunyi dari kardus','Kotak bergetar tiap kali ekor kucing bergerak. Ia membeku dan pelan-pelan menyadari ekornya sendiri menyentuh tutupnya.'],
  ['Komedi','Penjaga pintu otomatis','Kucing duduk tegak menyambut pintu yang terbuka. Setelah pintu menutup, satu langkah kecilnya membuka pintu lagi.'],
  ['Kuliner & Usaha Kecil','Pelanggan pertama','Seekor kucing menata mangkuk di meja warung. Lonceng berbunyi, ia berbalik menyambut pelanggan dan mendapati ujung celemeknya tersangkut di tali lonceng.'],
@@ -5466,7 +5478,7 @@ function chooseCatIdea(i,fromAI){
   saveCatStageInputs();
   const c=activeCat;
   if(fromAI){const x=c.ideaOptions[i];c.idea=x.idea;c.title=x.title;}
-  else {const [theme,title,idea]=animalIdeas(c)[i];c.theme=theme;c.title=title;c.idea=idea;}
+  else {const [theme,title,idea]=animalIdeas(c)[i];c.theme=theme;c.title=title;c.idea=idea;if(i<12){c.visualStyle=CAT_STYLES[0].val;c.actingStyle='humanlike';c.audioMode='meow';c.musicStyle='off';}}
   saveCatProject(true);renderCatStudio();$('catIdea')?.focus();
 }
 async function catSuggestFour(){
