@@ -993,6 +993,72 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
   return issues;
 }
 
+/* Durasi yang benar-benar didukung tiap engine; pilihan di UI mengikuti ini. */
+function engineDurations(engineId) {
+  return {
+    veo31: [5, 8],
+    omniflash: [5, 8, 10],
+    dola: [5, 8, 10],
+    seedance25: [8, 10, 15, 30],
+    higgsfield: [5, 8, 10, 15],
+    sora: [5, 8, 10, 15, 20]
+  }[engineId] || [5, 8, 10];
+}
+function clampDuration(engineId, dur) {
+  const allowed = engineDurations(engineId);
+  const d = Number(dur) || 8;
+  if (allowed.includes(d)) return d;
+  const below = allowed.filter((x) => x <= d);
+  return below.length ? below[below.length - 1] : allowed[0];
+}
+/* Sintaks khas tiap engine, dimasukkan ke prompt video. */
+function engineSyntaxRule(engineId) {
+  return {
+    veo31: 'Engine Veo 3.1: satu shot kontinu fotorealistik, audio native; dialog dikutip persis dalam tanda kutip; sebut kamera, pencahayaan, dan ambience secara eksplisit; tanpa teks, subtitle, atau watermark di gambar.',
+    omniflash: 'Engine Omni Flash: gerakan subjek harus sederhana dan terbaca cepat; satu aksi utama saja, hindari aksi majemuk dan perpindahan lokasi.',
+    dola: 'Engine Dola/Seedance Fast: gerakan luwes dengan fisika natural, satu arah gerak yang jelas, tanpa gerakan berbalik yang membingungkan.',
+    seedance25: 'Engine Seedance 2.5: panggil karakter dengan tag @Image sesuai urutan referensi; untuk durasi di atas 10 detik bagi adegan menjadi segmen waktu berurutan yang menyambung; jaga konsistensi wajah dan kostum dari referensi.',
+    higgsfield: 'Engine Higgsfield/Kling: tekankan kontrol gerakan kamera dan lensa sinematik; gerakan kamera harus disengaja dan konsisten sepanjang klip.',
+    sora: 'Engine Sora/Umum: jelaskan fisika, kontinuitas ruang, dan sebab-akibat secara detail; tanpa teks atau watermark di gambar.'
+  }[engineId] || '';
+}
+/* Pemeriksa prompt gambar (sheet/frame pembuka). */
+function checkImagePrompt(txt, { minW = 45, maxW = 100, isSeed = false } = {}) {
+  const issues = [];
+  const text = String(txt || '').trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  if (words < minW || words > maxW) issues.push(`jumlah kata ${words}, target ${minW}-${maxW} kata`);
+  const hasTag = /@Image\d+/.test(text);
+  if (isSeed && !hasTag) issues.push('tag @Image1/@Image2 wajib ada untuk Seedance');
+  if (!isSeed && hasTag) issues.push('tag @Image dilarang untuk engine ini');
+  if (/\[Audio:/.test(text)) issues.push('prompt gambar tidak boleh berisi tag [Audio: ...]');
+  return issues;
+}
+/* Minta AI memperbaiki prompt sekali bila melanggar; pakai hasil hanya bila lebih baik. */
+async function repairPromptOnce(txt, issues, instruction, checkFn) {
+  if (!issues.length) return txt;
+  try {
+    const repaired = await callGeminiText({
+      prompt: `Perbaiki prompt berikut. Masalah: ${issues.join('; ')}.\n${instruction}\nOUTPUT ONLY THE FINAL PROMPT.\n\n${txt}`
+    });
+    const candidate = repaired.trim();
+    if (candidate && checkFn(candidate).length < issues.length) return candidate;
+  } catch { /* hasil awal tetap dipakai */ }
+  return txt;
+}
+/* Penanda prompt basi: sidik jari setelan saat prompt dibuat. */
+function promptFingerprint(obj) { return JSON.stringify(obj); }
+function humanBaseFingerprint(a) {
+  return promptFingerprint([a.preset, a.engine, a.aspect, a.audioMode, a.dialogueStyle, a.characters, a.location]);
+}
+function ensurePromptMeta(proj) {
+  if (!proj.promptMeta) proj.promptMeta = {};
+  return proj.promptMeta;
+}
+function staleBadge(isStale) {
+  return isStale ? '<span class="meta warn" title="Setelan berubah setelah prompt ini dibuat">⚠ Basi — generate ulang</span>' : '';
+}
+
 function maxWordsForDuration(sec) {
   const s = Number(sec) || 8;
   if (s <= 5) return 5;
@@ -1046,7 +1112,7 @@ function newHumanProjectObj(mode = 'director', overrides = {}) {
     engine: isSeed30 ? 'seedance25' : (settings.defaultEngine || 'veo31'),
     aspect: isLong ? '16:9' : '9:16',
     clipCount: count,
-    clipDuration: dur,
+    clipDuration: clampDuration(isSeed30 ? 'seedance25' : (settings.defaultEngine || 'veo31'), dur),
     audioMode: 'dialog',
     dialogueStyle: settings.defaultDialogueStyle || DIALOGUE_STYLES[0],
     characterCount: 0,
@@ -1736,7 +1802,9 @@ function saveCurrentStageInputs() {
     if ($('pDialStyle')) active.dialogueStyle = $('pDialStyle').value;
     if ($('pCharCount')) active.characterCount = Number($('pCharCount').value);
     if ($('pClipCount')) active.clipCount = Math.max(1, Math.min(20, Number($('pClipCount').value) || 4));
-    if ($('pClipDuration')) active.clipDuration = Number($('pClipDuration').value) || 8;
+    if ($('pClipDuration')) active.clipDuration = clampDuration(active.engine, Number($('pClipDuration').value) || 8);
+    active.clipDuration = clampDuration(active.engine, active.clipDuration);
+    (active.storyboard || []).forEach((c) => { c.duration = clampDuration(active.engine, c.duration || active.clipDuration); });
     if ($('pIdea')) active.idea = $('pIdea').value;
     if ($('pScriptText')) active.scriptText = $('pScriptText').value;
     ensureStoryboardLength(active);
@@ -1958,7 +2026,7 @@ function stage0HTML() {
         <div>
           <label>Durasi Default / Klip</label>
           <select id="pClipDuration" onchange="saveCurrentStageInputs(); saveProject(true); renderStudio();">
-            ${[5, 8, 10, 15, 30].map((d) => `<option value="${d}" ${Number(active.clipDuration) === d ? 'selected' : ''}>${d} Detik</option>`).join('')}
+            ${engineDurations(active.engine).map((d) => `<option value="${d}" ${clampDuration(active.engine, active.clipDuration) === d ? 'selected' : ''}>${d} Detik</option>`).join('')}
           </select>
         </div>
         <div>
@@ -2053,7 +2121,7 @@ function stage0HTML() {
               <div class="row">
                 <span class="meta pink">Klip ${String(idx + 1).padStart(2, '0')}</span>
                 <select style="width:auto;padding:5px 8px;font-size:12px" onchange="updateClipField(${idx},'duration',Number(this.value)); renderStudio();">
-                  ${[5, 8, 10, 15, 30].map((d) => `<option value="${d}" ${Number(c.duration) === d ? 'selected' : ''}>${d} dtk</option>`).join('')}
+                  ${engineDurations(active.engine).map((d) => `<option value="${d}" ${clampDuration(active.engine, c.duration) === d ? 'selected' : ''}>${d} dtk</option>`).join('')}
                 </select>
                 <input style="width:160px;padding:5px 8px;font-size:12px" value="${esc(c.role || '')}" placeholder="Peran adegan" onchange="updateClipField(${idx},'role',this.value)" />
                 <span class="meta ${over ? 'warn' : 'good'}">Lip-Sync: ${wCount}/${maxW} kata</span>
@@ -2282,6 +2350,9 @@ async function generateStoryAI() {
       ? `\nMEMORI EPISODE ${active.prevEpisodeMemory.fromEpisode} (WAJIB DISAMBUNG):\n${active.prevEpisodeMemory.scriptSummary}\nPosisi Akhir: ${active.prevEpisodeMemory.lastClipAction} | ${active.prevEpisodeMemory.lastClipEndFrame}`
       : '';
     const lockedChars = active.characters.length ? `\nKARAKTER TERKUNCI: ${active.characters.map((c) => c.name).join(', ')}` : '';
+    const charCountRule = Number(active.characterCount) > 0
+      ? `\nJUMLAH AKTOR WAJIB: tepat ${active.characterCount} tokoh utama bernama; jangan menambah tokoh utama lain (figuran latar tanpa nama boleh seperlunya).`
+      : '';
 
     const raw = await callGeminiText({
       prompt: `Kamu adalah sutradara film kelas dunia. Buat naskah utuh + breakdown storyboard TEPAT ${count} klip (masing-masing ${dur} detik):
@@ -2289,7 +2360,7 @@ Judul: ${active.title} | Genre: ${preset.label} (${preset.era})
 ${styleLockRule(preset, active.location)}
 Ide: ${active.idea}
 Hook: ${active.selectedHook || 'Pembuka visual langsung ke konflik'}
-Audio: ${active.audioMode} (${active.dialogueStyle})${lockedChars}${mem}
+Audio: ${active.audioMode} (${active.dialogueStyle})${lockedChars}${charCountRule}${mem}
 
 ATURAN KETAT DURASI & ANTI-ANEH (${dur} DETIK PER KLIP):
 1. ${paceRule}
@@ -2310,7 +2381,7 @@ Balas JSON ketat:
     checkStoryboard(res,count);
     active.scriptText = res.scriptText || '';
     active.storyboard = (Array.isArray(res.storyboard) ? res.storyboard : []).map((c, i) => ({
-      ...defaultClipItem(i, dur), ...c, clipNumber: i + 1, duration: Number(c.duration) || dur
+      ...defaultClipItem(i, dur), ...c, clipNumber: i + 1, duration: clampDuration(active.engine, Number(c.duration) || dur)
     }));
     active.clipCount = active.storyboard.length || count;
     saveProject(true);
@@ -2542,6 +2613,7 @@ function stage2HTML() {
 
       ${chars.map((c, i) => {
         const prompt = active.sheets[i] || '';
+        const sheetStale = !!prompt && !!active.promptMeta?.[`sheet_${i}`] && active.promptMeta[`sheet_${i}`] !== promptFingerprint([active.preset, c]);
         const imgKey = `sheet_${active.id}_${i}`;
         const img = previewImages[imgKey];
         return `
@@ -2551,6 +2623,7 @@ function stage2HTML() {
                 <span class="meta pink">@Image${i + 1}</span>
                 <strong>${esc(c.name || 'Aktor ' + (i + 1))}</strong>
                 ${img ? `<span class="meta good">✅ Foto Terkunci</span>` : `<span class="meta warn">Belum ada foto</span>`}
+                ${staleBadge(sheetStale)}
               </div>
               <div class="row">
                 <button class="btn xs" onclick="generateSingleSheetPromptAI(${i})" ${busyKeys.has('sp_' + i) ? 'disabled' : ''}>✦ Prompt</button>
@@ -2562,7 +2635,7 @@ function stage2HTML() {
                 <input id="uploadSheet_${i}" type="file" accept="image/*" class="hidden" onchange="uploadSheetManual(event,${i})" />
               </div>
             </div>
-            <textarea id="sheetPrompt_${i}" class="mono mt-8" placeholder="Prompt Character Sheet 4:3 (English)..." onchange="active.sheets[${i}]=this.value; saveProject(true);">${esc(prompt)}</textarea>
+            <textarea id="sheetPrompt_${i}" class="mono mt-8" placeholder="Prompt Character Sheet 4:3 (English)..." onchange="active.sheets[${i}]=this.value; ensurePromptMeta(active)['sheet_${i}']=promptFingerprint([active.preset, active.characters[${i}]]); saveProject(true);">${esc(prompt)}</textarea>
             ${img ? `
               <img src="${img}" class="img-preview" onclick="openImageLightbox('${img}','${esc(c.name)}')" />
               <div class="row mt-8">
@@ -2595,7 +2668,10 @@ Render the character exactly in that genre style and era wardrobe; natural unret
 Character: ${c.name}, ${c.ageGender}, face & hair: ${c.faceHair}, outfit: ${c.clothing}${c.distinctive ? `, detail: ${c.distinctive}` : ''}.
 Show full-body front, 3/4 view, side profile, and 2 natural facial close-ups on a plain neutral grey studio backdrop with soft even lighting. Concise (55-85 words), NO text labels. OUTPUT ONLY THE PROMPT.`
     });
-    active.sheets[idx] = txt.trim();
+    const sheetCheck = (t) => checkImagePrompt(t, { minW: 45, maxW: 100, isSeed: false });
+    active.sheets[idx] = await repairPromptOnce(txt.trim(), sheetCheck(txt.trim()),
+      `Pertahankan karakter dan gaya genre persisnya. ${styleLockRule(preset, null)} Prompt character sheet 4:3 bahasa Inggris, tanpa label teks.`, sheetCheck);
+    ensurePromptMeta(active)[`sheet_${idx}`] = promptFingerprint([active.preset, c]);
     saveProject(true); showToast(`Character Sheet ${c.name} siap!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('sp_' + idx); renderStudio(); }
@@ -2658,8 +2734,8 @@ function stage3HTML() {
 
       ${renderRefStripHTML(cast0, active.engine, active.id)}
 
-      <label>Prompt Frame Pembuka (${esc(getEngineObj(active.engine).short)} · ${esc(active.aspect)})</label>
-      <textarea id="openingPromptInput" class="mono tall" onchange="active.openingPrompt=this.value; saveProject(true);">${esc(active.openingPrompt || '')}</textarea>
+      <label>Prompt Frame Pembuka (${esc(getEngineObj(active.engine).short)} · ${esc(active.aspect)}) ${staleBadge(!!active.openingPrompt && !!active.promptMeta?.opening && active.promptMeta.opening !== promptFingerprint([humanBaseFingerprint(active), clip0]))}</label>
+      <textarea id="openingPromptInput" class="mono tall" onchange="active.openingPrompt=this.value; ensurePromptMeta(active).opening=promptFingerprint([humanBaseFingerprint(active), active.storyboard[0]||{}]); saveProject(true);">${esc(active.openingPrompt || '')}</textarea>
 
       <div class="row mt-12">
         <button class="btn ai small" onclick="renderOpeningPreview()" ${busyKeys.has('img_open') ? 'disabled' : ''}>
@@ -2707,7 +2783,10 @@ Pose (Anti-Stiff): ${preset.openingPose} — natural mid-action angle, NOT stari
 Rule: ${tagRule}
 OUTPUT ONLY THE FINAL ENGLISH PROMPT.`
     });
-    active.openingPrompt = txt.trim();
+    const openCheck = (t) => checkImagePrompt(t, { minW: 50, maxW: 110, isSeed });
+    active.openingPrompt = await repairPromptOnce(txt.trim(), openCheck(txt.trim()),
+      `Pertahankan adegan dan gaya genre persisnya. ${styleLockRule(preset, loc)} Tag Rule: ${tagRule} Prompt gambar frame pembuka ${active.aspect} bahasa Inggris.`, openCheck);
+    ensurePromptMeta(active).opening = promptFingerprint([humanBaseFingerprint(active), clip0]);
     saveProject(true); showToast('Prompt Adegan Pembuka siap!', 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('open-p'); renderStudio(); }
@@ -2822,7 +2901,8 @@ function stage4HTML() {
             ${cameraExtras(c,idx)}
             ${renderRefStripHTML(cast, active.engine, active.id)}
             <button class="btn xs primary" onclick="clipToQuick(${idx})">Buka di Buat Video AI</button>
-            <textarea id="vidPrompt_${idx}" class="mono mt-8" style="min-height:112px" placeholder="Klik Generate Prompt untuk membuat prompt video 60–90 kata..." onchange="active.videoPrompts[${idx}]=this.value; saveProject(true);">${esc(vp)}</textarea>
+            ${staleBadge(!!vp && !!active.promptMeta?.[`video_${idx}`] && active.promptMeta[`video_${idx}`] !== promptFingerprint([humanBaseFingerprint(active), c]))}
+            <textarea id="vidPrompt_${idx}" class="mono mt-8" style="min-height:112px" placeholder="Klik Generate Prompt untuk membuat prompt video 60–90 kata..." onchange="active.videoPrompts[${idx}]=this.value; ensurePromptMeta(active)['video_${idx}']=promptFingerprint([humanBaseFingerprint(active), active.storyboard[${idx}]]); saveProject(true);">${esc(vp)}</textarea>
 
             <!-- FITUR PRO: DUBBING / VOICE ACTING AI PER KLIP -->
             <div class="audio-box">
@@ -2918,6 +2998,7 @@ ${nextClip ? `NEXT CLIP HANDOFF (do not film yet): ${nextClip.action}` : 'FINAL 
 Camera: ${camRule} ${cinemaAddon}. Respect locked-off camera instructions. | Emotion: ${emoRule} | Director Note: ${clip.directorNote || '-'}
 Audio: ${audioRule}
 Tag Rule: ${tagRule} Use only the supplied cast tags. Preserve any quoted speech in its original language.
+${engineSyntaxRule(active.engine)}
 OUTPUT ONLY THE FINAL ENGLISH PROMPT with a short [Audio: ...] tag at the end.`
     });
     /* Periksa hasil; kalau melanggar aturan, minta AI memperbaikinya sekali. */
@@ -2935,6 +3016,7 @@ OUTPUT ONLY THE FINAL ENGLISH PROMPT with a short [Audio: ...] tag at the end.`
       } catch { /* hasil awal tetap dipakai */ }
     }
     active.videoPrompts[idx] = finalPrompt;
+    ensurePromptMeta(active)[`video_${idx}`] = promptFingerprint([humanBaseFingerprint(active), clip]);
     saveProject(true); showToast(`Prompt Video Klip ${idx + 1} siap!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('vp_' + idx); renderStudio(); }
@@ -2960,7 +3042,7 @@ async function generateClipDubbingTTS(idx) {
     const wavUrl = await callGeminiTTS({
       text: textToSpeak,
       voiceName: clip.voiceName || settings.defaultTtsVoice || 'Kore',
-      styleNote: emo
+      styleNote: `${emo}; spoken language and accent: ${active.dialogueStyle}; natural Indonesian pronunciation unless the dialogue style says English`
     });
     const key = `${active.id}_${idx}`;
     if (clipAudioUrls[key]) URL.revokeObjectURL(clipAudioUrls[key]);
@@ -3153,6 +3235,7 @@ function saveCatStageInputs() {
   if ($('catStyle')) activeCat.visualStyle = $('catStyle').value;
   if ($('catClips')) activeCat.clipCount = Number($('catClips').value) || 3;
   if ($('catDur')) activeCat.clipDuration = Number($('catDur').value) || 8;
+  activeCat.clipDuration = clampDuration(activeCat.engine, activeCat.clipDuration);
   if ($('catIdea')) activeCat.idea = $('catIdea').value;
   if ($('catScript')) activeCat.scriptText = $('catScript').value;
 }
@@ -3179,6 +3262,7 @@ function normalizeCat(c) {
   c.openingPrompt = c.openingPrompt || '';
   c.title = c.title || 'Drama Kucing Tanpa Judul';
   c.aspect = c.aspect || '9:16';
+  c.clipDuration = clampDuration(c.engine || 'veo31', c.clipDuration || 8);
   c.stage = Math.max(0, Math.min(CAT_STAGES.length - 1, Number(c.stage) || 0));
   return c;
 }
@@ -3251,7 +3335,7 @@ function catStage0HTML(c) {
             ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${Number(c.clipCount) === n ? 'selected' : ''}>${n} Klip</option>`).join('')}
           </select>
           <select id="catDur" style="flex:1" onchange="saveCatStageInputs(); saveCatProject(true);">
-            ${[5, 8, 10, 15].map((d) => `<option value="${d}" ${Number(c.clipDuration) === d ? 'selected' : ''}>${d} dtk</option>`).join('')}
+            ${engineDurations(c.engine).map((d) => `<option value="${d}" ${clampDuration(c.engine, c.clipDuration) === d ? 'selected' : ''}>${d} dtk</option>`).join('')}
           </select>
         </div>
       </div>
@@ -3368,13 +3452,14 @@ function catStage4HTML(c) {
       <div class="card sub mt-8">
         <div class="row between">
           <span class="meta pink">@image${i + 1} · ${esc(k.name)} (${esc(k.species || 'Kucing')})</span>
+          ${staleBadge(!!c.sheets[i] && !!c.promptMeta?.[`sheet_${i}`] && c.promptMeta[`sheet_${i}`] !== promptFingerprint([c.visualStyle, k]))}
           <div class="row">
             <button class="btn xs ai" onclick="renderCatSheetImg(${i})" ${busyKeys.has('cat_img_' + i) ? 'disabled' : ''}>${busyKeys.has('cat_img_' + i) ? '<span class="spin"></span>' : '🖼'} Pratinjau</button>
             <button class="btn xs good" onclick="$('catUp_${i}').click()">📤 Unggah</button>
             <input id="catUp_${i}" type="file" accept="image/*" class="hidden" onchange="uploadCatSheet(event,${i})" />
           </div>
         </div>
-        <textarea class="mono mt-8" style="min-height:80px" placeholder="Prompt Character Sheet 4:3..." onchange="activeCat.sheets[${i}]=this.value; saveCatProject(true);">${esc(c.sheets[i] || '')}</textarea>
+        <textarea class="mono mt-8" style="min-height:80px" placeholder="Prompt Character Sheet 4:3..." onchange="activeCat.sheets[${i}]=this.value; ensurePromptMeta(activeCat)['sheet_${i}']=promptFingerprint([activeCat.visualStyle, activeCat.cats[${i}]]); saveCatProject(true);">${esc(c.sheets[i] || '')}</textarea>
         ${hasImg ? `<img src="${previewImages[`cat_sheet_${c.id}_${i}`]}" class="img-preview" onclick="openImageLightbox(previewImages['cat_sheet_${c.id}_${i}'],activeCat.cats[${i}].name)" />` : ''}
       </div>`;
     }).join('')}`;
@@ -3393,7 +3478,8 @@ function catStage5HTML(c) {
       </button>
       <button class="btn small ai" onclick="renderCatOpeningImg()" ${busyKeys.has('cat_open') ? 'disabled' : ''}>${busyKeys.has('cat_open') ? '<span class="spin"></span>' : '🖼'} Pratinjau Pembuka (Auto-Kunci)</button>
     </div>
-    <textarea class="mono mt-8" style="min-height:90px" placeholder="Prompt adegan pembuka..." onchange="activeCat.openingPrompt=this.value; saveCatProject(true);">${esc(c.openingPrompt)}</textarea>
+    ${staleBadge(!!c.openingPrompt && !!c.promptMeta?.opening && c.promptMeta.opening !== promptFingerprint([c.engine, c.aspect, c.visualStyle, c.cats, c.storyboard[0]]))}
+    <textarea class="mono mt-8" style="min-height:90px" placeholder="Prompt adegan pembuka..." onchange="activeCat.openingPrompt=this.value; ensurePromptMeta(activeCat).opening=promptFingerprint([activeCat.engine, activeCat.aspect, activeCat.visualStyle, activeCat.cats, activeCat.storyboard[0]]); saveCatProject(true);">${esc(c.openingPrompt)}</textarea>
     ${openImg ? `<img src="${openImg}" class="img-preview" onclick="openImageLightbox(previewImages['cat_open_${c.id}'],'Pembuka Kucing')" />` : ''}`;
 }
 
@@ -3424,13 +3510,14 @@ function catStage6HTML(c) {
       <div class="card sub mt-8">
         <div class="row between">
           <span class="meta pink">Klip ${String(idx + 1).padStart(2, '0')} (${c.clipDuration || 8} dtk)</span>
+          ${staleBadge(!!c.videoPrompts[idx] && !!c.promptMeta?.[`video_${idx}`] && c.promptMeta[`video_${idx}`] !== promptFingerprint([c.engine, c.aspect, c.visualStyle, c.cats, b]))}
           <div class="row">
             <button class="btn xs ai" onclick="generateCatVideoPromptsAI(${idx})" ${busyKeys.has('cat-vp') || busyKeys.has('cat-vp_' + idx) ? 'disabled' : ''}>${busyKeys.has('cat-vp_' + idx) ? '<span class="spin"></span>' : '✦'} ${c.videoPrompts[idx] ? 'Ulangi' : 'Generate'}</button>
             <button class="btn xs good" onclick="copyText(activeCat.videoPrompts[${idx}]||'','Prompt Kucing ${idx + 1}')">📋 Salin</button>
           </div>
         </div>
         <p class="status-txt" style="margin:6px 0 0">${esc((b.action || '') + ' ' + (b.reaction || '')).slice(0, 220)}</p>
-        <textarea class="mono mt-8" style="min-height:110px" placeholder="Prompt video klip ${idx + 1}..." onchange="activeCat.videoPrompts[${idx}]=this.value; saveCatProject(true);">${esc(c.videoPrompts[idx] || '')}</textarea>
+        <textarea class="mono mt-8" style="min-height:110px" placeholder="Prompt video klip ${idx + 1}..." onchange="activeCat.videoPrompts[${idx}]=this.value; ensurePromptMeta(activeCat)['video_${idx}']=promptFingerprint([activeCat.engine, activeCat.aspect, activeCat.visualStyle, activeCat.cats, activeCat.storyboard[${idx}]]); saveCatProject(true);">${esc(c.videoPrompts[idx] || '')}</textarea>
       </div>`;
     }).join('')}`;
 }
@@ -3525,7 +3612,11 @@ async function generateCatSheetsAI() {
     const raw = await callGeminiText({ jsonMode: true, prompt: `Write a clean English 4:3 character sheet image prompt for each animal, in cast order, exactly ${c.cats.length} prompts. For each: state the species explicitly, markings, face, outfit, body proportions and relative size; show front, side and back views plus two expressions on a plain neutral background. Visual style: ${c.visualStyle}. Cast: ${JSON.stringify(c.cats)}. Keep each prompt under 90 words. JSON {"sheets":["..."]}` });
     const d = extractJSON(raw);
     if (!Array.isArray(d.sheets) || d.sheets.length !== c.cats.length || !d.sheets.every((x) => typeof x === 'string' && x.trim())) throw Error('AI belum membuat prompt untuk setiap pemeran. Coba lagi.');
-    if (catProjects.includes(c)) { c.sheets = d.sheets.map((x) => x.trim()); c.updatedAt = Date.now(); persistAll(); showToast('Prompt Character Sheet siap.', 'good'); }
+    const sheetCheck = (t) => checkImagePrompt(t, { minW: 40, maxW: 110, isSeed: false });
+    const fixedSheets = [];
+    for (const x of d.sheets) fixedSheets.push(await repairPromptOnce(x.trim(), sheetCheck(x.trim()),
+      `Pertahankan spesies, corak, wajah, dan kostum persisnya. Gaya visual: ${c.visualStyle}. Prompt character sheet hewan 4:3 bahasa Inggris.`, sheetCheck));
+    if (catProjects.includes(c)) { c.sheets = fixedSheets; fixedSheets.forEach((_, i) => { ensurePromptMeta(c)[`sheet_${i}`] = promptFingerprint([c.visualStyle, c.cats[i]]); }); c.updatedAt = Date.now(); persistAll(); showToast('Prompt Character Sheet siap.', 'good'); }
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('cat-sheets'); if (currentView === 'cat' && activeCat === c) renderCatStudio(); }
 }
@@ -3541,7 +3632,10 @@ async function generateCatOpeningAI() {
     const raw = await callGeminiText({ jsonMode: true, prompt: `Write ONE clean English ${c.aspect} image prompt for the very first frame of clip 1. Idea: ${c.idea}. Visual style: ${c.visualStyle}. Location/object: ${c.sceneAnchor || 'derive from the idea, one location and one simple object'}. Opening hook: ${c.hookStyle || CAT_HOOKS[0]}. Clip 1 storyboard: ${JSON.stringify(c.storyboard[0])}. Preserve each animal's species, markings and outfit exactly:\n${looks}\nShow only animals visible at the start of clip 1, with screen position and eyeline. 50–80 words, no text overlays. ${catTagRule(c)} JSON {"openingPrompt":"..."}` });
     const d = extractJSON(raw);
     if (typeof d.openingPrompt !== 'string' || !d.openingPrompt.trim()) throw Error('Prompt pembuka belum lengkap. Coba lagi.');
-    if (catProjects.includes(c)) { c.openingPrompt = d.openingPrompt.trim(); c.updatedAt = Date.now(); persistAll(); showToast('Prompt adegan pembuka siap.', 'good'); }
+    const openCheck = (t) => checkImagePrompt(t, { minW: 40, maxW: 110, isSeed: isSeedanceEngine(c.engine) });
+    const fixedOpening = await repairPromptOnce(d.openingPrompt.trim(), openCheck(d.openingPrompt.trim()),
+      `Pertahankan adegan, gaya visual (${c.visualStyle}), dan pemeran persisnya. Prompt gambar frame pembuka ${c.aspect} bahasa Inggris. ${catTagRule(c)}`, openCheck);
+    if (catProjects.includes(c)) { c.openingPrompt = fixedOpening; ensurePromptMeta(c).opening = promptFingerprint([c.engine, c.aspect, c.visualStyle, c.cats, c.storyboard[0]]); c.updatedAt = Date.now(); persistAll(); showToast('Prompt adegan pembuka siap.', 'good'); }
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('cat-open-prompt'); if (currentView === 'cat' && activeCat === c) renderCatStudio(); }
 }
@@ -3556,7 +3650,7 @@ async function generateCatVideoPromptsAI(only) {
   try {
     const looks = c.cats.map((k, i) => `${i + 1}. ${k.name}: ${String(c.sheets[i] || [k.species, k.fur, k.face, k.outfit].filter(Boolean).join(', ')).slice(0, 350)}`).join('\n');
     const base = `STYLE LOCK (wajib dipertahankan persis di setiap prompt, jangan ganti gaya visual): ${c.visualStyle}.\n${catDirection(c)}
-Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipDuration}s.
+Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipDuration}s. ${engineSyntaxRule(c.engine)}
 Cast look (keep identical in every shot):\n${looks}
 Opening frame: ${c.openingPrompt || '-'}
 Full storyboard in order: ${JSON.stringify(c.storyboard)}
@@ -3565,12 +3659,18 @@ Write each video prompt as a standalone English shot, 60–90 words: camera, scr
       ? `${base}\nWrite ONLY the prompt for clip ${only + 1} of ${n}. JSON {"prompt":"..."}`
       : `${base}\nWrite exactly ${n} prompts, one per storyboard clip, in order. JSON {"videoPrompts":["..."]}` });
     const d = extractJSON(raw), ok = (x) => typeof x === 'string' && x.trim();
+    const catCheck = (t) => checkImagePrompt(t, { minW: 45, maxW: 110, isSeed: isSeedanceEngine(c.engine) });
+    const fixCat = async (t) => repairPromptOnce(t.trim(), catCheck(t.trim()),
+      `Pertahankan adegan, gaya visual (${c.visualStyle}), dan pemeran persisnya. Prompt video kucing bahasa Inggris 60-90 kata, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
     if (single) {
       if (!ok(d.prompt)) throw Error('Prompt klip belum lengkap. Coba lagi.');
-      if (catProjects.includes(c)) { while (c.videoPrompts.length < n) c.videoPrompts.push(''); c.videoPrompts[only] = catWithAudio(c, d.prompt, c.storyboard[only]?.sound); }
+      const fixed = await fixCat(d.prompt);
+      if (catProjects.includes(c)) { while (c.videoPrompts.length < n) c.videoPrompts.push(''); c.videoPrompts[only] = catWithAudio(c, fixed, c.storyboard[only]?.sound); ensurePromptMeta(c)[`video_${only}`] = promptFingerprint([c.engine, c.aspect, c.visualStyle, c.cats, c.storyboard[only]]); }
     } else {
       if (!Array.isArray(d.videoPrompts) || d.videoPrompts.length !== n || !d.videoPrompts.every(ok)) throw Error(`AI belum membuat tepat ${n} prompt. Hasil sebelumnya tetap tersedia.`);
-      if (catProjects.includes(c)) c.videoPrompts = d.videoPrompts.map((p, i) => catWithAudio(c, p, c.storyboard[i]?.sound));
+      const fixedAll = [];
+      for (const p of d.videoPrompts) fixedAll.push(await fixCat(p));
+      if (catProjects.includes(c)) { c.videoPrompts = fixedAll.map((p, i) => catWithAudio(c, p, c.storyboard[i]?.sound)); fixedAll.forEach((_, i) => { ensurePromptMeta(c)[`video_${i}`] = promptFingerprint([c.engine, c.aspect, c.visualStyle, c.cats, c.storyboard[i]]); }); }
     }
     c.updatedAt = Date.now(); persistAll();
     showToast(single ? `Prompt klip ${only + 1} siap.` : 'Semua prompt video siap.', 'good');
@@ -3623,6 +3723,9 @@ JSON: {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog
       if(!catProjects.includes(project))return;
       if(brief!==catBriefSnapshot(project))throw Error('Brief berubah selama proses. Generate lagi untuk memakai perubahan terakhir.');
       for(const k of ['scriptText','storyboard','sheets','openingPrompt','videoPrompts'])project[k]=d[k];
+      project.sheets.forEach((_,i)=>{ensurePromptMeta(project)[`sheet_${i}`]=promptFingerprint([project.visualStyle, project.cats[i]]);});
+      ensurePromptMeta(project).opening=promptFingerprint([project.engine, project.aspect, project.visualStyle, project.cats, project.storyboard[0]]);
+      project.videoPrompts.forEach((_,i)=>{ensurePromptMeta(project)[`video_${i}`]=promptFingerprint([project.engine, project.aspect, project.visualStyle, project.cats, project.storyboard[i]]);});
       project.storyIdea=c.idea;project.stage=6;project.updatedAt=Date.now();persistAll();showToast('Paket Drama Kucing siap. Periksa tiap tahap bila perlu.','good');
     }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-full');if(currentView==='cat')renderCatStudio();}
   }
@@ -3773,7 +3876,7 @@ async function generateCustomSpaceAI() {
   busyKeys.add('cust-ai'); renderCustomSpaces();
   try {
     room.output = await callGeminiText({
-      prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan 3 Prompt Video AI English masing-masing 60-85 kata) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nBrief produksi: ${JSON.stringify(roomBrief(room))}. Suara: ${roomSound(room,roomBrief(room))[1]}. ${ROOM_STYLES[roomKind(room)].brief}. Format cepat selalu tiga klip.\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
+      prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan tepat ${roomBrief(room).count} Prompt Video AI English masing-masing 60-85 kata, masing-masing ${roomBrief(room).seconds} detik rasio ${roomBrief(room).aspect}) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nBrief produksi: ${JSON.stringify(roomBrief(room))}. Suara: ${roomSound(room,roomBrief(room))[1]}. ${ROOM_STYLES[roomKind(room)].brief}. ${engineSyntaxRule(roomBrief(room).engine)}\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
     });
     persistAll(); showToast('Konten kustom siap!', 'good');
   } catch (e) { showToast(e.message, 'error'); }
@@ -4616,7 +4719,9 @@ async function enhanceQuickVidPromptAI() {
       prompt: `User draft: ${rawPrompt}\nAvailable references: ${refNames || 'none'}\nTarget Duration: ${dur} seconds (STRICT TIME BUDGET: ${buildDurationPaceRule(dur)}) | Aspect: ${quickVidState.aspect}\nOUTPUT ONLY THE FINAL ENGLISH PROMPT.`
     });
     if(quickVidState.prompt!==original){showToast('Prompt sudah diedit selama proses. Hasil AI tidak menimpa editanmu.','info');return}
-    quickVidState.prompt = txt.trim();
+    const qvCheck = (t) => checkVideoPrompt(t, { isSeed: quickVidState.refs.length > 0, dur, dialog: '' });
+    quickVidState.prompt = await repairPromptOnce(txt.trim(), qvCheck(txt.trim()),
+      `Pertahankan adegan dan tag @Image persisnya. Prompt video Seedance bahasa Inggris ${wordTarget}, diakhiri tag [Audio: ...].`, qvCheck);
     showToast(`Prompt disesuaikan pas untuk ${dur} detik!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('qv-enhance'); quickRefresh(); }
@@ -4932,9 +5037,11 @@ async function sendCopilotMsg() {
   if ($('copilotSendBtn')) $('copilotSendBtn').disabled = true;
   try {
     const ctx = currentView === 'cat' && activeCat
-      ? `[DRAMA KUCING] "${activeCat.title}" | Ide: ${activeCat.idea}`
+      ? `[DRAMA KUCING] "${activeCat.title}" tahap ${activeCat.stage + 1} | Engine ${getEngineObj(activeCat.engine).short} ${activeCat.aspect} ${activeCat.clipCount}x${activeCat.clipDuration}dtk | Gaya: ${activeCat.visualStyle} | Tema: ${activeCat.theme} | Ide: ${activeCat.idea} | Pemeran: ${JSON.stringify(activeCat.cats)} | Storyboard: ${JSON.stringify((activeCat.storyboard || []).map((b) => b.action))} | Prompt video jadi: ${(activeCat.videoPrompts || []).filter(Boolean).length}/${(activeCat.storyboard || []).length}`
+      : currentView === 'custom' && activeCustom
+      ? `[RUANG KONTEN] "${activeCustom.name}" | Aturan: ${activeCustom.desc} | Topik: ${activeCustom.topic || '-'} | Brief: ${JSON.stringify(roomBrief(activeCustom))}`
       : active
-      ? `[DRAMA MANUSIA] "${active.title}" | Genre: ${getPresetObj(active.preset).label} | Engine: ${getEngineObj(active.engine).short} | Ide: ${active.idea}`
+      ? `[DRAMA MANUSIA] "${active.title}" tahap ${active.stage + 1} | Genre: ${getPresetObj(active.preset).label} | ${styleLockRule(getPresetObj(active.preset), active.location)} | Engine: ${getEngineObj(active.engine).short} ${active.aspect} ${active.clipCount}x${active.clipDuration}dtk | Audio: ${active.audioMode}/${active.dialogueStyle} | Ide: ${active.idea} | Karakter: ${JSON.stringify(active.characters)} | Lokasi: ${JSON.stringify(active.location)} | Storyboard: ${JSON.stringify((active.storyboard || []).map((b) => b.action))} | Prompt video jadi: ${(active.videoPrompts || []).filter(Boolean).length}/${(active.storyboard || []).length}`
       : '';
     const reply = await callGeminiText({
       system: 'Kamu adalah Co-Pilot Sutradara Film AI berbahasa Indonesia yang praktis, jujur, ringkas, dan ahli Veo 3.1, Omni Flash, Dola AI, & Seedance 2.5.',
@@ -5136,6 +5243,7 @@ Target: ${getEngineObj(b.engine).short}, ${b.aspect}, exactly ${b.count} clips, 
 Sudut cerita: ${b.angle||ROOM_DIRECTIONS[roomKind(room)].angles[0]}. Use it to shape the hook, action and final image.\nUser brief: ${creativeRoomFields(roomKind(room)).map(([key,label])=>`${label}: ${b[key]||'(unspecified)'}`).join(' | ')}. ${roomKind(room)==='renovation'?`Workers in working shots: ${b.workers}.`:''}
 ${spec.brief}
 Selected audio for every clip: ${roomSound(room,b)[1]}
+${engineSyntaxRule(b.engine)}
 Write title, hook, script/steps, practical production notes, and clip actions in Indonesian. The hook is an opening visual or line within clip 1. Keep spoken lines short enough for the clip and put exact Indonesian dialogue or narration in the audio field if applicable.
 Write exactly ${b.count+1} English still-image prompts in frames: the first opening state, one shared boundary between each pair of clips, then the final state. Each is standalone and identifies camera, persistent anchors, subject and material state. For clip i, connect frames[i] to frames[i+1] without resets or teleporting. Use stable spatial directions, same character descriptors and wardrobe. Each clip prompt must be a self-contained English paragraph (roughly 55–85 words) with aspect, duration, a single continuous shot, camera, one or two observable actions, starting and ending state, no numbering or image tags. Put the English sound direction in audio separately, following the selected audio mode in every clip. No generic superlatives or unverified claims.
 Return JSON: {"title":"...","hook":"...","script":"...","notes":"...","frames":["..."],"clips":[{"action":"...","prompt":"...","audio":"..."}]}.`;
