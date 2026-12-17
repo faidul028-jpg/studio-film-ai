@@ -407,14 +407,13 @@
     <aside id="sidebar" class="sidebar">
       <div class="brand">
         <div class="brand-title">AI CONTENT STUDIO PRO</div>
-        <div class="brand-sub">Director's Cut · Pabrik Film AI</div>
+        <div class="brand-sub">Director's Cut · Studio Prompt Film AI</div>
         <span class="brand-badge">PRO SUITE · 13 GENRE · TTS</span>
       </div>
 
       <div class="nav-group">
         <div class="nav-label">Studio Produksi</div>
         <button class="nav-btn active" data-view="home" onclick="switchView('home')">🏠 Beranda Hub</button>
-        <button class="nav-btn" data-view="quickvid" onclick="switchView('quickvid')">⚡ Buat Video AI <span class="pill" style="background:rgba(255,46,136,.24);color:#ff94c5">NEW</span></button>
         <button class="nav-btn" data-view="studio" onclick="switchView('studio')">🎬 Drama Manusia <span id="navHumanCount" class="pill">0</span></button>
         <button class="nav-btn" data-view="cat" onclick="switchView('cat')">🐈 Drama Kucing <span id="navCatCount" class="pill">0</span></button>
         <button class="nav-btn" data-view="custom" onclick="switchView('custom')">🧩 Ruang Konten Lain <span id="navCustomCount" class="pill">0</span></button>
@@ -436,7 +435,7 @@
       <div class="sidebar-foot">
         <div class="foot-box">
           <strong id="sidebarKeyStatus">✨ Mode Canvas Aktif · PWA Ready</strong>
-          Veo 3.1, Omni Flash, Dola AI, Seedance 2.5 · Dubbing WAV · IndexedDB Permanen.
+          Prompt untuk Muse, Veo, Omni, Dola, Kling & Seedance · Dubbing WAV · Penyimpanan Browser.
         </div>
       </div>
     </aside>
@@ -939,18 +938,6 @@ let vault = { actors: [], locations: [] };
 let previewImages = {};
 let clipAudioUrls = {};
 
-let quickVidState = {
-  model: 'seedance-2.5',
-  refMode: 'omni',
-  aspect: '9:16',
-  resolution: '480p',
-  duration: 8,
-  prompt: '',
-  refs: [],
-  results: []
-};
-
-const clipRenderStatus = {};
 let currentView = 'home';
 let active = null;
 let activeCat = null;
@@ -1229,7 +1216,7 @@ function loadAllState() {
     }
   } catch {}
 
-  if(!settings.legacyVideoKeyProvider) settings.legacyVideoKeyProvider=settings.videoProvider||'fal';
+  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete settings[k];
   const migrated = migrateLegacyLocalStorage();
   if (!GEMINI_MODEL_OPTIONS.some((m) => m.id === settings.preferredModel)) {
     settings.preferredModel = 'gemini-3-flash-preview';
@@ -1560,11 +1547,9 @@ function updateNavCounts() {
 function switchView(view) {
   if (currentView === 'studio' && active) saveCurrentStageInputs();
   if (currentView === 'cat' && activeCat) saveCatStageInputs();
-  if (currentView === 'quickvid' && $('qvPromptBox')) quickVidState.prompt = $('qvPromptBox').value;
   currentView = view;
   const titles = {
     home: 'Beranda Hub',
-    quickvid: '⚡ Buat Video AI (Dreamina Style)',
     studio: '🎬 Studio Drama Manusia',
     cat: '🐈 Studio Drama Kucing',
     custom: '🧩 Ruang Konten Lain',
@@ -1584,7 +1569,6 @@ function switchView(view) {
 function renderCurrentView() {
   updateNavCounts();
   if (currentView === 'home') return renderHome();
-  if (currentView === 'quickvid') return renderQuickVideoStudio();
   if (currentView === 'studio') return renderStudio();
   if (currentView === 'cat') return renderCatStudio();
   if (currentView === 'custom') return renderCustomSpaces();
@@ -1601,10 +1585,9 @@ function renderHome() {
   $('appContent').innerHTML = `
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO — DIRECTOR'S CUT EDITION</div>
-      <h2>Produksi Film AI Luwes, Terarah, Siap Dubbing &amp; Panduan Ramah Iklan.</h2>
-      <p>Semua fitur sutradara profesional dalam 1 aplikasi: <b>13 Genre Film</b>, <b>Rumus Anti-Aneh (60–90 Kata)</b>, <b>Auto-Kunci Wajah</b>, <b>Studio Dubbing WAV AI</b>, <b>Bedah Video MP4</b>, <b>Drama Kucing</b>, &amp; <b>Multi API Key Auto-Rotasi</b>.</p>
+      <h2>Siapkan Film AI yang Luwes dan Terarah, Lalu Buat Videonya di Situs Pilihanmu.</h2>
+      <p>Fokus pada persiapan produksi: <b>13 Genre Film</b>, <b>naskah dan storyboard</b>, <b>prompt per klip</b>, <b>Auto-Kunci Wajah</b>, <b>Dubbing WAV</b>, <b>Bedah Video MP4</b>, dan <b>Drama Kucing</b>. Salin atau ekspor paketnya, lalu buat video di Muse atau situs video lain.</p>
       <div class="row mt-18">
-        <button class="btn ai" onclick="switchView('quickvid')">⚡ Buat Video AI (Dreamina Style) →</button>
         <button class="btn primary" onclick="createHumanProject('director')">🎬 Mode Sutradara Pro (9:16) →</button>
         <button class="btn ai" onclick="createHumanProject('seedance30')">⚡ Mode Seedance 2.5 (30 dtk)</button>
         <button class="btn good" onclick="createHumanProject('longform')">🎥 Video Panjang YouTube (16:9)</button>
@@ -1615,7 +1598,7 @@ function renderHome() {
 
     ${!keyCount && textService()==='gemini' ? `
       <div class="notice good mt-12">
-        <b>✨ Mode Canvas Auto-Key Aktif:</b> Coba fitur teks Gemini di Canvas. Jika diminta autentikasi, isi kunci Gemini di Pengaturan. Render video memakai kunci penyedia video.
+        <b>✨ Mode Canvas Auto-Key Aktif:</b> Coba fitur teks Gemini di Canvas. Jika diminta autentikasi, isi kunci Gemini di Pengaturan. Prompt hasil tool ini dipakai di situs video pilihanmu.
       </div>
     ` : ''}
 
@@ -1646,12 +1629,12 @@ function renderHome() {
       <div class="card mode-card" onclick="createHumanProject('director')">
         <div class="card-kicker">Paling Populer</div>
         <h3>🎬 Mode Sutradara Pro (9:16)</h3>
-        <p class="status-txt">Kontrol penuh 1–6 klip vertikal untuk Google Flow (Veo 3.1), Omni Flash, Dola AI, Kling &amp; Seedance lengkap dengan 13 genre dan Dubbing WAV.</p>
+        <p class="status-txt">Kontrol penuh 1–20 klip vertikal untuk Muse, Google Flow (Veo 3.1), Omni Flash, Dola AI, Kling &amp; Seedance lengkap dengan 13 genre dan Dubbing WAV.</p>
       </div>
       <div class="card mode-card" onclick="createHumanProject('seedance30')">
-        <div class="card-kicker">1× Render Utuh</div>
+        <div class="card-kicker">Prompt Multi-Shot</div>
         <h3>⚡ Seedance 2.5 (30 Detik)</h3>
-        <p class="status-txt">1 klip mini-film utuh 30 detik dengan tag <code>@Image1</code> otomatis &amp; transisi mengalir sinematik tanpa sambung manual.</p>
+        <p class="status-txt">Siapkan prompt mini-film hingga 30 detik dengan tag <code>@Image1</code> otomatis untuk dibuat di situs Seedance pilihanmu.</p>
       </div>
       <div class="card mode-card" onclick="createHumanProject('longform')">
         <div class="card-kicker">CPM Tinggi YouTube</div>
@@ -2840,7 +2823,7 @@ function stage4HTML() {
 
       <div class="card sub mt-8">
         <div class="row between">
-          <strong style="font-size:12.5px">Progres Render: ${doneCount}/${sb.length} Klip Selesai (${pct}%)</strong>
+          <strong style="font-size:12.5px">Progres Produksi: ${doneCount}/${sb.length} Klip Selesai (${pct}%)</strong>
           <span class="meta good">Anti-Aneh · Jembatan Kontinuitas Ganda</span>
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -2897,7 +2880,7 @@ function stage4HTML() {
                 </select>
               </div>
               <div>
-                <label style="margin-top:0">Status Render</label>
+                <label style="margin-top:0">Status Klip</label>
                 <select onchange="updateClipField(${idx},'status',this.value); renderStudio();">
                   ${CLIP_STATUSES.map((s) => `<option value="${s.id}" ${(c.status || 'todo') === s.id ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
                 </select>
@@ -2906,7 +2889,6 @@ function stage4HTML() {
 
             ${cameraExtras(c,idx)}
             ${renderRefStripHTML(cast, active.engine, active.id)}
-            <button class="btn xs primary" onclick="clipToQuick(${idx})">Buka di Buat Video AI</button>
             ${staleBadge(!!vp && !!active.promptMeta?.[`video_${idx}`] && active.promptMeta[`video_${idx}`] !== promptFingerprint([humanBaseFingerprint(active), c]))}
             <textarea id="vidPrompt_${idx}" class="mono mt-8" style="min-height:112px" placeholder="Klik Generate Prompt untuk membuat prompt video 60–90 kata..." onchange="active.videoPrompts[${idx}]=this.value; ensurePromptMeta(active)['video_${idx}']=promptFingerprint([humanBaseFingerprint(active), active.storyboard[${idx}]]); saveProject(true);">${esc(vp)}</textarea>
 
@@ -4334,11 +4316,11 @@ function renderProjects() {
 /* ================= VIEW: PUSAT BANTUAN ================= */
 function renderHelp() {
   const guides = [
-    ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt dan Co-Pilot. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar dan suara memakai Gemini, sedangkan video memakai penyedia render.'],
-    ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt ke engine pilihanmu atau siapkan draf di Buat Video AI. Paket teks cepat tetap tersedia di bawah workspace.'],
+    ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt dan Co-Pilot. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar dan suara memakai Gemini. Tool ini menyiapkan prompt dan paket produksi; pembuatan video dilakukan di Muse atau situs video lain.'],
+    ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Paket teks cepat tetap tersedia di bawah workspace.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata + Dubbing WAV → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['3. Studio Dubbing WAV AI (Solusi Lip-Sync Meleset)', 'Jika lip-sync AI Video sering meleset, render video tanpa dialog lalu klik tombol "🔊 Generate Suara WAV" di Tahap 05. Kamu bisa memilih karakter suara, memutarnya langsung, dan mengunduh file .WAV untuk dipasang di CapCut.'],
+    ['3. Studio Dubbing WAV AI (Solusi Lip-Sync Meleset)', 'Jika lip-sync AI Video sering meleset, buat video tanpa dialog di situs pilihanmu lalu klik tombol "🔊 Generate Suara WAV" di Tahap 05. Kamu bisa memilih karakter suara, memutarnya langsung, dan mengunduh file .WAV untuk dipasang di CapCut.'],
     ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Ide Cerita → 03 Pemeran → 04 Naskah & Storyboard → 05 Character Sheet 4:3 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
     ['4. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
     ['5. Multi API Key Auto-Rotasi & Install PWA HP', 'Di ⚙ Pengaturan, tempel 2–3 Gemini API Key (1 per baris) untuk rotasi otomatis saat limit. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP agar terpasang layar penuh seperti aplikasi Android.']
@@ -4375,7 +4357,6 @@ function renderSettings() {
         <button class="btn xs ghost" id="toggleKeyBtn" onclick="toggleKeyMaskUI()">👁 Tampilkan</button>
       </div>
       <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Kosongkan untuk Mode Canvas, atau tempel 1-3 API Key Google AI Studio (pisahkan Enter) untuk GitHub Pages / HP...">${esc(settings.apiKeysText)}</textarea>
-      ${videoSettingsHTML()}
 
       <div class="grid-2 mt-12">
         <div>
@@ -4440,7 +4421,6 @@ function toggleKeyMaskUI() {
 
 function saveSettingsUI() {
   saveTextFields();
-  rememberVideoFields();
   settings.apiKeysText = $('setApiKeys')?.value || '';
   settings.preferredModel = $('setModel')?.value || 'gemini-3-flash-preview';
   settings.monetizationSafe = $('setMonet')?.value === '1';
@@ -4469,25 +4449,17 @@ async function testApiConnectionUI() {
   finally { busyKeys.delete('test-api'); if(currentView==='settings') renderSettings(); }
 }
 
-let draftTimer,draftLoaded=false;
-function quickDraft(){const {model,refMode,aspect,resolution,duration,prompt,refs}=quickVidState;return {model,refMode,aspect,resolution,duration,prompt,refs}}
-
-function saveQuickDraft(){clearTimeout(draftTimer);if(draftLoaded)draftTimer=setTimeout(()=>studioMedia('put','quickDraft',quickDraft()).catch(()=>{}),300)}
 
 function safeAsset(u,type){if(typeof u!=='string')return false;if(u.startsWith('https://')){try{return !!httpsAddress(u)}catch{return false}}return u.startsWith('data:'+type+'/')&&/^data:(?:image\/(?:png|jpeg|gif|webp|avif|bmp|tiff|heic|heif)|video\/[\w.+-]+|audio\/[\w.+-]+);base64,/i.test(u)}
 
-function applyDraft(d){if(!d)return;for(const k of ['model','refMode','aspect','resolution','prompt'])if(typeof d[k]==='string')quickVidState[k]=d[k];
- if(Number.isInteger(d.duration)&&d.duration>=4&&d.duration<=30)quickVidState.duration=d.duration;
- if(Array.isArray(d.refs))quickVidState.refs=d.refs.filter(r=>r&&typeof r.name==='string'&&safeAsset(r.dataUrl,'image')).slice(0,10);}
-
-async function restoreQuickDraft(){try{const d=await studioMedia('get','quickDraft');if(!quickVidState.prompt&&!quickVidState.refs.length)applyDraft(d)}catch{}finally{draftLoaded=true;quickRefresh()}}
 
 async function exportBackupJSON(){
  try{
   await ImageStore.loadAll();const prefs={...settings};
-  if(!$('backupKeys')?.checked){delete prefs.videoKeys;delete prefs.videoApiKey;delete prefs.apiKeysText;}
+  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete prefs[k];
+  if(!$('backupKeys')?.checked) delete prefs.apiKeysText;
   const voices={};for(const [k,url] of Object.entries(clipAudioUrls)){if(url.startsWith('data:'))voices[k]=url;else if(url.startsWith('blob:'))voices[k]=await readFileAsDataURL(await(await fetch(url)).blob())}
-  const studioMediaV1={draft:quickDraft(),results:quickVidState.results,images:{...previewImages},voices};
+  const studioMediaV1={images:{...previewImages},voices};
   downloadFile(`ai_studio_backup_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({...legacyExtras,settings:prefs,projects,catProjects,customSpaces,vault,studioMediaV1}), 'application/json');showToast('Backup proyek dan media diunduh.','good');
  }catch(e){showToast('Backup gagal: '+e.message,'error')}
 }
@@ -4496,8 +4468,6 @@ async function restoreStudioBackup(d){
  if(!d||typeof d!=='object')return;
  for(const [k,u] of Object.entries(d.images||{}))if(safeAsset(u,'image'))await ImageStore.set(k,u);
  for(const [k,u] of Object.entries(d.voices||{}))if(safeAsset(u,'audio'))clipAudioUrls[k]=u;
- if(d.draft){applyDraft(d.draft);saveQuickDraft()}
- if(Array.isArray(d.results)){quickVidState.results=d.results.filter(r=>r&&typeof r.url==='string'&&r.url.startsWith('https://')&&typeof r.prompt==='string'&&typeof r.resolution==='string');saveRenderLedger()}
 }
 async function importBackupJSON(ev) {
   const f = ev.target.files?.[0];
@@ -4509,6 +4479,7 @@ async function importBackupJSON(ev) {
     delete extra.studioMediaV1;
     legacyExtras={...legacyExtras,...extra};
     if (data.settings) settings = { ...settings, ...data.settings };
+    for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete settings[k];
     if (Array.isArray(data.projects)) projects = data.projects;
     if (Array.isArray(data.catProjects)) catProjects = data.catProjects;
     if (Array.isArray(data.customSpaces)) customSpaces = data.customSpaces;
@@ -4525,243 +4496,6 @@ function confirmClearImageCache() {
   });
 }
 
-function renderQuickVideoStudio() {
-  if(currentView!=='quickvid')return;
-  saveQuickDraft();
-  const st = quickVidState;
-  const models = [
-    { id: 'seedance-2.5', name: 'Seedance 2.5', desc: 'Kualitas Utama · Omni Reference' },
-    { id: 'seedance-2.5-draft', name: 'Seedance 2.5 Draft', desc: 'Cepat & Hemat Kredit' },
-    { id: 'seedance-2.5-flash', name: 'Seedance 2.5 Flash', desc: 'Fast Generation' },
-    { id: 'seedance-2.0', name: 'Seedance 2.0', desc: 'Standard Generation' },
-    { id: 'seedance-2.0-fast', name: 'Seedance 2.0 Fast', desc: 'Mode Cepat 2.0' }
-  ];
-  const refModes = [
-    { id: 'omni', label: '🧩 Omni Reference (@Image1..@Image10)' },
-    { id: 'first_last', label: '🏁 First and Last Frame' },
-    { id: 'multiframes', label: '🎞 Multiframes' },
-    { id: 'long_video', label: '🎬 Long Video (15–30s)' }
-  ];
-  const ratios = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'];
-  const resolutions = ['480p', '720p', '1080p', '4K'];
-  const hasKey = Boolean(getVideoKey(quickVidState.pending?.provider || settings.videoProvider || "fal"));
-  const isBusy = busyKeys.has('qv-render');
-  const isEnhancing = busyKeys.has('qv-enhance');
-  const provider=settings.videoProvider||'fal';
-  const isFrame=st.refMode==='first_last';
-
-  $('appContent').innerHTML = `
-    <div class="card" style="border-color:rgba(255,46,136,.38);background:linear-gradient(155deg,#191217,#110c10)">
-      <div class="card-head">
-        <div>
-          <div class="card-kicker" style="color:#ff8bc0">DIRECT AI VIDEO STUDIO · DREAMINA / SEEDANCE WORKSPACE</div>
-          <h3>⚡ Buat Video AI (Langsung Jadi MP4)</h3>
-          <span class="status-txt">Upload hingga 10 gambar referensi, pilih model Seedance, mode referensi, rasio, resolusi, dan durasi (4s–30s).</span>
-        </div>
-        <div class="row">
-          <span class="meta ${hasKey ? 'good' : 'warn'}">${hasKey ? '🔑 API Key Siap' : '⚠ API Key Belum Diisi'}</span>
-          <button class="btn xs" onclick="switchView('settings')">⚙ Pengaturan API</button>
-        </div>
-      </div>
-
-      <div class="card sub mt-8">
-        <div class="row between">
-          <strong style="font-size:12.5px">🖼 Referensi Gambar (${st.refs.length}/10) — Klik chip <code>@Image</code> untuk menempel ke prompt</strong>
-          <div class="row">
-            <button class="btn xs good" onclick="$('qvRefInput').click()">+ Upload Gambar (Maks 10)</button>
-            <input id="qvRefInput" type="file" accept="image/*" multiple class="hidden" onchange="handleQuickVidRefUpload(event)" />
-            <button class="btn xs" onclick="linkRef()">Tambah URL</button><button class="btn xs ai" onclick="importActiveCharsToQuickVid()">🎭 Impor Karakter Proyek</button>
-            ${st.refs.length ? `<button class="btn xs danger" onclick="while(quickVidState.refs.length) deleteQuickRef(quickVidState.refs.length-1);">🗑 Reset</button>` : ''}
-          </div>
-        </div>
-
-        <div class="row mt-8" style="gap:10px">
-          ${st.refs.map((r, i) => `
-            <div style="background:#1c1419;border:1px solid var(--border-strong);border-radius:10px;padding:6px;width:96px;text-align:center">
-              <img src="${esc(r.dataUrl)}" style="width:82px;height:82px;object-fit:cover;border-radius:7px;cursor:pointer;display:block;margin:0 auto" onclick="viewQuickRef(${i})" />
-              <div class="row between" style="margin-top:4px;gap:2px">
-                <button class="btn xs ai" style="padding:3px 6px;font-size:10.5px;flex:1" onclick="insertTagToQuickVid('@Image${i + 1}')">@Image${i + 1}</button>
-                <button class="btn xs danger" style="padding:3px 6px;font-size:10.5px" onclick="deleteQuickRef(${i});">✕</button>
-              </div>
-              <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(r.name)}</div>
-            </div>
-          `).join('')}
-          ${st.refs.length < 10 ? `
-            <div onclick="$('qvRefInput').click()" style="width:96px;height:124px;border:1.5px dashed var(--border-strong);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:11px;text-align:center;padding:6px">
-              <span style="font-size:20px">＋</span>
-              <span>Tambah Ref</span>
-            </div>
-          ` : ''}
-        </div>
-      </div>
-
-      <div class="row between mt-12">
-        <label style="margin:0">Prompt Adegan Video (Bisa Bahasa Indonesia lalu klik Perhalus Prompt, atau langsung English)</label>
-        <div class="row">
-          ${st.refs.map((_, i) => `<button class="chip" onclick="insertTagToQuickVid('@Image${i + 1}')">+ @Image${i + 1}</button>`).join('')}
-          <button class="btn xs ai" onclick="enhanceQuickVidPromptAI()" ${isEnhancing ? 'disabled' : ''}>
-            ${isEnhancing ? '<span class="spin"></span> Merapikan...' : '✦ Perhalus Prompt (AI)'}
-          </button>
-        </div>
-      </div>
-      <textarea id="qvPromptBox" class="tall mt-8" placeholder="Contoh: @Image1 berjalan pelan di gang pasar malam yang basah setelah hujan, menoleh ke belakang dengan ekspresi terkejut saat lampu motor menyorot dari kejauhan..." oninput="quickVidState.prompt=this.value;saveQuickDraft()">${esc(st.prompt)}</textarea>
-
-      <p class="status-txt">Penyedia: ${esc(provider)}. ${isFrame&&provider==='fal'?'Pada fal.ai, rasio video mengikuti gambar pertama.':''}${st.refMode==='multiframes'?'Urutan gambar dikirim sebagai arahan visual bernomor. Waktu perpindahan ditentukan model.':''}</p>
-      <div class="grid-4 mt-12">
-        <div>
-          <label style="margin-top:0">Model Seedance</label>
-          <select onchange="quickVidState.model=this.value; renderQuickVideoStudio();">
-            ${models.map((m) => `<option value="${m.id}" ${st.model === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label style="margin-top:0">Mode Referensi</label>
-          <select onchange="quickVidState.refMode=this.value; renderQuickVideoStudio();">
-            ${refModes.map((rm) => `<option value="${rm.id}" ${st.refMode === rm.id ? 'selected' : ''}>${esc(rm.label)}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label style="margin-top:0">Rasio Aspek</label>
-          <div class="row" style="gap:4px">
-            ${ratios.map((rat) => `
-              <button class="btn xs ${st.aspect === rat ? 'primary' : 'ghost'}" style="padding:6px 8px" onclick="quickVidState.aspect='${rat}'; renderQuickVideoStudio();">${rat}</button>
-            `).join('')}
-          </div>
-        </div>
-        <div>
-          <label style="margin-top:0">Resolusi Output</label>
-          <div class="row" style="gap:4px">
-            ${resolutions.map((res) => `
-              <button class="btn xs ${st.resolution === res ? 'good' : 'ghost'}" style="padding:6px 8px" onclick="quickVidState.resolution='${res}'; renderQuickVideoStudio();">${res.toUpperCase()}</button>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="card sub mt-12">
-        <div class="row between">
-          <div style="flex:1;min-width:220px">
-            <div class="row between">
-              <strong style="font-size:12.5px">⏱ Total Durasi Video: <span style="color:#ffd479">${st.duration} Detik</span></strong>
-              <span class="meta">4s – 30s · Maks dialog ~${maxWordsForDuration(st.duration)} kata</span>
-            </div>
-            <input type="range" min="4" max="30" step="1" value="${st.duration}" oninput="quickVidState.duration=Number(this.value);saveQuickDraft(); this.previousElementSibling.querySelector('span').textContent=this.value+' Detik'; this.previousElementSibling.querySelector('.meta').textContent='4s – 30s · Maks dialog ~'+maxWordsForDuration(this.value)+' kata';" />
-          </div>
-          <div class="row">
-            <button class="btn primary" style="padding:11px 22px;font-size:14px" onclick="runQuickVideoRender()" ${isBusy ? 'disabled' : ''}>
-              ${isBusy ? '<span class="spin"></span> Sedang Render Video...' : quickVidState.pending ? 'Cek status render' : '🚀 Generate Video'}
-            </button>
-          </div>
-        </div>
-        <div id="quickStatus" role="status">${quickVidState.pending ? 'Tugas tersimpan · '+esc(quickVidState.pending.provider) : ''}</div>
-        ${quickVidState.pending&&!isBusy?'<button class="btn xs" onclick="forgetJob()">Lepas pemantauan</button>':''}
-        ${clipRenderStatus['quickvid_live'] ? `<div class="notice info mt-8" style="margin-bottom:0">⏳ ${esc(clipRenderStatus['quickvid_live'])}</div>` : ''}
-      </div>
-    </div>
-
-    ${st.results.length ? `
-      <div class="card mt-12">
-        <div class="card-head">
-          <h3>🎞 Hasil Render Video (${st.results.length})</h3>
-          <button class="btn xs danger" onclick="quickVidState.results=[]; saveRenderLedger(); renderQuickVideoStudio();">🗑 Bersihkan Riwayat</button>
-        </div>
-        <div class="grid-2">
-          ${st.results.map((item, idx) => `
-            <div class="card sub">
-              <div class="row between">
-                <span class="meta pink">#${st.results.length - idx} · ${esc(item.model)}</span>
-                <span id="size_${idx}" class="meta good">${item.width?esc(item.width+' × '+item.height+' · '+(+item.actualDuration.toFixed(2))+' dtk'):esc('Permintaan: '+item.aspect+' · '+item.resolution+' · '+item.duration+' dtk')}</span>
-              </div>
-              <video onloadedmetadata="recordVideoSize(${idx},this)" preload="metadata" src="${esc(item.url)}" controls class="video-preview" style="max-width:100%"></video>
-              <p class="status-txt" style="margin-top:6px">${esc(item.prompt.slice(0, 140))}${item.prompt.length > 140 ? '...' : ''}</p>
-              <div class="row mt-8">
-                <a class="btn xs good" href="${esc(item.url)}" rel="noopener noreferrer" download="seedance_video_${idx + 1}.mp4" target="_blank" style="text-decoration:none">⬇ Unduh MP4</a>
-                <button class="btn xs" onclick="copyText(quickVidState.results[${idx}].prompt,'Prompt Video')">📋 Salin Prompt</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    ` : ''}
-  `;
-}
-
-async function handleQuickVidRefUpload(ev) {
-  const files = Array.from(ev.target.files || []);
-  if (!files.length) return;
-  for (const f of files) {
-    if (quickVidState.refs.length >= 10) {
-      showToast('Maksimal 10 gambar referensi.', 'warn');
-      break;
-    }
-    if(!f.type.startsWith('image/')){showToast('Pilih berkas gambar.','warn');continue}
-    const dataUrl = await readFileAsDataURL(f);
-    quickVidState.refs.push({
-      id: uid('qref'),
-      name: f.name.replace(/\.[^.]+$/, ''),
-      dataUrl
-    });
-  }
-  quickRefresh();
-  showToast('Gambar referensi ditambahkan!', 'good');
-}
-
-function importActiveCharsToQuickVid() {
-  if (!active || !(active.characters || []).length) {
-    return showToast('Belum ada karakter di proyek Drama Manusia aktif.', 'warn');
-  }
-  const baseRef=quickVidState.refs.length;
-  let added = 0;
-  (active.characters || []).forEach((c, i) => {
-    if (quickVidState.refs.length >= 10) return;
-    const img = previewImages[`sheet_${active.id}_${i}`];
-    if (img) {
-      quickVidState.refs.push({ id: uid('qref'), name: c.name || `Aktor ${i + 1}`, dataUrl: img });
-      added++;
-    }
-  });
-  if (!added) return showToast('Karakter proyek aktif belum memiliki foto Character Sheet di Tahap 03.', 'warn');
-  renderQuickVideoStudio();
-  showToast(`🎭 ${added} foto karakter diimpor sebagai @Image${baseRef+1}..@Image${baseRef+added}!`, 'good');
-}
-
-function insertTagToQuickVid(tag) {
-  const ta = $('qvPromptBox');
-  if (!ta) return;
-  const start = ta.selectionStart ?? ta.value.length;
-  const end = ta.selectionEnd ?? ta.value.length;
-  const before = ta.value.slice(0, start);
-  const after = ta.value.slice(end);
-  const spacerBefore = before && !/\s$/.test(before) ? ' ' : '';
-  const spacerAfter = after && !/^\s/.test(after) ? ' ' : '';
-  ta.value = before + spacerBefore + tag + spacerAfter + after;
-  quickVidState.prompt = ta.value;
-  saveQuickDraft();ta.focus();
-}
-
-async function enhanceQuickVidPromptAI() {
-  if ($('qvPromptBox')) quickVidState.prompt = $('qvPromptBox').value;
-  const rawPrompt = (quickVidState.prompt || '').trim();
-  if (!rawPrompt) return showToast('Ketik ide adegan singkat dulu di kotak prompt.', 'warn');
-  busyKeys.add('qv-enhance'); renderQuickVideoStudio();
-  try {
-    const dur = Number(quickVidState.duration) || 8;
-    const maxW = maxWordsForDuration(dur);
-    const wordTarget = dur <= 5 ? '45-65 words' : dur <= 10 ? '55-80 words' : '85-120 words';
-    const refNames = quickVidState.refs.map((r, i) => `@Image${i + 1} (${r.name})`).join(', ');
-    const original=quickVidState.prompt;
-    const txt = await callGeminiText({
-      system: `You are a Seedance 2.5 cinematic video director. Strictly respect the exact clip duration of ${dur} seconds! If ${dur}s is short (<=10s), allow ONLY ONE simple physical action and ONE facial reaction so the scene finishes naturally without rushing. Any spoken dialogue MUST be <= ${maxW} words. Rewrite into ONE crisp English prompt (${wordTarget}) with camera behavior matching the user's instructions (retain a fixed camera if requested), clear spatial blocking, natural lighting, and a short [Audio: ...] tag at the end. Keep any @Image1, @Image2 tags intact.`,
-      prompt: `User draft: ${rawPrompt}\nAvailable references: ${refNames || 'none'}\nTarget Duration: ${dur} seconds (STRICT TIME BUDGET: ${buildDurationPaceRule(dur)}) | Aspect: ${quickVidState.aspect}\nOUTPUT ONLY THE FINAL ENGLISH PROMPT.`
-    });
-    if(quickVidState.prompt!==original){showToast('Prompt sudah diedit selama proses. Hasil AI tidak menimpa editanmu.','info');return}
-    const qvCheck = (t) => checkVideoPrompt(t, { isSeed: quickVidState.refs.length > 0, dur, dialog: '' });
-    quickVidState.prompt = await repairPromptOnce(txt.trim(), qvCheck(txt.trim()),
-      `Pertahankan adegan dan tag @Image persisnya. Prompt video Seedance bahasa Inggris ${wordTarget}, diakhiri tag [Audio: ...].`, qvCheck);
-    showToast(`Prompt disesuaikan pas untuk ${dur} detik!`, 'good');
-  } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('qv-enhance'); quickRefresh(); }
-}
 
 const HIGGSFIELD_MOTIONS=[{id:'locked',prompt:'locked-off camera, no motion'},{id:'push',prompt:'slow push in'},{id:'track',prompt:'track with subject'},{id:'handheld',prompt:'subtle handheld movement'},{id:'orbit',prompt:'slow orbit around subject'}];
 const CINEMA_LENSES=[{id:'wide',prompt:'wide angle lens'},{id:'normal',prompt:'normal perspective'},{id:'portrait',prompt:'portrait lens'}];
@@ -4771,36 +4505,6 @@ function buildDurationPaceRule(sec) {
   return `Durasi tepat ${s} detik. ${beats} Mulai dari posisi awal yang jelas. Sisakan jeda untuk reaksi dan tahan pose akhir. Batas dialog ${maxWordsForDuration(s)} kata. Dalam mode SFX, gunakan seluruh waktu untuk aksi dan ambience.`;
 }
 
-function getVideoKey(provider=settings.videoProvider||'fal') {
-  return settings.videoKeys?.[provider] || (provider === (settings.legacyVideoKeyProvider || 'fal') ? settings.videoApiKey || '' : '');
-}
-
-function videoSettingsHTML() {
-  const p=settings.videoProvider||'fal';
-  return `<div class="card sub mt-12"><h4>Render video</h4><div class="grid-2"><div><label>Penyedia video</label><select id="videoProvider" onchange="changeVideoProvider(this.value)">${['fal','byteplus','piapi','custom'].map((v,i)=>`<option value="${v}" ${v===p?'selected':''}>${['fal.ai','BytePlus ModelArk','PiAPI','API kustom'][i]}</option>`).join('')}</select></div><div><label>Kunci API penyedia ini</label><input type="password" autocomplete="off" id="videoProviderKey" value="${esc(getVideoKey(p))}"></div></div><div id="videoAdvanced">${videoAdvancedHTML(p)}</div><p class="status-txt">Tombol Tes Koneksi AI menguji penyedia teks yang dipilih. Render video memakai kunci penyedia video di atas.</p></div>`;
-}
-
-function videoAdvancedHTML(p) {
-  if (p==='custom') return `<label>URL pembuatan tugas (HTTPS, API kompatibel task)</label><input id="videoEndpoint" value="${esc(settings.customVideoEndpoint||settings.videoEndpoint||'')}">`;
-  if (p==='byteplus') return `<label>ID endpoint ModelArk milikmu (opsional)</label><input id="videoModelId" value="${esc(settings.videoModelId||'')}" placeholder="Kosongkan untuk memakai model pilihan klip">`;
-  return '';
-}
-
-function changeVideoProvider(p) {
-  const old=settings.videoProvider||'fal';
-  rememberVideoFields(old);
-  settings.videoProvider=p;
-  $('videoProviderKey').value=getVideoKey(p);
-  $('videoAdvanced').innerHTML=videoAdvancedHTML(p);
-}
-
-function rememberVideoFields(p=settings.videoProvider||'fal') {
-  if (!$('videoProviderKey')) return;
-  settings.videoKeys={...settings.videoKeys,[p]:$('videoProviderKey').value.trim()};
-  if(p===(settings.legacyVideoKeyProvider||'fal')) settings.videoApiKey=settings.videoKeys[p];
-  if ($('videoEndpoint')) settings.customVideoEndpoint=$('videoEndpoint').value.trim();
-  if ($('videoModelId')) settings.videoModelId=$('videoModelId').value.trim();
-}
 
 function httpsAddress(raw) {
   const u=new URL(raw);
@@ -4808,201 +4512,9 @@ function httpsAddress(raw) {
   return u.href;
 }
 
-function videoPlan(st, prefs) {
-  const provider=prefs.videoProvider||'fal';
-  const resolution=st.resolution.toLowerCase(), duration=Number(st.duration), model=st.model;
-  const draft=model.endsWith('-draft'), fast=/-(flash|fast)$/.test(model), old=model.startsWith('seedance-2.0');
-  const refs=st.refs.map(r=>r.dataUrl);
-  const first=st.refMode==='first_last', multi=st.refMode==='multiframes';
-  if (!st.prompt.trim()) throw new Error('Tulis prompt videonya dulu.');
-  if (!Number.isInteger(duration)||duration<4||duration>30) throw new Error('Pilih durasi 4–30 detik.');
-  if (first && (refs.length<1 || refs.length>2)) throw new Error('Frame awal/akhir membutuhkan 1 atau 2 gambar, berurutan.');
-  if (multi && refs.length<2) throw new Error('Multiframes membutuhkan minimal dua gambar yang sudah diurutkan.');
-  for (const tag of st.prompt.matchAll(/@Image(\d+)\b/gi)) if (+tag[1]<1||+tag[1]>refs.length) throw new Error(`${tag[0]} belum memiliki gambar. Periksa nomor referensi.`);
-  if (provider!=='custom') {
-    if(old && (duration>15 || refs.length>9)) throw new Error('Seedance 2.0 mendukung hingga 15 detik dan 9 referensi. Pilih Seedance 2.5 atau sesuaikan isian.');
-    if(draft && resolution!=='480p') throw new Error('Pilih 480p untuk Draft, atau gunakan Seedance 2.5 untuk resolusi ini.');
-    if(fast && !['480p','720p'].includes(resolution)) throw new Error('Untuk Flash/Fast pilih 480p atau 720p, atau gunakan model standar.');
-    if(resolution==='4k' && (old || provider==='piapi')) throw new Error('Untuk 4K gunakan Seedance 2.5 standar pada fal.ai atau BytePlus.');
-  }
-  const ordered=multi?'\nUse the supplied images in this visual order: '+refs.map((_,i)=>'@Image'+(i+1)).join(' → ')+'.':'';
-  const prompt=st.prompt.trim()+ordered;
-  const mode=first?'first_last_frames':refs.length?'omni_reference':'text_to_video';
-  const aspect=st.aspect;
-  const common={prompt,duration,resolution,aspect_ratio:aspect};
-  let endpoint, body, sentModel=model, sentAspect=aspect;
-  if(provider==='fal') {
-    const slug=old?'seedance-2.0'+(fast?'/fast':''):'seedance-2.5/'+(fast?'flash':'us');
-    const operation=first?'image-to-video':refs.length?'reference-to-video':'text-to-video';
-    sentModel='bytedance/'+slug+'/'+operation;
-    endpoint='https://queue.fal.run/'+sentModel;
-    sentAspect=first?'auto':aspect;
-    body={...common,aspect_ratio:sentAspect,duration:String(duration),...(draft?{draft:true}:{}),...(first?{image_url:refs[0],...(refs[1]?{end_image_url:refs[1]}:{})}:refs.length?{image_urls:refs}:{})};
-  } else if(provider==='byteplus') {
-    endpoint='https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks';
-    sentModel=prefs.videoModelId || (old?'dreamina-seedance-2-0'+(fast?'-fast':'')+'-260128':fast?'dreamina-seedance-2-5-flash-261115':'dreamina-seedance-2-5-260628');
-    body={model:sentModel,content:[{type:'text',text:prompt},...refs.map((url,i)=>({type:'image_url',image_url:{url},role:first?(i?'last_frame':'first_frame'):'reference_image'}))],ratio:aspect,resolution,duration,...(draft?{draft:true}:{})};
-  } else if(provider==='piapi') {
-    endpoint='https://api.piapi.ai/api/v1/task';
-    sentModel=old?(fast?'seedance-2-fast':'seedance-2'):draft?'seedance-2.5':model;
-    body={model:'seedance',task_type:sentModel,input:{...common,mode,...(refs.length?{image_urls:refs}:{}),...(draft?{draft:true}:{})}};
-  } else {
-    if (!prefs.customVideoEndpoint && !prefs.videoEndpoint) throw new Error('Isi URL API kustom di Pengaturan.');
-    endpoint=httpsAddress(prefs.customVideoEndpoint||prefs.videoEndpoint);
-    body={model,task_type:'video_generation',input:{...common,mode,...(refs.length?{image_urls:refs,image_url:refs[0]}:{}),...(first&&refs[1]?{tail_image_url:refs[1]}:{})}};
-  }
-  return {provider,endpoint,body,meta:{prompt:st.prompt,model,apiModel:sentModel,aspect:sentAspect,requestedAspect:aspect,resolution,duration,refCount:refs.length,refMode:st.refMode}};
-}
-
-function linkRef() {
-  openModal(`<h3>Gambar dari URL</h3><label>Alamat gambar HTTPS</label><input id="refLink"><button class="btn primary mt-12" onclick="addLinkRef()">Tambahkan</button>`);
-}
-
-function addLinkRef() {
-  try {
-    if(quickVidState.refs.length>=10) throw new Error('Maksimal 10 referensi.');
-    const url=httpsAddress($('refLink').value.trim());
-    quickVidState.refs.push({id:uid('ref'),name:'Referensi '+(quickVidState.refs.length+1),dataUrl:url});
-    closeModal();renderQuickVideoStudio();
-  }catch(e){showToast(e.message,'warn')}
-}
-
-function deleteQuickRef(i) {
-  const pattern=/@Image(\d+)\b/gi;
-  quickVidState.prompt=quickVidState.prompt.replace(pattern,(tag,n)=>+n===i+1?'[gambar dihapus]':+n>i+1?'@Image'+(+n-1):tag);
-  quickVidState.refs.splice(i,1);renderQuickVideoStudio();
-}
-
-function viewQuickRef(i) {const r=quickVidState.refs[i];if(r)openImageLightbox(r.dataUrl,r.name)}
-
-function apiHeaders(provider,key) {
-  if(provider==='fal')return {Authorization:'Key '+key};
-  if(provider==='byteplus')return {Authorization:'Bearer '+key};
-  if(provider==='piapi')return {'x-api-key':key};
-  return {'x-api-key':key,Authorization:'Bearer '+key};
-}
-
-async function requestJson(url,options={}) {
-  const res=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(90000)});
-  const d=await res.json().catch(()=>({}));
-  if(!res.ok || Number(d.code)>=400) {
-    const detail=d.detail||d.error?.message||d.message||d.error||('HTTP '+res.status);
-    const error=new Error(typeof detail==='string'?detail:JSON.stringify(detail));error.status=res.status;throw error;
-  }
-  return d;
-}
-
-function resultUrl(d) {
-  const v=d?.video?.url||d?.content?.video_url||d?.data?.output?.video_url||d?.data?.output?.video||d?.video_url||d?.output?.video_url;
-  return v?httpsAddress(typeof v==='string'?v:v.url):'';
-}
-
-function quickRefresh() {if(currentView==='quickvid')renderQuickVideoStudio()}
-
-function saveRenderLedger() {try{localStorage.setItem('acs_render_jobs_v1',JSON.stringify({pending:quickVidState.pending,results:quickVidState.results}));}catch{showToast('Riwayat render hanya tersimpan di sesi ini.','warn')}}
-
-function restoreRenderLedger() {
-  try{const data=JSON.parse(localStorage.getItem('acs_render_jobs_v1')||'{}');quickVidState.pending=data.pending||null;quickVidState.results=Array.isArray(data.results)?data.results.filter(i=>{try{return !!httpsAddress(i.url)}catch{return false}}):[];}catch{}
-}
-
-function trustedPollUrl(endpoint,raw) {
-  const u=httpsAddress(raw);
-  if(new URL(u).origin!==new URL(endpoint).origin)throw new Error('Alamat status berbeda dari penyedia yang dipilih.');
-  return u;
-}
-
-function finishRender(job,d) {
-  const url=resultUrl(d);if(!url)throw new Error('Respons belum memuat tautan video. Coba cek status kembali.');
-  const item={...job.meta,id:job.id,url,provider:job.provider,createdAt:Date.now(),draftId:d.draft_id||null};
-  if (!quickVidState.results.some(r=>r.id===item.id))quickVidState.results.unshift(item);
-  quickVidState.pending=null;saveRenderLedger();showToast('Video siap diputar.','good');
-}
-
-function recordVideoSize(idx,el) {
-  const item=quickVidState.results[idx];if(!item||!Number.isFinite(el.duration)||!el.videoWidth)return;
-  item.actualDuration=el.duration;item.width=el.videoWidth;item.height=el.videoHeight;
-  const badge=$('size_'+idx);if(badge)badge.textContent=`${el.videoWidth} × ${el.videoHeight} · ${+el.duration.toFixed(2)} dtk`;
-  saveRenderLedger();
-}
-
-async function checkVideoJob(job,key) {
-  const headers=apiHeaders(job.provider,key);
-  for(let i=0;i<60;i++){
-    const s=await requestJson(trustedPollUrl(job.endpoint,job.status),{headers});
-    const status=String(s.data?.status||s.status||'').toLowerCase();
-    if(['failed','error','canceled','cancelled','expired'].includes(status)){
-      quickVidState.pending=null;saveRenderLedger();throw new Error(s.data?.error?.message||s.error?.message||s.error||`Render ${status}.`);
-    }
-    if(['completed','succeeded','success'].includes(status)){
-      const d=job.result?await requestJson(trustedPollUrl(job.endpoint,job.result),{headers}):s;
-      finishRender(job,d);return;
-    }
-    clipRenderStatus.quickvid_live=`Menunggu ${job.provider} · ${status||'dalam antrean'}`;
-    const el=$('quickStatus');if(el)el.textContent=clipRenderStatus.quickvid_live;
-    await new Promise(r=>setTimeout(r,4000));
-  }
-  showToast('Pekerjaan masih berjalan. Klik Cek status untuk melanjutkan.','info');
-}
-
-async function runQuickVideoRender() {
-  if(busyKeys.has('qv-render'))return;
-  let job=quickVidState.pending;
-  const provider=job?.provider||settings.videoProvider||'fal';
-  try{
-    const plan=job?null:videoPlan(quickVidState,settings);
-    const key=getVideoKey(provider);
-    if(!key){openModal(`<h3>Kunci API ${esc(provider)}</h3><input id="qvQuickKeyIn" type="password" autocomplete="off"><button class="btn primary mt-12" onclick="setQuickKey('${provider}')">Simpan kunci</button>`);return}
-    busyKeys.add('qv-render');clipRenderStatus.quickvid_live=job?'Memeriksa tugas…':'Mengirim permintaan…';quickRefresh();
-    if(!job){
-      if(provider==='piapi'&&plan.body.input.image_urls){
-        const images=[];
-        for(const ref of plan.body.input.image_urls){
-          if(!ref.startsWith('data:')){images.push(httpsAddress(ref));continue}
-          const ext=/^data:image\/(png|jpe?g|webp);base64,/i.exec(ref)?.[1];
-          if(!ext)throw new Error('Untuk format ini, masukkan gambar melalui tombol URL.');
-          const up=await requestJson('https://upload.theapi.app/api/ephemeral_resource',{method:'POST',headers:{...apiHeaders(provider,key),'Content-Type':'application/json'},body:JSON.stringify({file_name:'reference.'+ext,file_data:ref.split(',')[1]})});
-          images.push(httpsAddress(up.data?.url));
-        }
-        plan.body.input.image_urls=images;
-      }
-      const d=await requestJson(plan.endpoint,{method:'POST',headers:{...apiHeaders(provider,key),'Content-Type':'application/json'},body:JSON.stringify(plan.body)});
-      const task=d.request_id||d.id||d.data?.task_id||d.task_id;
-      job={id:task||uid('result'),meta:plan.meta,provider,endpoint:plan.endpoint};
-      if(resultUrl(d)){finishRender(job,d);return}
-      if(provider==='fal'){
-        if(!d.status_url||!d.response_url)throw new Error('Penyedia tidak mengembalikan tautan status dan hasil. Periksa riwayat penyedia sebelum mengirim ulang.');
-        job.status=trustedPollUrl(plan.endpoint,d.status_url);job.result=trustedPollUrl(plan.endpoint,d.response_url);
-      }else{
-        if(!task)throw new Error('ID tugas belum diterima. Periksa riwayat penyedia sebelum mengirim ulang.');
-        job.status=plan.endpoint.replace(/\/$/,'')+'/'+encodeURIComponent(task);
-      }
-      quickVidState.pending=job;saveRenderLedger();
-    }
-    await checkVideoJob(job,key);
-  }catch(e){showToast(e.message,'error');}
-  finally{busyKeys.delete('qv-render');clipRenderStatus.quickvid_live='';quickRefresh()}
-}
-
-function setQuickKey(provider) {
-  const key=$('qvQuickKeyIn').value.trim();if(!key)return;
-  settings.videoKeys={...settings.videoKeys,[provider]:key};persistAll();closeModal();quickRefresh();
-}
-
-function forgetJob() {
-  openConfirmModal('Lepas pemantauan tugas ini? Render yang sudah diterima penyedia tetap berjalan.',()=>{quickVidState.pending=null;saveRenderLedger();quickRefresh()});
-}
 
 function optionList(values,active,labels={}) {return values.map(v=>`<option value="${esc(v)}" ${v===active?'selected':''}>${esc(labels[v]||v)}</option>`).join('')}
 
-function studioMedia(method,key,data){
-  return new Promise((resolve,reject)=>{
-    const req=indexedDB.open('acs_video_studio_media',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('media');
-    req.onerror=()=>reject(req.error);
-    req.onsuccess=()=>{const db=req.result;const tx=db.transaction('media',method==='get'?'readonly':'readwrite');const s=tx.objectStore('media');const op=method==='get'?s.get(key):method==='delete'?s.delete(key):s.put(data,key);
-      tx.oncomplete=()=>{db.close();resolve(op.result)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error)}};
-  });
-}
 
 async function catGenStoryAI(){
     saveCatStageInputs();const c=activeCat;
@@ -5024,18 +4536,6 @@ function cameraExtras(c,idx) {
   return `<div class="grid-3"><div><label>Gerakan kamera</label><select onchange="updateClipField(${idx},'cinemaMotion',this.value)">${optionList(['','locked','push','track','handheld','orbit'],c.cinemaMotion||'',{'':'Ikuti arahan klip',locked:'Kamera statis',push:'Dorong mendekat',track:'Ikuti subjek',handheld:'Genggam',orbit:'Mengitari subjek'})}</select></div><div><label>Lensa</label><select onchange="updateClipField(${idx},'cinemaLens',this.value)">${optionList(['','wide','normal','portrait'],c.cinemaLens||'',{'':'Ikuti adegan',wide:'Lebar',normal:'Normal',portrait:'Potret'})}</select></div><div><label>Intensitas gerak (1–10)</label><input type="number" min="1" max="10" value="${esc(c.motionIntensity||'')}" onchange="updateClipField(${idx},'motionIntensity',this.value?Math.min(10,Math.max(1,+this.value)):null)"></div></div>`;
 }
 
-function clipToQuick(i){
-  saveCurrentStageInputs();const clip=active.storyboard[i],pr=active.videoPrompts[i];if(!pr?.trim())return showToast('Isi atau buat prompt klip dulu.','warn');
-  quickVidState.prompt=pr;quickVidState.duration=Number(clip.duration)||8;quickVidState.aspect=active.aspect||'9:16';quickVidState.refs=[];
-  const ids=[...new Set([...pr.matchAll(/@Image(\d+)\b/gi)].map(m=>+m[1]))].sort((a,b)=>a-b);
-  const missing=ids.filter(n=>!previewImages[`sheet_${active.id}_${n-1}`]);
-  if(!missing.length && ids.length<=10){
-    const lookup=new Map(ids.map((n,j)=>[n,j+1]));
-    quickVidState.refs=ids.map(n=>({id:uid('ref'),name:active.characters[n-1]?.name||`Gambar ${n}`,dataUrl:previewImages[`sheet_${active.id}_${n-1}`]}));
-    quickVidState.prompt=pr.replace(/@Image(\d+)\b/gi,(tag,n)=>'@Image'+lookup.get(+n));
-  }
-  switchView('quickvid');if(missing.length)showToast('Tambahkan gambar yang dirujuk sebelum render.','warn');
-}
 
 function moveClipAssets(i,j,remove){
   const p=active, id=p.id;
@@ -5115,7 +4615,7 @@ function textSettingsHTML() {
       ${sessionTextKeys.has(id)?`<button class="btn xs ghost mt-8" onclick="forgetTextKey('${id}',this)">Lupakan key di tab ini</button>`:''}</div>
       <div><label for="textModel-${id}">ID model API</label><input id="textModel-${id}" value="${esc(serviceModel(id))}" autocomplete="off" spellcheck="false"></div></div>
       <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name} saat kamu memakai fitur AI. Key hanya disimpan di memori tab. Masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
-    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar dan suara memakai Gemini. Render video memakai penyedia di bagian Render video.</p></section>`;
+    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar dan suara memakai Gemini. Pembuatan video dilakukan di Muse atau situs video lain memakai prompt dari tool ini.</p></section>`;
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
@@ -5340,11 +4840,11 @@ function roomPackageHTML(room) {
     <strong>Hook</strong><p>${esc(p.hook)}</p><label>Naskah / tahapan</label><textarea onchange="editRoomPlan('script',this.value)">${esc(p.script)}</textarea>
     <p class="status-txt" style="white-space:pre-wrap">${esc(p.notes)}</p>
     <h4>Gambar patokan</h4><p class="status-txt">Mulai dari frame awal. Setiap checkpoint menutup satu klip dan membuka klip berikutnya.</p>${frames}
-    <h4 class="mt-12">Prompt video per klip</h4><p class="status-txt">Salin ke ${esc(getEngineObj(p.engine).short)}, atau kirim ke studio Seedance untuk menyiapkan render.</p>
+    <h4 class="mt-12">Prompt video per klip</h4><p class="status-txt">Salin prompt ini beserta frame awal/akhir ke ${esc(getEngineObj(p.engine).short)} atau situs video pilihanmu.</p>
     ${p.clips.map((c,i)=>`<section class="card sub mt-8"><strong>Klip ${i+1} · ${i*p.seconds}–${(i+1)*p.seconds} detik</strong><p>${esc(c.action)}</p>
     <label for="room-clip-${i}">Prompt video (English) dan audio</label><textarea id="room-clip-${i}" class="mono" onchange="editRoomPlan('prompt',this.value,${i})">${esc(c.prompt)}</textarea>
     <div class="row mt-8"><button class="btn xs" onclick="copyText(activeCustom.clipPackage.clips[${i}].prompt,'Prompt klip')">Salin prompt</button>
-    <button class="btn xs good" onclick="roomClipToQuick(${i})">Kirim ke Buat Video AI (Seedance)</button></div></section>`).join('')}</article>`;
+</div></section>`).join('')}</article>`;
 }
 async function makeRoomFrame(i,file) {
   const room=activeCustom,p=room.clipPackage,key=roomFrameKey(p,i);
@@ -5359,17 +4859,6 @@ async function makeRoomFrame(i,file) {
       naturalWorkFrame:roomKind(room)==='renovation',refDataUrls:i?[...new Set([first,previous].filter(Boolean))]:[]});
     if(customSpaces.includes(room)&&room.clipPackage===p){await ImageStore.set(key,url);showToast('Gambar patokan tersedia.','good');}
   } catch(e){showToast(e.message,'error');}finally{busyKeys.delete(key);refreshRoom(room);}
-}
-function roomClipToQuick(i,confirmed=false) {
-  const p=activeCustom.clipPackage, clip=p.clips[i];
-  if(!clip.prompt.trim())return showToast('Isi prompt klip terlebih dahulu.','warn');
-  if(quickVidState.pending||busyKeys.has('qv-render'))return showToast('Selesaikan tugas render yang sedang berjalan sebelum mengirim klip.','warn');
-  if(!confirmed&&(quickVidState.prompt.trim()||quickVidState.refs.length))return openConfirmModal('Ganti prompt dan referensi dalam draf Buat Video AI dengan klip ini?',()=>roomClipToQuick(i,true));
-  const start=previewImages[roomFrameKey(p,i)], end=previewImages[roomFrameKey(p,i+1)];
-  if(end&&!start)return showToast('Frame akhir sudah ada. Tambahkan frame awal klip ini agar urutan gambar benar.','warn');
-  Object.assign(quickVidState,{prompt:clip.prompt,aspect:p.aspect,duration:p.seconds,model:'seedance-2.5',refMode:start?'first_last':'omni',
-    refs:[start,end].filter(Boolean).map((dataUrl,k)=>({id:uid('ref'),name:k?'Frame akhir':'Frame awal',dataUrl}))});
-  saveQuickDraft();switchView('quickvid');showToast('Draf klip siap. Periksa pengaturan lalu klik Generate Video saat siap.','good');
 }
 
 const ANIMAL_GUESTS = {
@@ -5582,9 +5071,6 @@ function roomSound(room,b){
   try {
     initPWA();
     loadAllState();
-    restoreRenderLedger();
-    restoreQuickDraft();
-    studioMedia('delete', 'timeline').catch(() => {});
     switchView('home');
   } catch (err) {
     const el = $('appContent');
