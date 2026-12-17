@@ -283,12 +283,6 @@
       border-radius: 10px; margin-top: 8px;
       border: 1px solid var(--border-strong); background: #000;
     }
-    .audio-box {
-      margin-top: 8px; padding: 9px 11px; border-radius: 10px;
-      background: rgba(157,78,221,.1); border: 1px solid rgba(157,78,221,.35);
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
-    .audio-box audio { height: 34px; max-width: 280px; }
 
     .list-item {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -339,49 +333,12 @@
     .toast.warn { background: #31220b; border-color: rgba(245,158,11,.55); color: #ffe09e; }
     .toast.error { background: #38131d; border-color: rgba(255,77,109,.6); color: #ffc2ce; }
 
-    /* Co-Pilot Drawer */
-    .copilot-fab {
-      position: fixed; right: 16px; bottom: 16px; z-index: 50;
-      border: 0; border-radius: 999px; padding: 11px 16px;
-      background: linear-gradient(110deg, #ff9f1c, #ff2e88);
-      color: #fff; font-weight: 800; box-shadow: 0 10px 26px rgba(255,46,136,.42);
-    }
-    .copilot-panel {
-      position: fixed; right: 16px; bottom: 68px; z-index: 55;
-      width: min(400px, calc(100vw - 32px)); height: min(530px, 74vh);
-      background: var(--bg-panel); border: 1px solid var(--border-strong);
-      border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,.7);
-    }
-    .cp-head {
-      padding: 12px 14px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .cp-msgs {
-      flex: 1; overflow-y: auto; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .cp-msg {
-      max-width: 88%; padding: 9px 11px; border-radius: 12px;
-      font-size: 12.5px; white-space: pre-wrap; word-break: break-word;
-    }
-    .cp-msg.user { align-self: flex-end; background: #4c1d36; color: #fff; }
-    .cp-msg.ai { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); color: var(--text); }
-    .cp-chips {
-      padding: 7px 10px; display: flex; gap: 6px; overflow-x: auto;
-      border-top: 1px solid #261c22; background: #120d10;
-    }
     .chip {
       white-space: nowrap; flex-shrink: 0; border: 1px solid #45313c;
       background: #1d1419; color: #ebd8e3; border-radius: 999px;
       padding: 5px 10px; font-size: 11px;
     }
     .chip:hover { border-color: var(--accent-2); color: #fff; }
-    .cp-foot {
-      padding: 10px; border-top: 1px solid var(--border);
-      display: flex; gap: 6px; background: var(--bg-sub);
-    }
-    .cp-foot input { flex: 1; }
 
     details.card summary {
       cursor: pointer; font-weight: 700; color: #fff; list-style: none;
@@ -395,7 +352,7 @@
       .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .menu-toggle { display: inline-flex; }
-      .content { padding: 14px 12px 88px; }
+      .content { padding: 14px 12px 24px; }
       .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     }
   </style>
@@ -408,7 +365,7 @@
       <div class="brand">
         <div class="brand-title">AI CONTENT STUDIO PRO</div>
         <div class="brand-sub">Director's Cut · Studio Prompt Film AI</div>
-        <span class="brand-badge">PRO SUITE · 13 GENRE · TTS</span>
+        <span class="brand-badge">PRO SUITE · 13 GENRE · PROMPT STUDIO</span>
       </div>
 
       <div class="nav-group">
@@ -434,8 +391,8 @@
 
       <div class="sidebar-foot">
         <div class="foot-box">
-          <strong id="sidebarKeyStatus">✨ Mode Canvas Aktif · PWA Ready</strong>
-          Prompt untuk Muse, Veo, Omni, Dola, Kling & Seedance · Dubbing WAV · Penyimpanan Browser.
+          <strong id="sidebarKeyStatus">Belum ada API key Gemini</strong>
+          Prompt untuk Muse, Veo, Omni, Dola, Kling & Seedance · Penyimpanan Browser.
         </div>
       </div>
     </aside>
@@ -450,7 +407,6 @@
           <span id="modelTopBadge" class="meta pink">⚡ Gemini 3 Flash</span>
           <span id="monetBadge" class="meta good">🛡 Panduan Ramah Iklan</span>
           <button id="pwaInstallBtn" class="btn xs good" onclick="triggerPWAInstall()">📲 Install App</button>
-          <button class="btn xs ai" onclick="toggleCopilot()">✦ Co-Pilot</button>
         </div>
       </header>
 
@@ -458,31 +414,6 @@
     </div>
   </div>
 
-  <button class="copilot-fab" onclick="toggleCopilot()">✦ Co-Pilot AI</button>
-  <div id="copilotPanel" class="copilot-panel hidden">
-    <div class="cp-head">
-      <div>
-        <div style="font-size:10px;font-weight:800;color:#ffb020;letter-spacing:.6px">SUTRADARA PENDAMPING</div>
-        <strong style="font-size:14px">Co-Pilot AI Studio Pro</strong>
-      </div>
-      <div class="row">
-        <button class="btn xs ghost" onclick="clearCopilotChat()" title="Bersihkan Chat">🗑</button>
-        <button class="btn xs ghost" onclick="toggleCopilot(false)">✕</button>
-      </div>
-    </div>
-    <div id="copilotMsgs" class="cp-msgs">
-      <div class="cp-msg ai">Halo boss! Saya Co-Pilot Sutradara AI. Siap bantu perbaiki blocking kamera, bikin plot twist tajam, cek alur cerita, atau lolos safety filter.</div>
-    </div>
-    <div class="cp-chips">
-      <button class="chip" onclick="sendCopilotQuick('Rapikan prompt video saya agar lebih ringkas 60-90 kata, blocking tegas, dan tidak bingung saat dirender.')">🎥 Perbaiki Blocking</button>
-      <button class="chip" onclick="sendCopilotQuick('Berikan 3 ide plot twist tajam yang bikin penonton kaget dan langsung komentar.')">⚡ Ide Plot Twist</button>
-      <button class="chip" onclick="sendCopilotQuick('Periksa prompt saya agar 100% lolos safety filter Google Flow Veo 3.1 & aman monetisasi.')">🛡 Lolos Safety</button>
-    </div>
-    <div class="cp-foot">
-      <input id="copilotInput" placeholder="Tanya ide adegan, blocking, atau tips render..." onkeydown="if(event.key==='Enter') sendCopilotMsg()" />
-      <button id="copilotSendBtn" class="btn xs ai" onclick="sendCopilotMsg()">Kirim</button>
-    </div>
-  </div>
 
   <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
     <div id="modalBox" class="modal-box"></div>
@@ -567,8 +498,8 @@ function openConfirmModal(message, onConfirm) {
 function openQuickApiKeyModal() {
   openModal(`
     <h3>🔑 Masukkan Gemini API Key</h3>
-    <p>Jika dibuka di luar Canvas (seperti GitHub Pages / HP), tempel 1 atau beberapa API Key dari <b>aistudio.google.com/apikey</b> (pisahkan baris baru untuk Auto-Rotasi anti-limit).</p>
-    <label>Daftar Gemini API Key (1 per baris)</label>
+    <p>Jika dibuka di luar Canvas (seperti GitHub Pages / HP), tempel API Key dari <b>aistudio.google.com/apikey</b>. Satu key cukup; key cadangan milikmu boleh ditambah per baris.</p>
+    <label>Gemini API Key (key cadangan opsional, 1 per baris)</label>
     <textarea id="quickApiKeyInput" class="mono" placeholder="AIzaSy...">${esc(settings.apiKeysText || '')}</textarea>
     <div class="row mt-12">
       <button class="btn primary" onclick="saveQuickApiKey()">💾 Simpan &amp; Aktifkan</button>
@@ -633,37 +564,6 @@ function dataUrlToInlinePart(dataUrl) {
   return { inlineData: { mimeType: m[1], data: m[2] } };
 }
 
-/* ================= PCM16 TO WAV CONVERTER (FOR GEMINI TTS DUBBING) ================= */
-function base64ToUint8Array(base64) {
-  const bin = atob(base64);
-  const len = bin.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
-
-function pcm16ToWavBlob(pcmBytes, sampleRate = 24000, numChannels = 1) {
-  const byteRate = sampleRate * numChannels * 2;
-  const blockAlign = numChannels * 2;
-  const buffer = new ArrayBuffer(44 + pcmBytes.byteLength);
-  const view = new DataView(buffer);
-  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + pcmBytes.byteLength, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, byteRate, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, pcmBytes.byteLength, true);
-  new Uint8Array(buffer, 44).set(pcmBytes);
-  return new Blob([buffer], { type: 'audio/wav' });
-}
 
 /* ================= INDEXEDDB IMAGE CACHE ================= */
 const ImageStore = {
@@ -834,16 +734,6 @@ const AUDIO_MODES = [
   { id: 'sfx', label: '🎵 Tanpa Dialog (Full Visual, Foley SFX & BGM)' }
 ];
 
-const TTS_VOICES = [
-  { id: 'Kore', label: 'Kore (Tegas & Berwibawa)' },
-  { id: 'Puck', label: 'Puck (Antusias & Ceria)' },
-  { id: 'Charon', label: 'Charon (Informatif & Dalam)' },
-  { id: 'Fenrir', label: 'Fenrir (Dramatis & Tegang)' },
-  { id: 'Zephyr', label: 'Zephyr (Cerah & Hangat)' },
-  { id: 'Aoede', label: 'Aoede (Santai & Natural)' },
-  { id: 'Sulafat', label: 'Sulafat (Ramah & Lembut)' },
-  { id: 'Gacrux', label: 'Gacrux (Dewasa & Matang)' }
-];
 
 const CAMERA_PRESETS = [
   'Auto Sesuai Jenis Film',
@@ -926,7 +816,6 @@ let settings = {
   defaultEngine: 'muse',
   defaultDuration: 8,
   defaultDialogueStyle: DIALOGUE_STYLES[0],
-  defaultTtsVoice: 'Kore',
   monetizationSafe: true,
   globalBrain: ''
 };
@@ -936,14 +825,12 @@ let catProjects = [];
 let customSpaces = [];
 let vault = { actors: [], locations: [] };
 let previewImages = {};
-let clipAudioUrls = {};
 
 let currentView = 'home';
 let active = null;
 let activeCat = null;
 let activeCustom = null;
 let busyKeys = new Set();
-let copilotHistory = [];
 let v2pState = { file: null, previewUrl: '', isImage: false, mode: 'atm', clipCount: 4, notes: '', result: null };
 let lastUsedModel = '';
 let lastModelWasFallback = false;
@@ -1085,7 +972,6 @@ function defaultClipItem(idx, dur = 8) {
     status: 'todo',
     endFrame: '',
     directorNote: '',
-    voiceName: settings.defaultTtsVoice || 'Kore'
   };
 }
 
@@ -1216,7 +1102,7 @@ function loadAllState() {
     }
   } catch {}
 
-  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete settings[k];
+  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId','defaultTtsVoice']) delete settings[k];
   const migrated = migrateLegacyLocalStorage();
   if (!GEMINI_MODEL_OPTIONS.some((m) => m.id === settings.preferredModel)) {
     settings.preferredModel = 'gemini-3-flash-preview';
@@ -1291,7 +1177,7 @@ function extractJSON(raw) {
   }
 }
 
-/* ================= GEMINI AI ENGINE (TEXT + IMAGE + TTS DUBBING) ================= */
+/* ================= GEMINI AI ENGINE (TEXT + IMAGE) ================= */
 async function discoverActiveGeminiModel(apiKey) {
   if (!apiKey) return null;
   try {
@@ -1464,50 +1350,6 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
   throw new Error(lastErr);
 }
 
-async function callGeminiTTS({ text, voiceName = 'Kore', styleNote = '' }) {
-  const keys = getApiKeysList();
-  const hasCustomKey = keys.length > 0;
-  const keyPool = hasCustomKey ? keys : [''];
-  const promptText = styleNote ? `Say with ${styleNote} emotion: ${text}` : text;
-  const body = {
-    contents: [{ parts: [{ text: promptText }] }],
-    generationConfig: {
-      responseModalities: ['AUDIO'],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-    },
-    model: 'gemini-2.5-flash-preview-tts'
-  };
-
-  let lastErr = 'Gagal membuat suara AI (TTS).';
-  const totalKeys = keyPool.length;
-  const startIdx = totalKeys > 0 ? ((settings.activeKeyIndex || 0) % totalKeys) : 0;
-
-  for (let kOffset = 0; kOffset < totalKeys; kOffset++) {
-    const kIdx = (startIdx + kOffset) % totalKeys;
-    const apiKey = keyPool[kIdx];
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        lastErr = data?.error?.message || `HTTP ${res.status}`;
-        if (res.status === 429) continue;
-        throw new Error(lastErr);
-      }
-      const part = data?.candidates?.[0]?.content?.parts?.[0];
-      const audioB64 = part?.inlineData?.data;
-      const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
-      if (audioB64) {
-        const rateMatch = mimeType.match(/rate=(\d+)/);
-        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-        const pcmBytes = base64ToUint8Array(audioB64);
-        const wavBlob = pcm16ToWavBlob(pcmBytes, sampleRate, 1);
-        return URL.createObjectURL(wavBlob);
-      }
-    } catch (err) { lastErr = err.message || String(err); }
-  }
-  throw new Error(lastErr);
-}
 
 /* ================= NAVIGATION & TOPBAR ================= */
 function updateNavCounts() {
@@ -1539,7 +1381,7 @@ function updateNavCounts() {
   const kStat = $('sidebarKeyStatus');
   if (kStat) {
     const cnt = getApiKeysList().length;
-    kStat.textContent = cnt ? `⚡ ${cnt} API Key Aktif · Auto-Rotasi` : '✨ Mode Canvas Aktif · PWA Ready';
+    kStat.textContent = cnt ? `⚡ ${cnt} API Key Gemini Aktif` : 'Belum ada API key Gemini';
     if(textId!=='gemini') kStat.textContent = TEXT_SERVICES[textId].name + (sessionTextKeys.has(textId)?' · Key siap':' · Isi API key');
   }
 }
@@ -1586,10 +1428,9 @@ function renderHome() {
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO — DIRECTOR'S CUT EDITION</div>
       <h2>Siapkan Film AI yang Luwes dan Terarah, Lalu Buat Videonya di Situs Pilihanmu.</h2>
-      <p>Fokus pada persiapan produksi: <b>13 Genre Film</b>, <b>naskah dan storyboard</b>, <b>prompt per klip</b>, <b>Auto-Kunci Wajah</b>, <b>Dubbing WAV</b>, <b>Bedah Video MP4</b>, dan <b>Drama Kucing</b>. Salin atau ekspor paketnya, lalu buat video di Muse atau situs video lain.</p>
+      <p>Fokus pada persiapan produksi: <b>13 Genre Film</b>, <b>naskah dan storyboard</b>, <b>prompt per klip</b>, <b>Auto-Kunci Wajah</b>, <b>Bedah Video MP4</b>, dan <b>Drama Kucing</b>. Salin atau ekspor paketnya, lalu buat video di Muse atau situs video lain.</p>
       <div class="row mt-18">
         <button class="btn primary" onclick="createHumanProject('director')">🎬 Mode Sutradara Pro (9:16) →</button>
-        <button class="btn ai" onclick="createHumanProject('seedance30')">⚡ Mode Seedance 2.5 (30 dtk)</button>
         <button class="btn good" onclick="createHumanProject('longform')">🎥 Video Panjang YouTube (16:9)</button>
         <button class="btn" onclick="switchView('cat')">🐈 Studio Drama Kucing</button>
         <button class="btn" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
@@ -1598,7 +1439,7 @@ function renderHome() {
 
     ${!keyCount && textService()==='gemini' ? `
       <div class="notice good mt-12">
-        <b>✨ Mode Canvas Auto-Key Aktif:</b> Coba fitur teks Gemini di Canvas. Jika diminta autentikasi, isi kunci Gemini di Pengaturan. Prompt hasil tool ini dipakai di situs video pilihanmu.
+        <b>Belum ada API key Gemini:</b> Di Gemini Canvas, coba fitur AI dan ikuti permintaan autentikasi bila muncul. Di GitHub Pages/HP, isi kunci Gemini di Pengaturan. Prompt hasil tool ini dipakai di situs video pilihanmu.
       </div>
     ` : ''}
 
@@ -1606,7 +1447,7 @@ function renderHome() {
       <div class="card sub">
         <div class="card-kicker">Drama Manusia</div>
         <h3>${projects.length} Proyek</h3>
-        <span class="status-txt">7 Tahap + Dubbing WAV + Audit AI</span>
+        <span class="status-txt">7 Tahap + Audit AI</span>
       </div>
       <div class="card sub">
         <div class="card-kicker">Drama Kucing</div>
@@ -1625,16 +1466,11 @@ function renderHome() {
       </div>
     </div>
 
-    <div class="grid-3 mt-12">
+    <div class="grid-2 mt-12">
       <div class="card mode-card" onclick="createHumanProject('director')">
         <div class="card-kicker">Paling Populer</div>
         <h3>🎬 Mode Sutradara Pro (9:16)</h3>
-        <p class="status-txt">Kontrol penuh 1–20 klip vertikal untuk Muse, Google Flow (Veo 3.1), Omni Flash, Dola AI, Kling &amp; Seedance lengkap dengan 13 genre dan Dubbing WAV.</p>
-      </div>
-      <div class="card mode-card" onclick="createHumanProject('seedance30')">
-        <div class="card-kicker">Prompt Multi-Shot</div>
-        <h3>⚡ Seedance 2.5 (30 Detik)</h3>
-        <p class="status-txt">Siapkan prompt mini-film hingga 30 detik dengan tag <code>@Image1</code> otomatis untuk dibuat di situs Seedance pilihanmu.</p>
+        <p class="status-txt">Kontrol penuh 1–20 klip vertikal untuk Muse, Google Flow (Veo 3.1), Omni Flash, Dola AI, Kling &amp; Seedance lengkap dengan 13 genre.</p>
       </div>
       <div class="card mode-card" onclick="createHumanProject('longform')">
         <div class="card-kicker">CPM Tinggi YouTube</div>
@@ -2813,7 +2649,7 @@ function stage4HTML() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-kicker">Tahap 05 · Director Blocking (60–90 Kata) + Dubbing WAV AI + Keyframe</div>
+          <div class="card-kicker">Tahap 05 · Director Blocking (60–90 Kata) + Keyframe</div>
           <h3>${esc(eng.name)} · ${esc(active.aspect)} · ${sb.length} Klip</h3>
         </div>
         <button class="btn ai small" onclick="generateAllVideosAI()" ${busyKeys.has('all-vid') ? 'disabled' : ''}>
@@ -2834,8 +2670,6 @@ function stage4HTML() {
         const vp = active.videoPrompts[idx] || '';
         const kfKey = `kf_${active.id}_${idx}`;
         const kfImg = previewImages[kfKey];
-        const audioKey = `${active.id}_${idx}`;
-        const audioUrl = clipAudioUrls[audioKey];
 
         return `
           <div class="card sub mt-12">
@@ -2892,20 +2726,6 @@ function stage4HTML() {
             ${staleBadge(!!vp && !!active.promptMeta?.[`video_${idx}`] && active.promptMeta[`video_${idx}`] !== promptFingerprint([humanBaseFingerprint(active), c]))}
             <textarea id="vidPrompt_${idx}" class="mono mt-8" style="min-height:112px" placeholder="Klik Generate Prompt untuk membuat prompt video 60–90 kata..." onchange="active.videoPrompts[${idx}]=this.value; ensurePromptMeta(active)['video_${idx}']=promptFingerprint([humanBaseFingerprint(active), active.storyboard[${idx}]]); saveProject(true);">${esc(vp)}</textarea>
 
-            <!-- FITUR PRO: DUBBING / VOICE ACTING AI PER KLIP -->
-            <div class="audio-box">
-              <strong style="font-size:12px;color:#e2bfff">🎙️ Dubbing / VO AI:</strong>
-              <select style="width:auto;padding:5px 8px;font-size:11.5px" onchange="updateClipField(${idx},'voiceName',this.value)">
-                ${TTS_VOICES.map((v) => `<option value="${v.id}" ${(c.voiceName || settings.defaultTtsVoice) === v.id ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
-              </select>
-              <button class="btn xs purple" onclick="generateClipDubbingTTS(${idx})" ${busyKeys.has('tts_' + idx) ? 'disabled' : ''}>
-                ${busyKeys.has('tts_' + idx) ? '<span class="spin"></span> Merekam...' : '🔊 Generate Suara WAV'}
-              </button>
-              ${audioUrl ? `
-                <audio controls src="${audioUrl}"></audio>
-                <a class="btn xs good" href="${audioUrl}" download="klip_${String(idx + 1).padStart(2, '0')}_dubbing.wav" style="text-decoration:none">⬇ .WAV</a>
-              ` : ''}
-            </div>
 
             ${kfImg ? `
               <div class="mt-8">
@@ -3019,26 +2839,6 @@ async function generateAllVideosAI() {
   } finally { busyKeys.delete('all-vid'); renderStudio(); }
 }
 
-async function generateClipDubbingTTS(idx) {
-  const clip = active.storyboard[idx];
-  if (!clip) return;
-  const textToSpeak = (clip.dialog || '').trim();
-  if (!textToSpeak) return showToast('Isi kolom Dialog / VO Klip ini di Tahap 01 terlebih dahulu.', 'warn');
-  busyKeys.add('tts_' + idx); renderStudio();
-  try {
-    const emo = (clip.emotion && clip.emotion !== AUTO_EMOTION_LABEL) ? clip.emotion : 'natural cinematic dramatic';
-    const wavUrl = await callGeminiTTS({
-      text: textToSpeak,
-      voiceName: clip.voiceName || settings.defaultTtsVoice || 'Kore',
-      styleNote: `${emo}; spoken language and accent: ${active.dialogueStyle}; natural Indonesian pronunciation unless the dialogue style says English`
-    });
-    const key = `${active.id}_${idx}`;
-    if (clipAudioUrls[key]) URL.revokeObjectURL(clipAudioUrls[key]);
-    clipAudioUrls[key] = wavUrl;
-    showToast(`🎙️ Dubbing WAV Klip ${idx + 1} siap diputar & diunduh!`, 'good');
-  } catch (e) { showToast('Gagal Dubbing TTS: ' + e.message, 'error'); }
-  finally { busyKeys.delete('tts_' + idx); renderStudio(); }
-}
 
 async function renderClipKeyframeAI(idx) {
   saveCurrentStageInputs();
@@ -3838,17 +3638,13 @@ function renderCustomSpaces() {
         <label>Topik / Konsep Episode</label>
         <input id="roomTopic" value="${esc(activeCustom.topic || '')}" placeholder="Ketik topik yang ingin dibuat..." onchange="activeCustom.topic=this.value; persistAll();" />
         ${roomEditorHTML(activeCustom)}
-        <details class="card sub mt-12" ${activeCustom.output?'open':''}><summary>Paket teks cepat · mode lama (3 klip)</summary>
-        <p class="status-txt">Versi bebas untuk topik di atas. Hasil lama bisa kamu edit dan unduh di sini.</p>
-          <div class="row">
-            <button class="btn small ai" onclick="generateCustomSpaceAI()" ${busyKeys.has('cust-ai') ? 'disabled' : ''}>
-              ${busyKeys.has('cust-ai') ? '<span class="spin"></span>' : '✦'} Generate Paket Konten (AI)
-            </button>
+        ${activeCustom.output ? `<details class="card sub mt-12" open><summary>Arsip paket teks lama</summary>
+        <p class="status-txt">Hasil dari mode lama. Kamu masih bisa mengedit dan mengunduhnya; paket baru dibuat melalui workspace per klip di atas.</p>
             <button class="btn small good" onclick="downloadFile('${esc(activeCustom.name).replace(/[^a-zA-Z0-9_-]/g,'_')}.md', activeCustom.output||'')">⬇ .MD</button>
           </div>
         <label>Hasil Naskah, Prompt &amp; Panduan</label>
         <textarea class="tall mono" onchange="activeCustom.output=this.value; persistAll();">${esc(activeCustom.output || '')}</textarea>
-        </details>
+        </details>` : ''}
       </div>
     ` : ''}
   `;
@@ -3887,18 +3683,6 @@ function deleteCustomSpace(id) {
     if (activeCustom && activeCustom.id === id) activeCustom = customSpaces[0] || null;
     persistAll(); renderCustomSpaces();
   });
-}
-async function generateCustomSpaceAI() {
-  if (!activeCustom) return;
-  const room=activeCustom;
-  busyKeys.add('cust-ai'); renderCustomSpaces();
-  try {
-    room.output = await callGeminiText({
-      prompt: `Buat paket konten lengkap (Judul, Hook 3 detik, Naskah/Tahapan, dan tepat ${roomBrief(room).count} Prompt Video AI English masing-masing 60-85 kata, masing-masing ${roomBrief(room).seconds} detik rasio ${roomBrief(room).aspect}) untuk:\nRuang: ${activeCustom.name}\nAturan Gaya: ${activeCustom.desc}\nBrief produksi: ${JSON.stringify(roomBrief(room))}. Suara: ${roomSound(room,roomBrief(room))[1]}. ${ROOM_STYLES[roomKind(room)].brief}. ${engineSyntaxRule(roomBrief(room).engine)}\nTopik: ${activeCustom.topic || 'Pilihkan topik viral terbaik hari ini'}`
-    });
-    persistAll(); showToast('Konten kustom siap!', 'good');
-  } catch (e) { showToast(e.message, 'error'); }
-  finally { busyKeys.delete('cust-ai'); if(currentView==='custom') renderCustomSpaces(); }
 }
 
 /* ================= VIEW: BEDAH VIDEO AI (UPLOAD VIDEO MP4/MOV + SCREENSHOT -> STUDIO) ================= */
@@ -4316,14 +4100,13 @@ function renderProjects() {
 /* ================= VIEW: PUSAT BANTUAN ================= */
 function renderHelp() {
   const guides = [
-    ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt dan Co-Pilot. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar dan suara memakai Gemini. Tool ini menyiapkan prompt dan paket produksi; pembuatan video dilakukan di Muse atau situs video lain.'],
-    ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Paket teks cepat tetap tersedia di bawah workspace.'],
-    ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata + Dubbing WAV → Ambil Viral Kit & CapCut Guide.'],
+    ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar memakai Gemini. Tool ini menyiapkan prompt dan paket produksi; pembuatan video dilakukan di Muse atau situs video lain.'],
+    ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
+    ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['3. Studio Dubbing WAV AI (Solusi Lip-Sync Meleset)', 'Jika lip-sync AI Video sering meleset, buat video tanpa dialog di situs pilihanmu lalu klik tombol "🔊 Generate Suara WAV" di Tahap 05. Kamu bisa memilih karakter suara, memutarnya langsung, dan mengunduh file .WAV untuk dipasang di CapCut.'],
     ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Ide Cerita → 03 Pemeran → 04 Naskah & Storyboard → 05 Character Sheet 4:3 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
-    ['4. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
-    ['5. Multi API Key Auto-Rotasi & Install PWA HP', 'Di ⚙ Pengaturan, tempel 2–3 Gemini API Key (1 per baris) untuk rotasi otomatis saat limit. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP agar terpasang layar penuh seperti aplikasi Android.']
+    ['3. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
+    ['4. API Key Gemini & Install di HP', 'Di ⚙ Pengaturan, tempel satu Gemini API Key utama; key cadangan milikmu boleh ditambah per baris. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP bila browser menawarkan pemasangan.']
   ];
   $('appContent').innerHTML = guides.map((g, i) => `
     <details class="card" style="margin-bottom:10px" ${i === 0 ? 'open' : ''}>
@@ -4340,7 +4123,7 @@ function renderSettings() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-kicker">Multi API Key, Model AI, Default Produksi &amp; Backup</div>
+          <div class="card-kicker">API Key, Model AI, Default Produksi &amp; Backup</div>
           <h3>⚙ Pengaturan Sistem</h3>
         </div>
         <div class="row">
@@ -4353,10 +4136,10 @@ function renderSettings() {
 
       ${textSettingsHTML()}
       <div class="row between mt-12">
-        <label style="margin:0">🔑 Multi Gemini API Key (1 per Baris — Auto-Rotasi Anti-Limit · Aktif: ${keyCount} Key)</label>
+        <label style="margin:0">🔑 Gemini API Key (Aktif: ${keyCount} Key · Cadangan Opsional per Baris)</label>
         <button class="btn xs ghost" id="toggleKeyBtn" onclick="toggleKeyMaskUI()">👁 Tampilkan</button>
       </div>
-      <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Kosongkan untuk Mode Canvas, atau tempel 1-3 API Key Google AI Studio (pisahkan Enter) untuk GitHub Pages / HP...">${esc(settings.apiKeysText)}</textarea>
+      <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Tempel Gemini API Key dari Google AI Studio untuk GitHub Pages / HP. Di Canvas, kosongkan hanya bila autentikasi Canvas tersedia...">${esc(settings.apiKeysText)}</textarea>
 
       <div class="grid-2 mt-12">
         <div>
@@ -4374,7 +4157,7 @@ function renderSettings() {
         </div>
       </div>
 
-      <div class="grid-3 mt-8">
+      <div class="grid-2 mt-8">
         <div>
           <label>Engine Video Default</label>
           <select id="setDefEng">
@@ -4385,12 +4168,6 @@ function renderSettings() {
           <label>Durasi Klip Default</label>
           <select id="setDefDur">
             ${[5, 8, 10, 15, 30].map((d) => `<option value="${d}" ${Number(settings.defaultDuration) === d ? 'selected' : ''}>${d} Detik</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label>Suara Dubbing TTS Default</label>
-          <select id="setDefVoice">
-            ${TTS_VOICES.map((v) => `<option value="${v.id}" ${settings.defaultTtsVoice === v.id ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -4426,7 +4203,6 @@ function saveSettingsUI() {
   settings.monetizationSafe = $('setMonet')?.value === '1';
   settings.defaultEngine = $('setDefEng')?.value || 'muse';
   settings.defaultDuration = Number($('setDefDur')?.value) || 8;
-  settings.defaultTtsVoice = $('setDefVoice')?.value || 'Kore';
   settings.globalBrain = $('setBrain')?.value || '';
   settings.activeKeyIndex = 0;
   lastUsedModel = '';
@@ -4456,10 +4232,9 @@ function safeAsset(u,type){if(typeof u!=='string')return false;if(u.startsWith('
 async function exportBackupJSON(){
  try{
   await ImageStore.loadAll();const prefs={...settings};
-  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete prefs[k];
+  for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId','defaultTtsVoice']) delete prefs[k];
   if(!$('backupKeys')?.checked) delete prefs.apiKeysText;
-  const voices={};for(const [k,url] of Object.entries(clipAudioUrls)){if(url.startsWith('data:'))voices[k]=url;else if(url.startsWith('blob:'))voices[k]=await readFileAsDataURL(await(await fetch(url)).blob())}
-  const studioMediaV1={images:{...previewImages},voices};
+  const studioMediaV1={images:{...previewImages}};
   downloadFile(`ai_studio_backup_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({...legacyExtras,settings:prefs,projects,catProjects,customSpaces,vault,studioMediaV1}), 'application/json');showToast('Backup proyek dan media diunduh.','good');
  }catch(e){showToast('Backup gagal: '+e.message,'error')}
 }
@@ -4467,7 +4242,6 @@ async function exportBackupJSON(){
 async function restoreStudioBackup(d){
  if(!d||typeof d!=='object')return;
  for(const [k,u] of Object.entries(d.images||{}))if(safeAsset(u,'image'))await ImageStore.set(k,u);
- for(const [k,u] of Object.entries(d.voices||{}))if(safeAsset(u,'audio'))clipAudioUrls[k]=u;
 }
 async function importBackupJSON(ev) {
   const f = ev.target.files?.[0];
@@ -4479,7 +4253,7 @@ async function importBackupJSON(ev) {
     delete extra.studioMediaV1;
     legacyExtras={...legacyExtras,...extra};
     if (data.settings) settings = { ...settings, ...data.settings };
-    for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId']) delete settings[k];
+    for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId','defaultTtsVoice']) delete settings[k];
     if (Array.isArray(data.projects)) projects = data.projects;
     if (Array.isArray(data.catProjects)) catProjects = data.catProjects;
     if (Array.isArray(data.customSpaces)) customSpaces = data.customSpaces;
@@ -4539,58 +4313,13 @@ function cameraExtras(c,idx) {
 
 function moveClipAssets(i,j,remove){
   const p=active, id=p.id;
-  const read=k=>({text:p.videoPrompts[k]||'',image:previewImages[`kf_${id}_${k}`],audio:clipAudioUrls[`${id}_${k}`]});
-  const write=(k,v)=>{p.videoPrompts[k]=v.text;const img=`kf_${id}_${k}`;if(v.image)setPreviewImg(img,v.image);else delPreviewImg(img);
-    const audio=`${id}_${k}`;if(v.audio)clipAudioUrls[audio]=v.audio;else delete clipAudioUrls[audio]};
+  const read=k=>({text:p.videoPrompts[k]||'',image:previewImages[`kf_${id}_${k}`]});
+  const write=(k,v)=>{p.videoPrompts[k]=v.text;const img=`kf_${id}_${k}`;if(v.image)setPreviewImg(img,v.image);else delPreviewImg(img)};
   if(remove){for(let k=i;k<p.storyboard.length-1;k++)write(k,read(k+1));write(p.storyboard.length-1,{text:''});p.videoPrompts.length=p.storyboard.length-1}
   else{const a=read(i),b=read(j);write(i,b);write(j,a)}
   p.storyboard.forEach((c,k)=>c.clipNumber=k+1);
 }
 
-/* ================= CO-PILOT AI ================= */
-function toggleCopilot(force) {
-  const p = $('copilotPanel');
-  if (!p) return;
-  const open = typeof force === 'boolean' ? force : p.classList.contains('hidden');
-  p.classList.toggle('hidden', !open);
-}
-function clearCopilotChat() {
-  copilotHistory = [];
-  if ($('copilotMsgs')) $('copilotMsgs').innerHTML = `<div class="cp-msg ai">Chat dibersihkan. Mau bahas adegan, blocking, atau plot twist yang mana, boss?</div>`;
-}
-function sendCopilotQuick(t) {
-  if ($('copilotInput')) $('copilotInput').value = t;
-  sendCopilotMsg();
-}
-async function sendCopilotMsg() {
-  const inp = $('copilotInput');
-  const txt = (inp?.value || '').trim();
-  if (!txt) return;
-  inp.value = '';
-  const box = $('copilotMsgs');
-  box.innerHTML += `<div class="cp-msg user">${esc(txt)}</div>`;
-  box.scrollTop = box.scrollHeight;
-  if ($('copilotSendBtn')) $('copilotSendBtn').disabled = true;
-  try {
-    const ctx = currentView === 'cat' && activeCat
-      ? `[DRAMA KUCING] "${activeCat.title}" tahap ${activeCat.stage + 1} | Engine ${getEngineObj(activeCat.engine).short} ${activeCat.aspect} ${activeCat.clipCount}x${activeCat.clipDuration}dtk | Gaya: ${activeCat.visualStyle} | Tema: ${activeCat.theme} | Ide: ${activeCat.idea} | Pemeran: ${JSON.stringify(activeCat.cats)} | Storyboard: ${JSON.stringify((activeCat.storyboard || []).map((b) => b.action))} | Prompt video jadi: ${(activeCat.videoPrompts || []).filter(Boolean).length}/${(activeCat.storyboard || []).length}`
-      : currentView === 'custom' && activeCustom
-      ? `[RUANG KONTEN] "${activeCustom.name}" | Aturan: ${activeCustom.desc} | Topik: ${activeCustom.topic || '-'} | Brief: ${JSON.stringify(roomBrief(activeCustom))}`
-      : active
-      ? `[DRAMA MANUSIA] "${active.title}" tahap ${active.stage + 1} | Genre: ${getPresetObj(active.preset).label} | ${styleLockRule(getPresetObj(active.preset), active.location)} | Engine: ${getEngineObj(active.engine).short} ${active.aspect} ${active.clipCount}x${active.clipDuration}dtk | Audio: ${active.audioMode}/${active.dialogueStyle} | Ide: ${active.idea} | Karakter: ${JSON.stringify(active.characters)} | Lokasi: ${JSON.stringify(active.location)} | Storyboard: ${JSON.stringify((active.storyboard || []).map((b) => b.action))} | Prompt video jadi: ${(active.videoPrompts || []).filter(Boolean).length}/${(active.storyboard || []).length}`
-      : '';
-    const reply = await callGeminiText({
-      system: 'Kamu adalah Co-Pilot Sutradara Film AI berbahasa Indonesia yang praktis, jujur, ringkas, dan ahli Veo 3.1, Omni Flash, Dola AI, & Seedance 2.5.',
-      prompt: `${ctx}\n\nPertanyaan pengguna: ${txt}`
-    });
-    box.innerHTML += `<div class="cp-msg ai">${esc(reply)}</div>`;
-  } catch (e) {
-    box.innerHTML += `<div class="cp-msg ai" style="color:#ffa3b5">Error: ${esc(e.message)}</div>`;
-  } finally {
-    if ($('copilotSendBtn')) $('copilotSendBtn').disabled = false;
-    box.scrollTop = box.scrollHeight;
-  }
-}
 
 const TEXT_SERVICES = {
   gemini: { name: 'Gemini (Google)' },
@@ -4615,7 +4344,7 @@ function textSettingsHTML() {
       ${sessionTextKeys.has(id)?`<button class="btn xs ghost mt-8" onclick="forgetTextKey('${id}',this)">Lupakan key di tab ini</button>`:''}</div>
       <div><label for="textModel-${id}">ID model API</label><input id="textModel-${id}" value="${esc(serviceModel(id))}" autocomplete="off" spellcheck="false"></div></div>
       <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name} saat kamu memakai fitur AI. Key hanya disimpan di memori tab. Masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
-    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar dan suara memakai Gemini. Pembuatan video dilakukan di Muse atau situs video lain memakai prompt dari tool ini.</p></section>`;
+    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar memakai Gemini. Pembuatan video dilakukan di Muse atau situs video lain memakai prompt dari tool ini.</p></section>`;
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
