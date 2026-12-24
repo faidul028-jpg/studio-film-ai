@@ -1542,11 +1542,19 @@ function renderHome() {
       </div>
       <div class="row mt-18" style="justify-content:center;gap:10px;flex-wrap:wrap">
         <button class="btn" onclick="switchView('vault')">🧑‍🎨 Buat Karakter Sendiri</button>
-        <button class="btn" onclick="switchView('settings')">🤖 Ngobrol dengan Agen</button>
+        <button class="btn" onclick="document.getElementById('agentChatInput')?.focus();document.getElementById('agentChatInput')?.scrollIntoView({behavior:'smooth',block:'center'})">🤖 Ngobrol dengan Agen</button>
         <button class="btn" onclick="switchView('projects')">📂 Proyek Saya</button>
       </div>
       <p class="status-txt mt-12" style="text-align:center">Alurnya selalu sama: <b>1 Tulis Ide → 2 AI Buat Cerita → 3 Klik Buat Videonya → 4 Unduh &amp; Upload</b></p>
     </div>
+  <section class="card sub mt-12"><h3>🤖 Ngobrol dengan Agen</h3>
+    <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
+    <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama kucing 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
+    <div id="agentChatActions">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Render Video dari Prompt Agen</button>` : ''}</div>
+    <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen..." style="min-height:64px"></textarea>
+    <div class="row mt-8"><button class="btn primary" onclick="sendAgentChat(this)">Kirim ke Agen</button>
+    <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';renderCurrentView()">Bersihkan Obrolan</button></div></section>
+
 
     ${!keyCount && textService()==='gemini' ? `
       <div class="notice good mt-12">
@@ -4784,13 +4792,7 @@ function textSettingsHTML() {
       ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 via kie.ai — terbaru'],['kie:nano-banana-2-1','Nano Banana 2.1 via kie.ai — murah'],['kie:nano-banana-pro','Nano Banana Pro via kie.ai'],['kie:gpt-image-2-text-to-image','GPT Image 2 via kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro via kie.ai']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
-  <section class="card sub mt-12"><h4>🤖 4 · Agen Chat (ngobrol &amp; buat video)</h4>
-    <p class="status-txt">Ngobrol dengan AI penulis yang dipilih di bagian 1. Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya dengan model video bagian 2.</p>
-    <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama kucing 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
-    <div id="agentChatActions">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Render Video dari Prompt Agen</button>` : ''}</div>
-    <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen..." style="min-height:64px"></textarea>
-    <div class="row mt-8"><button class="btn primary" onclick="sendAgentChat(this)">Kirim ke Agen</button>
-    <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';renderSettings()">Bersihkan Obrolan</button></div></section>
+  <section class="card sub mt-12"><h4>🤖 4 · Agen Chat</h4><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></section>
   <section class="card sub mt-12"><h4>🎥 5 · Sutradara (ala Cinema Studio)</h4>
     <p class="status-txt">Pilih gaya kamera &amp; rasa film sekali di sini, otomatis dipakai di semua render video. Kosongkan (Otomatis) kalau mau agen yang menentukan dari cerita.</p>
     <div class="grid-2">
