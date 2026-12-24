@@ -538,14 +538,22 @@ function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
 }
 
-function downloadDataUrl(filename, dataUrl) {
+async function downloadDataUrl(filename, dataUrl) {
   if (!dataUrl) return showToast('Belum ada file untuk diunduh.', 'warn');
+  let href = dataUrl;
+  if (/^https?:\/\//.test(dataUrl)) {
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      href = URL.createObjectURL(blob);
+    } catch (e) { window.open(dataUrl, '_blank'); return showToast('Gambar dibuka di tab baru. Klik kanan gambar lalu Simpan gambar sebagai.', 'warn'); }
+  }
   const a = document.createElement('a');
-  a.href = dataUrl;
+  a.href = href;
   a.download = filename;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => a.remove(), 200);
+  setTimeout(() => { a.remove(); if (href !== dataUrl) URL.revokeObjectURL(href); }, 500);
   showToast(`File "${filename}" diunduh!`, 'good');
 }
 
