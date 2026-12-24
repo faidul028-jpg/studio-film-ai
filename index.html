@@ -4218,9 +4218,9 @@ function renderVideoPro(){
     </div>
     <label class="mt-8">6 · Karakter (dari Bank Aktor, boleh beberapa)</label>
     <div class="row" style="flex-wrap:wrap;gap:8px;max-height:140px;overflow:auto">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:999px;cursor:pointer"><input type="checkbox" class="vpCharBox" value="${a.id}"> ${esc(a.name)}</label>`).join('')||'<span class="status-txt">Belum ada karakter di Bank Aktor</span>'}</div>
-    ${vpState.job==='motion'?`<label class="mt-8">URL foto karakter (publik)</label><input id="vpImageUrl" placeholder="https://..." value="${esc(vpState.imageUrl)}" onchange="vpState.imageUrl=this.value">
-    <label class="mt-8">URL video gerakan Bang (publik)</label><input id="vpVideoUrl" placeholder="https://..." value="${esc(vpState.videoUrl)}" onchange="vpState.videoUrl=this.value">
-    <p class="status-txt">Motion control butuh foto dan video yang bisa diakses kie.ai lewat link publik.</p>`:''}
+    ${(vpState.job==='motion'||vpState.job==='foto')?`<label class="mt-8">📷 Foto karakter / referensi (dari HP Bang)</label><input type="file" accept="image/*" onchange="vpState.imageFile=this.files[0];showToast(this.files[0]?('Foto dipilih: '+this.files[0].name):'','good')">
+    ${vpState.job==='motion'?`<label class="mt-8">🎥 Video gerakan Bang (dari HP Bang)</label><input type="file" accept="video/*" onchange="vpState.videoFile=this.files[0];showToast(this.files[0]?('Video dipilih: '+this.files[0].name):'','good')">`:''}
+    <p class="status-txt">File Bang diupload otomatis ke kie.ai saat render, Bang tidak perlu link. Pakai gerakan Bang sendiri, bukan video orang.</p>`:''}
     <label class="mt-8">7 · Ide / Perintah Bang</label>
     <textarea id="vpIdea" placeholder="Contoh: Oyen Persia dituduh menghabiskan kerupuk, ternyata anjing yang makan, akhir mangkuk diisi ulang" onchange="vpState.idea=this.value">${esc(vpState.idea)}</textarea>
     <div class="card sub mt-8"><strong>Biaya perkiraan: ${vpCost()}</strong> · ${esc(m.label||'')} · ${vpState.dur} detik · ${vpState.res} · ${vpState.ratio}</div>
@@ -4228,6 +4228,15 @@ function renderVideoPro(){
     <div id="vpResult" class="mt-8">${vpState.resultUrl?`<video src="${vpState.resultUrl}" controls playsinline style="width:100%;max-width:420px;border-radius:12px"></video><div class="row mt-8"><button class="btn small good" onclick="downloadDataUrl('${vpState.resultUrl}','video-pro.mp4')">⬇ Unduh Video</button></div>`:''}
     ${vpState.prompt?`<details class="mt-8"><summary>Lihat prompt yang dibuat AI</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(vpState.prompt)}</pre></details>`:''}</div>
   </div>`;
+}
+async function kieUploadFile(file){
+  const key=(settings.kieApiKey||'').trim(); if(!key) throw new Error('API key kie.ai belum diisi di Pengaturan.');
+  const fd=new FormData(); fd.append('file',file); fd.append('uploadPath','studio-bang'); fd.append('fileName',file.name||'referensi');
+  const r=await fetch('https://kieai.redpandaai.co/api/file-stream-upload',{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd});
+  const j=await r.json().catch(()=>({}));
+  const url=j?.data?.downloadUrl||j?.data?.fileUrl||j?.data?.url||j?.fileUrl;
+  if(!r.ok||!url) throw new Error('Upload file ke kie.ai gagal: '+(j?.msg||r.status));
+  return url;
 }
 async function vpCreate(btn){
   const idea=document.getElementById('vpIdea')?.value.trim(); if(!idea) return showToast('Tulis ide dulu, Bang.','warn');
@@ -4244,10 +4253,13 @@ async function vpCreate(btn){
       prompt=await callGeminiText({prompt:`Tulis HANYA prompt video final bahasa Inggris shot-list untuk model ${m.label}, durasi ${vpState.dur} detik, rasio ${vpState.ratio}, dari ide ini: ${idea}${charDesc}\nFormat: Shot 1 (0-Xs): kamera, posisi, aksi, reaksi. Satu masalah, perjuangan, hasil, emosi. Pemeran tepat, tanpa karakter tambahan, pose akhir stabil, suara sesuai perilaku, tanpa teks/subtitle/logo/watermark. Tanpa penjelasan lain.`});
       prompt=String(prompt).trim();
     } else {
-      vpState.imageUrl=document.getElementById('vpImageUrl')?.value.trim()||''; vpState.videoUrl=document.getElementById('vpVideoUrl')?.value.trim()||'';
-      if(!vpState.imageUrl||!vpState.videoUrl) throw new Error('Isi URL foto karakter dan URL video gerakan dulu, Bang.');
+      if(!vpState.imageFile||!vpState.videoFile) throw new Error('Pilih foto karakter dan video gerakan Bang dulu.');
+      showToast('Mengupload foto + video ke kie.ai...','good');
+      vpState.imageUrl=await kieUploadFile(vpState.imageFile);
+      vpState.videoUrl=await kieUploadFile(vpState.videoFile);
       prompt='No distortion, the character movements are consistent with the video. '+idea;
     }
+    if(vpState.job==='foto'&&vpState.imageFile){ showToast('Mengupload foto ke kie.ai...','good'); vpState.imageUrl=await kieUploadFile(vpState.imageFile); }
     vpState.prompt=prompt;
     const out=await kieCreateAndPoll(prompt, vpState.dur, vpState.ratio, vpState.model, ()=>{}, {skipPicker:true, resolution:vpState.res, extra:{imageUrls:[vpState.imageUrl].filter(Boolean), videoUrls:[vpState.videoUrl].filter(Boolean)}});
     vpState.resultUrl=out.url; showToast('Video jadi! 🎬','good');
