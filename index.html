@@ -1602,7 +1602,7 @@ async function quickCreate(btn){
   const idea=document.getElementById('quickIdea')?.value.trim();
   if(!idea) return showToast('Tulis idenya dulu, satu kalimat saja.','warn');
   const dur=Number(document.getElementById('quickDur')?.value||20);
-  const model=document.getElementById('quickModel')?.value||'muse'; const charId=document.getElementById('quickChar')?.value; const char=vault.actors.find(a=>a.id===charId); const charDesc=char?`\nPemeran utama WAJIB karakter ini, ciri dikunci persis: ${char.name} (${char.ageGender||''}; ciri: ${char.faceHair||''}; pakaian/aksesori: ${char.clothing||''}; sifat: ${char.role||''}; ciri unik: ${char.distinctive||''}).`:'';
+  const model=document.getElementById('quickModel')?.value||'muse'; const charIds=[...document.querySelectorAll('.quickCharBox:checked')].map(x=>x.value); const chars=vault.actors.filter(a=>charIds.includes(a.id)); const charDesc=chars.length?`\nPemeran WAJIB tepat ${chars.length} karakter ini, ciri masing-masing dikunci persis dan tidak tertukar: `+chars.map(c=>`${c.name} (${c.ageGender||''}; ciri: ${c.faceHair||''}; pakaian/aksesori: ${c.clothing||''}; sifat: ${c.role||''}; ciri unik: ${c.distinctive||''})`).join(' | ')+'.':'';
   btn.disabled=true; btn.textContent='Agen menulis prompt...';
   try{
     const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`Buat prompt video ${dur} detik rasio 9:16 dari ide ini: ${idea}${charDesc}\nFormat: shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
@@ -1654,8 +1654,8 @@ function renderHome() {
       <p class="status-txt mt-12" style="text-align:center">Alurnya selalu sama: <b>1 Tulis Ide → 2 AI Buat Cerita → 3 Klik Buat Videonya → 4 Unduh &amp; Upload</b></p>
       <section class="card sub mt-18" style="text-align:left"><h3>⚡ Mode Cepat Satu Klik</h3>
       <p class="status-txt">Tulis ide satu kalimat, pilih durasi dan model, klik Buat. Agen menulis prompt gaya real lalu render. Tanpa tahapan.</p>
-      <label>Karakter (dari Bank Aktor)</label>
-      <select id="quickChar"><option value="">Tanpa karakter khusus</option>${vault.actors.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+      <label>Karakter (dari Bank Aktor, boleh pilih beberapa)</label>
+      <div class="row" style="flex-wrap:wrap;gap:8px">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;background:var(--surface,#1f2937);padding:8px 12px;border-radius:999px;cursor:pointer"><input type="checkbox" class="quickCharBox" value="${a.id}"> ${esc(a.name)}</label>`).join('') || '<span class="status-txt">Belum ada karakter di Bank Aktor</span>'}</div>
       <textarea id="quickIdea" placeholder="Contoh: Oyen Persia mengajar di ruang kuliah, meong seperti ceramah, dosen datang dia pergi santai" style="min-height:64px"></textarea>
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><select id="quickDur">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${d===20?'selected':''}>${d} detik</option>`).join('')}</select></div>
