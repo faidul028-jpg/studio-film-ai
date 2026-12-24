@@ -1202,7 +1202,7 @@ async function cloudSave(silent=false){
   if(!settings.cloudToken) return showToast('Isi token GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
   if(cloudSaving) return; cloudSaving=true;
   try{
-    const prefs={...settings}; delete prefs.cloudToken;
+    const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey;
     const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault});
     const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload}}};
     const url=settings.cloudGistId?`https://api.github.com/gists/${settings.cloudGistId}`:'https://api.github.com/gists';
