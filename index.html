@@ -1607,6 +1607,7 @@ async function quickCreate(btn){
   try{
     const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`Buat prompt video ${dur} detik rasio 9:16 dari ide ini: ${idea}\nFormat: shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
     btn.textContent='Render video...';
+    if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi yang dipilih.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='⚡ Buat Videonya'; document.getElementById('quickResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{});
     document.getElementById('quickResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
     showToast('Video jadi ✓','good');
