@@ -1563,7 +1563,7 @@ function updateNavCounts() {
 function switchView(view) {
   if (currentView === 'studio' && active) saveCurrentStageInputs();
   if (currentView === 'cat' && activeCat) saveCatStageInputs();
-  currentView = view; try{localStorage.setItem('studio_last_view',view);}catch{}
+  currentView = view; try{localStorage.setItem('studio_last_view',view);}catch{} if(view==='home') setTimeout(refreshKieBalance,300);
   const titles = {
     home: 'Beranda Hub',
     studio: '🎬 Studio Drama Manusia',
@@ -1613,13 +1613,24 @@ async function quickCreate(btn){
   }catch(e){ showToast(e.message,'error'); }
   btn.disabled=false; btn.textContent='⚡ Buat Videonya';
 }
+async function refreshKieBalance(){
+  const el=document.getElementById('kieBalance'); if(!el) return;
+  if(!settings.kieApiKey){ el.textContent='Kredit kie.ai: isi API key di Pengaturan'; return; }
+  el.textContent='Kredit kie.ai: memeriksa...';
+  try{
+    const r=await fetch('https://api.kie.ai/api/v1/chat/credit',{headers:{Authorization:'Bearer '+settings.kieApiKey}});
+    const j=await r.json();
+    const bal=(j&&typeof j.data==='number')?j.data:(j&&j.data&&typeof j.data.credit==='number'?j.data.credit:null);
+    el.textContent=bal!==null?('💰 Kredit kie.ai: '+bal.toLocaleString('id-ID')+' kredit (±US$'+(bal*0.005).toFixed(2)+')'):'Kredit kie.ai: tidak terbaca';
+  }catch{ el.textContent='Kredit kie.ai: gagal memeriksa'; }
+}
 function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Kredit kie.ai: ...</p><button class="btn small" onclick="refreshKieBalance()">↻ Perbarui Kredit</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Kucing</h3>
