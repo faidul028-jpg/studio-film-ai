@@ -3864,7 +3864,7 @@ function renderAnalyzer() {
         <div>
           <div class="card-kicker">Video / Screenshot → Naskah, Aktor &amp; Storyboard Siap Render</div>
           <h3>🎞 Bedah Video AI (Multimodal)</h3>
-          <span class="status-txt">Upload file video (MP4/MOV/WEBM) atau screenshot. Video ≤ 15 MB dikirim utuh; video > 15 MB otomatis diekstrak 6 keyframe di browser.</span>
+          <span class="status-txt">Upload file video (MP4/MOV/WEBM) atau screenshot. Video ≤ 15 MB dikirim utuh ke Gemini; untuk Claude/ChatGPT otomatis diambil 12 cuplikan berlabel detik.</span>
         </div>
       </div>
 
@@ -3933,7 +3933,7 @@ function handleV2PFile(ev) {
   renderAnalyzer();
 }
 
-function extractVideoKeyframes(file, maxFrames = 6) {
+function extractVideoKeyframes(file, maxFrames = 12) {
   return new Promise((resolve, reject) => {
     const vid = document.createElement('video');
     vid.muted = true; vid.playsInline = true;
@@ -3953,6 +3953,7 @@ function extractVideoKeyframes(file, maxFrames = 6) {
           await new Promise((res) => {
             vid.onseeked = () => {
               ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+              parts.push({ text: 'Cuplikan pada detik ' + t.toFixed(1) + ' dari ' + dur.toFixed(1) + ' detik:' });
               parts.push({ inlineData: { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.78).split(',')[1] } });
               res();
             };
@@ -3976,8 +3977,8 @@ async function analyzeUploadedMediaAI() {
         const dataUrl = await readFileAsDataURL(v2pState.file);
         mediaParts = [dataUrlToInlinePart(dataUrl)].filter(Boolean);
       } else {
-        showToast('Mengambil 6 cuplikan gambar untuk analisis visual...', 'info');
-        mediaParts = await extractVideoKeyframes(v2pState.file, 6);
+        showToast('Mengambil 12 cuplikan gambar berlabel detik untuk analisis visual...', 'info');
+        mediaParts = await extractVideoKeyframes(v2pState.file, 12);
       }
     }
     const modeInstr = v2pState.mode === 'atm'
@@ -3987,7 +3988,7 @@ async function analyzeUploadedMediaAI() {
     const raw = await callGeminiText({
       inlineParts: mediaParts,
       jsonMode: true,
-      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}\nPecah menjadi TEPAT ${v2pState.clipCount} klip storyboard (1 Klip = 1 Aksi Sebab → Akibat). Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.
+      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}\nBedah video ini seperti sutradara viral: (1) hook 3 detik pertama, (2) kenapa viral/menahan penonton, (3) momen emosi dan titik balik, (4) dialog/suara yang terdengar, (5) gerakan kamera dan tempo potongan. Cuplikan gambar berlabel detik, pakai untuk urutan dan timing. Tentukan sendiri jumlah klip dan durasi total (target 15-30 detik). Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.\nBalas JSON ketat: {"title":"","idea":"","filmPreset":"karma","hookAnalysis":"","whyViral":"","emotionBeats":"","dialogHeard":"","targetDuration":20,"location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"timeRange":"0-5s","role":"","camera":"","action":"","reaction":"","dialog":"","endFrame":""}],"finalPrompt":"English shot-list video prompt, numbered shots with time ranges summing to targetDuration, each shot camera/positions/one main action/reaction/quoted dialogue with speaker, exact cast no extra characters, identical character traits every shot, stable final pose, [Audio: ...] tag, no text/subtitle/logo/watermark"}`
 Balas JSON ketat: {"title":"","idea":"","filmPreset":"karma","location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"role":"","action":"","reaction":"","dialog":"","endFrame":""}]}`
     });
     const d = extractJSON(raw);
