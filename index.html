@@ -1301,6 +1301,7 @@ function getSystemSafetyAndBrain() {
   if (settings.monetizationSafe) {
     parts.push('PANDUAN KONTEN RAMAH IKLAN: Semua tokoh wajib fiksi original (dilarang artis/tokoh publik asli), dilarang darah/gore/kekerasan ekstrem/bahaya pada anak, ramah iklan YouTube/TikTok/Facebook.');
   }
+  if (settings.viralBank && settings.viralBank.trim()) { parts.push('BANK POLA VIRAL DARI BEDAH VIDEO SEBELUMNYA (pakai polanya, jangan menyalin videonya):\n' + settings.viralBank.trim()); }
   if (settings.globalBrain && settings.globalBrain.trim()) {
     parts.push('OTAK AI GLOBAL PENGGUNA (WAJIB IKUTI):\n' + settings.globalBrain.trim());
   }
@@ -1597,6 +1598,21 @@ function renderCurrentView() {
 }
 
 /* ================= VIEW: BERANDA HUB ================= */
+async function quickCreate(btn){
+  const idea=document.getElementById('quickIdea')?.value.trim();
+  if(!idea) return showToast('Tulis idenya dulu, satu kalimat saja.','warn');
+  const dur=Number(document.getElementById('quickDur')?.value||20);
+  const model=document.getElementById('quickModel')?.value||'muse';
+  btn.disabled=true; btn.textContent='Agen menulis prompt...';
+  try{
+    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`Buat prompt video ${dur} detik rasio 9:16 dari ide ini: ${idea}\nFormat: shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
+    btn.textContent='Render video...';
+    const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{});
+    document.getElementById('quickResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
+    showToast('Video jadi ✓','good');
+  }catch(e){ showToast(e.message,'error'); }
+  btn.disabled=false; btn.textContent='⚡ Buat Videonya';
+}
 function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
@@ -1624,6 +1640,15 @@ function renderHome() {
         <button class="btn" onclick="switchView('projects')">📂 Proyek Saya</button>
       </div>
       <p class="status-txt mt-12" style="text-align:center">Alurnya selalu sama: <b>1 Tulis Ide → 2 AI Buat Cerita → 3 Klik Buat Videonya → 4 Unduh &amp; Upload</b></p>
+      <section class="card sub mt-18" style="text-align:left"><h3>⚡ Mode Cepat Satu Klik</h3>
+      <p class="status-txt">Tulis ide satu kalimat, pilih durasi dan model, klik Buat. Agen menulis prompt gaya real lalu render. Tanpa tahapan.</p>
+      <textarea id="quickIdea" placeholder="Contoh: Oyen Persia mengajar di ruang kuliah, meong seperti ceramah, dosen datang dia pergi santai" style="min-height:64px"></textarea>
+      <div class="grid-3 mt-8">
+        <div><label>Durasi</label><select id="quickDur">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${d===20?'selected':''}>${d} detik</option>`).join('')}</select></div>
+        <div><label>Model Video</label><select id="quickModel">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
+        <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button></div>
+      </div>
+      <div id="quickResult"></div></section>
     </div>
   <section class="card sub mt-12"><h3>🤖 Ngobrol dengan Agen</h3>
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
@@ -4321,6 +4346,7 @@ async function analyzeUploadedMediaAI() {
       d.finalPrompt ? `\n=== PROMPT VIDEO FINAL (siap render) ===\n${d.finalPrompt}` : ''
     ].join('\n');
     v2pState.result = d;
+    try{ settings.viralBank=((settings.viralBank||'')+'\n- Hook: '+(d.hookAnalysis||'')+' | Kenapa viral: '+(d.whyViral||'')+' | Emosi: '+(d.emotionBeats||'')).slice(-6000); persistAll(); }catch{}
     showToast('Bedah video selesai! Klik "Kirim ke Studio Produksi".', 'good');
   } catch (e) { showToast('Gagal membedah: ' + e.message, 'error'); }
   finally { busyKeys.delete('v2p'); renderAnalyzer(); }
