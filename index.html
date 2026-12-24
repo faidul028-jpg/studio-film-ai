@@ -3104,7 +3104,13 @@ const KIE_MODELS = {
   veo31:      { model: 'veo-3-1', label: 'Veo 3.1 (durasi tetap ±8 dtk)', costPerSec: null, maxDur: 8,
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: (ratio === '9:16' ? '9:16' : '16:9'), generation_type: 'TEXT_2_VIDEO' }) },
   higgsfield: { model: 'kling/v3-turbo-text-to-video', label: 'Kling V3 Turbo', costPerSec: null, maxDur: 15,
-                input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) }
+                input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
+  minimax:    { model: 'minimax/h3-text-to-video', label: 'MiniMax H3 (draf murah)', costPerSec: 0.017, maxDur: 15,
+                input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
+  wan:        { model: 'wan/3-0-text-to-video', label: 'Wan 3.0 (draf murah)', costPerSec: null, maxDur: 15,
+                input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
+  grok:       { model: 'grok-imagine/text-to-video', label: 'Grok Imagine (draf murah)', costPerSec: 0.0225, maxDur: 15,
+                input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) }
 };
 function directorSuffix() {
   const parts = [settings.dirCamera, settings.dirGenre, settings.dirLight, settings.dirColor, settings.dirEmotion, settings.dirSpeed].filter(Boolean);
@@ -4902,7 +4908,7 @@ function textSettingsHTML() {
   <section class="card sub mt-12"><h4>🎬 2 · Model Video (Render via kie.ai)</h4>
     <label for="kieVideoEngineChoice">Model video untuk tombol Render Video di semua klip</label>
     <select id="kieVideoEngineChoice">
-      ${[['muse','Muse Video 2 (Meta) — ±US$0,03/detik, 4–30 detik, ada suara'],['seedance25','Seedance 2.6 Flash (ByteDance) — cepat'],['veo31','Veo 3.1 (Google) — ±8 detik'],['higgsfield','Kling AI — 5–15 detik']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['muse','Muse Video 2 (Meta) — ±US$0,03/detik, 4–30 detik, ada suara'],['seedance25','Seedance 2.6 Flash (ByteDance) — cepat'],['veo31','Veo 3.1 (Google) — ±8 detik'],['higgsfield','Kling AI — 5–15 detik'],['minimax','MiniMax H3 — draf paling murah ±US$0,017/detik'],['wan','Wan 3.0 — draf murah'],['grok','Grok Imagine — draf murah ±US$0,0225/detik']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Pilihan ini berlaku untuk semua render, tidak perlu memilih lagi saat membuat judul/proyek. Biaya selalu dikonfirmasi sebelum render, dipotong dari saldo kie.ai yang sama.</p></section>
   <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
