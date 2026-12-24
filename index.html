@@ -937,12 +937,12 @@ function engineDurations(engineId) {
   return {
     muse: [5, 8, 10, 15, 20, 30],
     veo31: [5, 8],
-    omniflash: [5, 8, 10],
-    dola: [5, 8, 10],
+    omniflash: [5, 8, 10, 15, 20, 30],
+    dola: [5, 8, 10, 15, 20, 30],
     seedance25: [5, 8, 10, 15, 20, 30],
     higgsfield: [5, 8, 10, 15, 20, 30],
     sora: [5, 8, 10, 15, 20, 30]
-  }[engineId] || [5, 8, 10];
+  }[engineId] || [5, 8, 10, 15, 20, 30];
 }
 function clampDuration(engineId, dur) {
   const allowed = engineDurations(engineId);
@@ -3094,7 +3094,7 @@ function kieVerdict(kind, idx, verdict) {
   proj.renderResults = proj.renderResults || {};
   if (proj.renderResults[idx]) proj.renderResults[idx].verdict = verdict;
   if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
-  showToast(verdict === 'layak' ? 'Dicatat: layak upload ✓' : 'Dicatat: belum layak', 'good');
+  try{learnLesson((verdict==='layak'?'Video LAYAK upload, pertahankan pola ini: ':'Video BELUM layak, hindari pola ini: ')+String((proj.videoPrompts&&proj.videoPrompts[idx])||'').slice(0,300));}catch{} showToast(verdict === 'layak' ? 'Dicatat + dipelajari ✓' : 'Dicatat + dipelajari', 'good');
 }
 const KIE_MODELS = {
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2', costPerSec: 0.03, maxDur: 30,
@@ -4173,6 +4173,7 @@ function renderGenVideo() {
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><select onchange="genState.duration=Number(this.value)">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${genState.duration===d?'selected':''}>${d} detik</option>`).join('')}</select></div>
         <div><label>Bentuk Video</label><select onchange="genState.ratio=this.value">${[['9:16','9:16 Vertikal (Reels/TikTok)'],['16:9','16:9 Mendatar (YouTube)'],['1:1','1:1 Kotak']].map(([v,l])=>`<option value="${v}" ${genState.ratio===v?'selected':''}>${l}</option>`).join('')}</select></div>
+        <div><label>Model Video (pilih sebelum generate)</label><select onchange="genState.model=this.value;saveGenHistory()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(genState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
         <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="generateRefVideo(this)" ${busyKeys.has('genvideo') ? 'disabled' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Membuat video...' : '🎬 Buat Videonya'}</button></div>
       </div>
       ${genState.finalPrompt ? `<details class="mt-12"><summary>Lihat prompt yang dibuat AI</summary><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(genState.finalPrompt).then(()=>showToast('Prompt tersalin ✓','good'))">📋 Copy Prompt</button><pre style="white-space:pre-wrap;font-size:12.5px">${esc(genState.finalPrompt)}</pre></details>` : ''}
@@ -4215,7 +4216,7 @@ async function generateRefVideo(btn) {
     });
     genState.finalPrompt = String(finalPrompt).trim(); saveGenHistory();
     renderGenVideo();
-    const out = await kieCreateAndPoll(genState.finalPrompt, genState.duration, genState.ratio, settings.kieVideoEngine || 'muse', () => {});
+    const out = await kieCreateAndPoll(genState.finalPrompt, genState.duration, genState.ratio, genState.model || settings.kieVideoEngine || 'muse', () => {});
     genState.resultUrl = out.url; saveGenHistory();
     showToast('Video jadi! 🎬', 'good');
   } catch (e) {
