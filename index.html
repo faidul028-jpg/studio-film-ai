@@ -2854,7 +2854,7 @@ function kieResultHTML(r, kind, idx) {
     <div class="row mt-8"><a class="btn xs good" href="${esc(r.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a>
     <button class="btn xs ${r.verdict==='layak'?'good':''}" onclick="kieVerdict('${kind}',${idx},'layak')">✓ Layak Upload</button>
     <button class="btn xs ${r.verdict==='tidak'?'danger':''}" onclick="kieVerdict('${kind}',${idx},'tidak')">✗ Belum Layak</button>
-    <span class="meta">Hasil kie.ai disimpan ±14 hari — unduh segera.</span></div></div>`;
+    <span class="meta">Model: ${esc(r.model || '-')} · Hasil kie.ai disimpan ±14 hari — unduh segera.</span></div></div>`;
   return '';
 }
 function kieVerdict(kind, idx, verdict) {
@@ -2865,16 +2865,28 @@ function kieVerdict(kind, idx, verdict) {
   if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
   showToast(verdict === 'layak' ? 'Dicatat: layak upload ✓' : 'Dicatat: belum layak', 'good');
 }
-async function kieCreateAndPoll(prompt, duration, ratio, onState) {
+const KIE_MODELS = {
+  muse:       { model: 'muse/video-2-0', label: 'Muse Video 2', costPerSec: 0.03, maxDur: 30,
+                input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
+  seedance25: { model: 'bytedance/seedance-2-6-flash', label: 'Seedance 2.6 Flash', costPerSec: null, maxDur: 30,
+                input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: ratio, duration: dur, resolution: '720p', generate_audio: true }) },
+  veo31:      { model: 'veo-3-1', label: 'Veo 3.1 (durasi tetap ±8 dtk)', costPerSec: null, maxDur: 8,
+                input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: (ratio === '9:16' ? '9:16' : '16:9'), generation_type: 'TEXT_2_VIDEO' }) },
+  higgsfield: { model: 'kling/v3-turbo-text-to-video', label: 'Kling V3 Turbo', costPerSec: null, maxDur: 15,
+                input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) }
+};
+async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState) {
   const key = (settings.kieApiKey || '').trim();
   if (!key) throw new Error('Isi kie.ai API Key di ⚙ Pengaturan dulu, lalu Simpan.');
-  const dur = Math.max(4, Math.min(30, Math.round(Number(duration) || 10)));
-  const cost = (dur * 0.03).toFixed(2);
-  if (!confirm(`Render video ${dur} detik via kie.ai?\nPerkiraan biaya ±US$${cost} dari saldo kie.ai kamu.`)) throw new Error('Dibatalkan.');
+  const cfg = KIE_MODELS[engineId] || KIE_MODELS.muse;
+  const fallbackNote = KIE_MODELS[engineId] ? '' : '\n(Engine pilihanmu belum ada di kie.ai, render memakai Muse Video 2.)';
+  const dur = Math.max(4, Math.min(cfg.maxDur, Math.round(Number(duration) || 10)));
+  const costTxt = cfg.costPerSec ? `Perkiraan biaya ±US$${(dur * cfg.costPerSec).toFixed(2)}` : 'Biaya mengikuti harga model ini di kie.ai (cek menu Pricing)';
+  if (!confirm(`Render video ${dur} detik dengan ${cfg.label} via kie.ai?\n${costTxt}, dipotong dari saldo kie.ai kamu.${fallbackNote}`)) throw new Error('Dibatalkan.');
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'muse/video-2-0', input: { prompt, ratio: ratio || '9:16', duration: dur, resolution: '720p' } })
+    body: JSON.stringify({ model: cfg.model, input: cfg.input(prompt, dur, ratio || '9:16') })
   });
   const j = await res.json().catch(() => ({}));
   if (j.code !== 200 || !j.data?.taskId) throw new Error('kie.ai menolak: ' + (j.msg || res.status));
@@ -2889,7 +2901,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, onState) {
       let urls = [];
       try { urls = JSON.parse(d.resultJson || '{}').resultUrls || []; } catch {}
       if (!urls[0]) throw new Error('Render selesai tapi URL video kosong.');
-      return { url: urls[0], taskId };
+      return { url: urls[0], taskId, model: cfg.model };
     }
     if (d.state === 'fail') throw new Error(d.failMsg || 'Render gagal di kie.ai.');
   }
@@ -2902,10 +2914,10 @@ async function kieRenderClip(idx) {
   busyKeys.add('kie_' + idx); renderStudio();
   try {
     const clip = active.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', active.engine, (taskId) => {
       active.renderResults[idx] = { state: 'generating', taskId }; saveProject(true); renderStudio();
     });
-    active.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, at: Date.now() };
+    active.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
     clip.status = 'done';
     showToast('Video klip ' + (idx + 1) + ' jadi! 🎬', 'good');
   } catch (e) {
@@ -2920,10 +2932,10 @@ async function kieRenderCat(idx) {
   busyKeys.add('kiecat_' + idx); renderCatStudio();
   try {
     const clip = c.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', c.engine, (taskId) => {
       c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
     });
-    c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, at: Date.now() };
+    c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
     showToast('Video kucing klip ' + (idx + 1) + ' jadi! 🎬', 'good');
   } catch (e) {
     if (e.message !== 'Dibatalkan.') { c.renderResults[idx] = { state: 'fail', error: e.message }; showToast(e.message, 'error'); }
