@@ -2150,6 +2150,18 @@ function addVaultActorToActive(vaultIdx) {
   showToast(`Aktor "${a.name}" ditambahkan ke proyek!`, 'good');
 }
 
+function addVaultActorToCat(vaultIdx) {
+  const a = vault.actors[vaultIdx];
+  if (!a) return;
+  if (!activeCat) { activeCat = newCatProjectObj('quick'); catProjects.unshift(activeCat); }
+  const newIdx = activeCat.cats.length;
+  activeCat.cats.push({ name: a.name, species: a.ageGender || 'Kucing', fur: a.faceHair || '', face: a.distinctive || '', outfit: a.clothing || '', trait: a.role || '' });
+  const vImg = previewImages[`vault_actor_${a.id}`];
+  if (vImg) setPreviewImg(`cat_sheet_${activeCat.id}_${newIdx}`, vImg);
+  saveCatProject(true);
+  showToast(`"${a.name}" ditambahkan ke Drama Kucing!`, 'good');
+  switchView('cat');
+}
 function openQuickCharModal() {
   openModal(`
     <h3>+ Input Karakter Cepat</h3>
@@ -4140,7 +4152,8 @@ function renderVault() {
                   ${a.role ? `<span class="status-txt">${esc(a.role)}</span>` : ''}
                 </div>
                 <div class="row">
-                  <button class="btn xs good" onclick="addVaultActorToActive(${i})">→ Pakai</button>
+                  <button class="btn xs good" onclick="addVaultActorToActive(${i})">→ Drama Manusia</button>
+                  <button class="btn xs good" onclick="addVaultActorToCat(${i})">→ Drama Kucing</button>
                   <button class="btn xs ai" onclick="generateVaultActorFace(${i})" ${busyKeys.has('vface_' + i) ? 'disabled' : ''}>
                     ${busyKeys.has('vface_' + i) ? '<span class="spin"></span>' : '🖼'} ${img ? 'Ulang Wajah' : 'Generate Wajah'}
                   </button>
