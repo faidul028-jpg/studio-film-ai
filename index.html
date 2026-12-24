@@ -1225,7 +1225,7 @@ async function cloudLoad(){
     if(!content) throw new Error('Data awan kosong');
     const d=JSON.parse(content);
     const token=settings.cloudToken, gid=settings.cloudGistId;
-    if(d.settings) settings={...settings,...d.settings,cloudToken:token,cloudGistId:gid};
+    if(d.settings){ const cs={...d.settings}; delete cs.apiKeysText; delete cs.kieApiKey; const lg=settings.apiKeysText, lk=settings.kieApiKey; settings={...settings,...cs,cloudToken:token,cloudGistId:gid,apiKeysText:lg,kieApiKey:lk}; }
     if(Array.isArray(d.projects)) projects=d.projects;
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
     if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
