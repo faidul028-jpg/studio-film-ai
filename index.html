@@ -716,7 +716,7 @@ const ENGINES = [
   { id: 'omniflash', name: 'Omni 1.2 Flash (5–10 Detik Cepat & Sinematik)', short: 'Omni Flash', maxDur: 10 },
   { id: 'dola', name: 'Dola AI / Seedance Fast (5–10 Detik Gerak Luwes)', short: 'Dola AI', maxDur: 10 },
   { id: 'seedance25', name: 'Seedance 2.6 (Multi-Shot 4–30 Detik + @Image)', short: 'Seedance 2.6', maxDur: 30 },
-  { id: 'higgsfield', name: 'Higgsfield / Kling AI (5–15 Detik)', short: 'Kling/Higgsfield', maxDur: 15 },
+  { id: 'higgsfield', name: 'Kling AI (via kie.ai · 5–15 Detik)', short: 'Kling', maxDur: 15 },
   { id: 'sora', name: 'Engine Umum / Lainnya (5–30 Detik)', short: 'Umum', maxDur: 30 }
 ];
 
@@ -899,7 +899,7 @@ function engineSyntaxRule(engineId) {
     omniflash: 'Engine Omni Flash: gerakan subjek harus sederhana dan terbaca cepat; satu aksi utama saja, hindari aksi majemuk dan perpindahan lokasi.',
     dola: 'Engine Dola/Seedance Fast: gerakan luwes dengan fisika natural, satu arah gerak yang jelas, tanpa gerakan berbalik yang membingungkan.',
     seedance25: 'Engine Seedance 2.6: panggil karakter dengan tag @Image sesuai urutan referensi; untuk durasi di atas 10 detik bagi adegan menjadi segmen waktu berurutan yang menyambung; jaga konsistensi wajah dan kostum dari referensi.',
-    higgsfield: 'Engine Higgsfield/Kling: tekankan kontrol gerakan kamera dan lensa sinematik; gerakan kamera harus disengaja dan konsisten sepanjang klip.',
+    higgsfield: 'Engine Kling: tekankan kontrol gerakan kamera dan lensa sinematik; gerakan kamera harus disengaja dan konsisten sepanjang klip.',
     sora: 'Engine Sora/Umum: jelaskan fisika, kontinuitas ruang, dan sebab-akibat secara detail; tanpa teks atau watermark di gambar.'
   }[engineId] || '';
 }
