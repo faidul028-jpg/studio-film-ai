@@ -4485,7 +4485,9 @@ function textSettingsHTML() {
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
     <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang sudah tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
-      <div><label for="textModel-kieclaude">ID model API</label><input id="textModel-kieclaude" value="${esc(serviceModel('kieclaude'))}" autocomplete="off" spellcheck="false"></div></div>
+      <div><label for="textModel-kieclaude">Model Claude (pilih, tidak perlu mengetik)</label><select id="textModel-kieclaude">
+        ${[['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah, untuk produksi harian'],['claude-opus-5-6','Claude Opus 5.6 — paling pintar, untuk cerita andalan'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']].map(([id,label])=>`<option value="${id}" ${serviceModel('kieclaude')===id?'selected':''}>${label}</option>`).join('')}
+      </select></div></div>
       <p class="status-txt">Claude Sonnet menulis ide, naskah, storyboard, dan prompt mengikuti Otak Cerita &amp; Prompt. Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt.</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
       <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
