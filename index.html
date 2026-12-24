@@ -3433,8 +3433,8 @@ function saveCatStageInputs() {
 
 const CAT_STAGES = [
   ['01', 'Judul & Setelan'],
-  ['02', 'Ide Cerita'],
-  ['03', 'Pemeran'],
+  ['02', 'Pemeran'],
+  ['03', 'Ide Cerita'],
   ['04', 'Naskah & Storyboard'],
   ['05', 'Character Sheet 4:3'],
   ['06', 'Adegan Pembuka'],
@@ -3558,7 +3558,7 @@ function catStage0HTML(c) {
 /* --- Tahap 02: Ide Cerita --- */
 function catStage1HTML(c) {
   return `
-    ${catStageHead(c, 'Tulis ide sendiri, pilih ide siap pakai, atau minta AI mengusulkan. Memilih ide dari daftar juga mengisi judul.')}
+    ${catStageHead(c, 'Pemeran sudah dipilih di tahap 02, jadi AI membuat ide memakai karakter Bang. Tulis ide sendiri, pilih ide siap pakai, atau minta AI mengusulkan.')}
     <div class="row between">
       <label for="catIdea" style="margin:0">Ide Cerita Kucing</label>
       <button class="btn xs ghost" onclick="catSparkIdeaAI()" ${busyKeys.has('cat-spark') ? 'disabled' : ''}>
@@ -3742,7 +3742,7 @@ function renderCatStudio() {
     activeCat = catProjects[0];
   }
   const c = normalizeCat(activeCat);
-  const bodies = [catStage0HTML, catStage1HTML, catStage2HTML, catStage3HTML, catStage4HTML, catStage5HTML, catStage6HTML, catStage7HTML];
+  const bodies = [catStage0HTML, catStage2HTML, catStage1HTML, catStage3HTML, catStage4HTML, catStage5HTML, catStage6HTML, catStage7HTML];
 
   $('appContent').innerHTML = `
     <div class="row between" style="margin-bottom:10px">
@@ -4694,7 +4694,7 @@ function renderHelp() {
     ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Ide Cerita → 03 Pemeran → 04 Naskah & Storyboard → 05 Character Sheet 4:3 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
+    ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 4:3 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
     ['3. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
     ['4. API Key Gemini & Install di HP', 'Di ⚙ Pengaturan, tempel satu Gemini API Key utama; key cadangan milikmu boleh ditambah per baris. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP bila browser menawarkan pemasangan.']
   ];
