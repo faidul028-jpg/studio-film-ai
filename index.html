@@ -5448,7 +5448,7 @@ function roomSound(room,b){
   try {
     initPWA();
     loadAllState();
-    switchView('home');
+    switchView(localStorage.getItem('studio_last_view') || 'home');
   } catch (err) {
     const el = $('appContent');
     if (el) el.innerHTML = `<div class="card"><h3>⚠ Gagal Memuat Aplikasi</h3><p class="status-txt">${esc(err?.message || err)}</p></div>`;
