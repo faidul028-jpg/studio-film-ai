@@ -3727,6 +3727,7 @@ function catStage7HTML(c) {
       ${items.map(([i, l]) => `<button class="step-btn ${isCatStageDone(c, i) ? 'done' : ''}" onclick="setCatStage(${i})">${isCatStageDone(c, i) ? '✓' : '○'} ${l}</button>`).join('')}
     </div>
     <div class="row mt-12">
+      <select id="catVkPlatform" style="max-width:220px"><option value="facebook">Facebook Reels saja</option><option value="youtube">YouTube Shorts saja</option><option value="tiktok">TikTok saja</option><option value="all">Semua platform</option></select>
       <button class="btn ai small" onclick="generateCatViralKitAI()" ${busyKeys.has('cat-vk') ? 'disabled' : ''}>${busyKeys.has('cat-vk') ? '<span class="spin"></span> Menulis...' : '📣 Generate Viral Kit'}</button>
       <button class="btn small good" onclick="exportCatMarkdown()">⬇ Ekspor Paket .MD</button>
       <button class="btn small" onclick="copyAllCatPrompts()" ${catVideoReady(c) ? '' : 'disabled'}>📋 Salin Semua Prompt Video</button>
@@ -3959,11 +3960,14 @@ async function generateCatViralKitAI(){
     if(!c.idea.trim())return showToast('Pilih atau tulis ide episode dulu.','warn');
     busyKeys.add('cat-vk');renderCatStudio();
     try{
+      const plat=document.getElementById('catVkPlatform')?.value||'facebook';
+      const names={youtube:'YouTube Shorts',tiktok:'TikTok',facebook:'Facebook Reels'};
+      const keys=plat==='all'?['youtube','tiktok','facebook']:[plat];
       const raw=await callGeminiText({jsonMode:true,prompt:`Buat paket publikasi dalam bahasa Indonesia untuk ${c.title}. Ide: ${c.idea}. Naskah: ${c.scriptText||'-'}. ${catDirection(c)}.
-Untuk setiap platform, berikan 2 alternatif judul yang spesifik, 1 hook visual dari kejadian sebenarnya, caption singkat, dan 1 pertanyaan yang relevan. Sesuaikan YouTube Shorts, TikTok, dan Facebook Reels. Pisahkan baris agar bisa disalin. Jangan menjanjikan viral atau menambah kejadian di luar cerita. JSON {"youtube":"...","tiktok":"...","facebook":"..."}`});
+Untuk platform ${keys.map(k=>names[k]).join(', ')}, berikan 2 alternatif judul yang spesifik, 1 hook visual dari kejadian sebenarnya, caption singkat, dan 1 pertanyaan yang relevan. Pisahkan baris agar bisa disalin. Jangan menjanjikan viral atau menambah kejadian di luar cerita. JSON {${keys.map(k=>`"${k}":"..."`).join(',')}}`});
       const kit=extractJSON(raw);
-      if(!['youtube','tiktok','facebook'].every(k=>typeof kit[k]==='string'&&kit[k].trim()))throw Error('Paket publikasi belum lengkap. Coba lagi.');
-      if(catProjects.includes(c)){c.viralKit=kit;persistAll();showToast('Viral Kit siap.','good');}
+      if(!keys.every(k=>typeof kit[k]==='string'&&kit[k].trim()))throw Error('Paket publikasi belum lengkap. Coba lagi.');
+      if(catProjects.includes(c)){c.viralKit={...c.viralKit,...kit};persistAll();showToast('Viral Kit siap.','good');}
     }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-vk');if(currentView==='cat')renderCatStudio();}
   }
 async function renderCatSheetImg(idx) {
