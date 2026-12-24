@@ -4199,7 +4199,8 @@ async function generateRefVideo(btn) {
     let mediaParts = [];
     if (genState.refVideo) {
       showToast('Menganalisa video referensi...', 'info');
-      mediaParts = await extractVideoKeyframes(genState.refVideo, 12);
+      try { mediaParts = await extractVideoKeyframes(genState.refVideo, 12); }
+      catch { mediaParts = []; showToast('Video referensi tidak terbaca browser, agen memakai perintah + foto karakter saja.','warn'); }
     }
     for (const ph of genState.photos) {
       if (ph.url && ph.url.startsWith('data:image')) { const part = dataUrlToInlinePart(ph.url); if (part) mediaParts.push({ text: 'Foto karakter: ' + ph.name }, part); }
@@ -4246,9 +4247,9 @@ function handleV2PFile(ev) {
 function extractVideoKeyframes(file, maxFrames = 12) {
   return new Promise((resolve, reject) => {
     const vid = document.createElement('video');
-    vid.muted = true; vid.playsInline = true;
+    vid.muted = true; vid.playsInline = true; vid.preload='auto'; vid.setAttribute('playsinline','');
     const url = URL.createObjectURL(file);
-    vid.src = url;
+    vid.src = url; vid.load();
     vid.onloadedmetadata = async () => {
       try {
         const dur = Math.max(1, vid.duration || 10);
