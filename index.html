@@ -378,6 +378,7 @@
 
       <div class="nav-group">
         <div class="nav-label">Alat Sutradara &amp; Aset</div>
+        <button class="nav-btn" data-view="genvideo" onclick="switchView('genvideo')">🎥 Buat Video dari Referensi</button>
         <button class="nav-btn" data-view="analyze" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
         <button class="nav-btn" data-view="vault" onclick="switchView('vault')">🎭 Bank Aktor &amp; Lokasi</button>
         <button class="nav-btn" data-view="projects" onclick="switchView('projects')">📁 Proyek Saya</button>
@@ -1490,6 +1491,7 @@ function switchView(view) {
     cat: '🐈 Studio Drama Kucing',
     custom: '🧩 Ruang Konten Lain',
     analyze: '🔍 Bedah Video AI',
+    genvideo: '🎥 Buat Video dari Referensi',
     vault: '🎭 Bank Aktor & Lokasi',
     projects: '📁 Proyek Saya',
     help: '📖 Pusat Bantuan',
@@ -1509,6 +1511,7 @@ function renderCurrentView() {
   if (currentView === 'cat') return renderCatStudio();
   if (currentView === 'custom') return renderCustomSpaces();
   if (currentView === 'analyze') return renderAnalyzer();
+  if (currentView === 'genvideo') return renderGenVideo();
   if (currentView === 'vault') return renderVault();
   if (currentView === 'projects') return renderProjects();
   if (currentView === 'help') return renderHelp();
@@ -4011,6 +4014,83 @@ function renderAnalyzer() {
   `;
 }
 
+let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '' };
+function renderGenVideo() {
+  $('appContent').innerHTML = `
+    <div class="card">
+      <div class="card-kicker">Satu Video Contoh Jadi Video Baru</div>
+      <h3>🎥 Buat Video dari Referensi</h3>
+      <p class="status-txt">Masukkan video contoh untuk ditiru gerakan &amp; adegannya, foto karakter Bang sebagai pemeran, lalu tulis perintahnya. AI menganalisa semuanya, menulis prompt, dan langsung membuat videonya dengan model di Pengaturan.</p>
+      <div class="grid-2 mt-12">
+        <div class="card sub">
+          <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
+          <input type="file" accept="video/*" onchange="genState.refVideo=this.files[0]||null; genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):''; renderGenVideo()" />
+          ${genState.refVideoUrl ? `<video src="${genState.refVideoUrl}" controls style="max-width:260px;border-radius:12px;margin-top:10px"></video><span class="status-txt">${esc(genState.refVideo.name)}</span>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
+        </div>
+        <div class="card sub">
+          <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
+          <input type="file" accept="image/*" multiple onchange="handleGenPhotos(event)" />
+          <div class="row mt-8">${genState.photos.map((ph,i)=>`<span class="ref-chip"><img src="${ph.url}" /><span>${esc(ph.name)}</span><button onclick="genState.photos.splice(${i},1);renderGenVideo()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>
+          <span class="status-txt">Bisa banyak foto. Atau pilih karakter Bank Aktor:</span>
+          <select onchange="addGenVaultPhoto(this.value); this.value=''">
+            <option value="">+ Ambil dari Bank Aktor...</option>
+            ${vault.actors.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <label>3 · Perintah (prompt)</label>
+      <textarea id="genPrompt" placeholder="Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan." style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
+      <div class="grid-3 mt-8">
+        <div><label>Durasi</label><select onchange="genState.duration=Number(this.value)">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${genState.duration===d?'selected':''}>${d} detik</option>`).join('')}</select></div>
+        <div><label>Bentuk Video</label><select onchange="genState.ratio=this.value">${[['9:16','9:16 Vertikal (Reels/TikTok)'],['16:9','16:9 Mendatar (YouTube)'],['1:1','1:1 Kotak']].map(([v,l])=>`<option value="${v}" ${genState.ratio===v?'selected':''}>${l}</option>`).join('')}</select></div>
+        <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="generateRefVideo(this)" ${busyKeys.has('genvideo') ? 'disabled' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Membuat video...' : '🎬 Buat Videonya'}</button></div>
+      </div>
+      ${genState.finalPrompt ? `<details class="mt-12"><summary>Lihat prompt yang dibuat AI</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(genState.finalPrompt)}</pre></details>` : ''}
+      ${genState.resultUrl ? `<div class="mt-12"><video src="${esc(genState.resultUrl)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(genState.resultUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div></div>` : ''}
+    </div>`;
+}
+async function handleGenPhotos(ev) {
+  for (const f of ev.target.files) {
+    const url = await readFileAsDataURL(f);
+    genState.photos.push({ name: f.name, url });
+  }
+  renderGenVideo();
+}
+function addGenVaultPhoto(id) {
+  const a = vault.actors.find(x => x.id === id);
+  if (!a) return;
+  const img = previewImages[`vault_actor_${a.id}`];
+  genState.photos.push({ name: a.name, url: img || '', desc: [a.name, a.ageGender, a.faceHair, a.clothing, a.role, a.distinctive].filter(Boolean).join('; ') });
+  renderGenVideo();
+}
+async function generateRefVideo(btn) {
+  genState.prompt = $('genPrompt')?.value || genState.prompt;
+  if (!genState.refVideo && !genState.photos.length && !genState.prompt.trim()) return showToast('Masukkan video referensi, foto karakter, atau tulis perintah dulu.', 'warn');
+  busyKeys.add('genvideo'); renderGenVideo();
+  try {
+    let mediaParts = [];
+    if (genState.refVideo) {
+      showToast('Menganalisa video referensi...', 'info');
+      mediaParts = await extractVideoKeyframes(genState.refVideo, 12);
+    }
+    for (const ph of genState.photos) {
+      if (ph.url && ph.url.startsWith('data:image')) { const part = dataUrlToInlinePart(ph.url); if (part) mediaParts.push({ text: 'Foto karakter: ' + ph.name }, part); }
+    }
+    const charDescs = genState.photos.map(ph => ph.desc).filter(Boolean).join('\n');
+    const finalPrompt = await callGeminiText({
+      inlineParts: mediaParts,
+      system: 'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',
+      prompt: `Buat prompt video ${genState.duration} detik rasio ${genState.ratio}. ${genState.refVideo ? 'Video referensi diberikan sebagai cuplikan berlabel detik: tiru gerakan, urutan adegan, timing, dan kamera persis polanya.' : ''} ${genState.photos.length ? 'Foto karakter diberikan: pemeran utama WAJIB karakter dari foto itu, ciri fisiknya dikunci persis sama di semua shot, menggantikan pemeran asli video referensi.' : ''} ${charDescs ? 'Keterangan karakter:\n' + charDescs : ''}\nPerintah pengguna: ${genState.prompt || 'Buat seperti referensi.'}\nFormat: shot list bernomor dengan rentang waktu berjumlah ${genState.duration} detik, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip dengan nama pembicara, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`
+    });
+    genState.finalPrompt = String(finalPrompt).trim();
+    renderGenVideo();
+    const out = await kieCreateAndPoll(genState.finalPrompt, genState.duration, genState.ratio, settings.kieVideoEngine || 'muse', () => {});
+    genState.resultUrl = out.url;
+    showToast('Video jadi! 🎬', 'good');
+  } catch (e) {
+    if (e.message !== 'Dibatalkan.') showToast('Gagal: ' + e.message, 'error');
+  } finally { busyKeys.delete('genvideo'); renderGenVideo(); }
+}
 function handleV2PFile(ev) {
   const f = ev.target.files?.[0];
   if (!f) return;
