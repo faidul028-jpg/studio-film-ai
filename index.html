@@ -4130,6 +4130,16 @@ function renderGenVideo() {
         <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';renderGenVideo()">🔁 Ganti Pemeran Saja (Object Swap)</button>
       </div>
       <span class="status-txt">${genState.mode==='motion' ? 'Gerakan, urutan adegan, dan timing video contoh ditiru. Pemeran dan latar mengikuti karakter & perintah Bang.' : 'Video contoh dipertahankan semirip mungkin: latar, kamera, cahaya, dan adegan sama. Hanya pemeran/benda yang diganti karakter Bang.'}</span>
+      <div class="grid-2 mt-8">
+        <div><label>✨ Efek Viral (hook 3 detik)</label><select onchange="genState.effect=this.value">
+          ${[['','Tanpa efek'],['earth zoom out revealing the character from space then crash zoom to face','🌍 Zoom dari Bumi'],['character levitates slowly with objects floating around','🪂 Melayang'],['time freezes, everything stops except the character moving','🧊 Waktu Membeku'],['character bursts into glowing particles then reforms','✨ Ledakan Partikel'],['giant version of the character towers over the city','🏙 Raksasa di Kota'],['character transforms outfit and style in one spin','🌀 Berubah Sekali Putar']].map(([v,l])=>`<option value="${esc(v)}" ${(genState.effect||'')===v?'selected':''}>${l}</option>`).join('')}
+        </select></div>
+        <div><label>🎨 Gaya Video</label><select onchange="genState.style=this.value">
+          ${[['','Asli / Realistis'],['3D Pixar-style animation','Kartun 3D'],['anime style, vibrant colors','Anime'],['cinematic film look, shallow depth of field','Sinematik'],['claymation stop-motion style','Claymation'],['watercolor painting style','Cat Air']].map(([v,l])=>`<option value="${esc(v)}" ${(genState.style||'')===v?'selected':''}>${l}</option>`).join('')}
+        </select></div>
+        <div><label>🏞 Ganti Latar</label><input placeholder="Kosongkan = latar asli. Contoh: pantai saat matahari terbenam" onchange="genState.background=this.value" value="${esc(genState.background||'')}" /></div>
+        <div><label>👄 Lip-Sync / Dialog</label><input placeholder="Kalimat yang diucapkan karakter, kosongkan bila tidak" onchange="genState.lipsync=this.value" value="${esc(genState.lipsync||'')}" /></div>
+      </div>
       <label>3 · Perintah (prompt)</label>
       <textarea id="genPrompt" placeholder="Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan." style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
       <div class="grid-3 mt-8">
@@ -4138,7 +4148,7 @@ function renderGenVideo() {
         <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="generateRefVideo(this)" ${busyKeys.has('genvideo') ? 'disabled' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Membuat video...' : '🎬 Buat Videonya'}</button></div>
       </div>
       ${genState.finalPrompt ? `<details class="mt-12"><summary>Lihat prompt yang dibuat AI</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(genState.finalPrompt)}</pre></details>` : ''}
-      ${genState.resultUrl ? `<div class="mt-12"><video src="${esc(genState.resultUrl)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(genState.resultUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div></div>` : ''}
+      ${genState.resultUrl ? `<div class="mt-12"><video src="${esc(genState.resultUrl)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(genState.resultUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a><button class="btn" onclick="extendGenVideo(this)">⏩ Perpanjang Adegan</button><button class="btn" onclick="showToast('Upscale: render ulang durasi sama dengan model Seedance/Veo di Pengaturan untuk hasil lebih jernih, atau unduh lalu pertajam di CapCut.','info')">🔎 Pertajam (Upscale)</button></div></div>` : ''}
     </div>`;
 }
 async function handleGenPhotos(ev) {
@@ -4172,7 +4182,7 @@ async function generateRefVideo(btn) {
     const finalPrompt = await callGeminiText({
       inlineParts: mediaParts,
       system: 'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',
-      prompt: `Buat prompt video ${genState.duration} detik rasio ${genState.ratio}. ${genState.refVideo ? (genState.mode==='swap' ? 'MODE GANTI PEMERAN: video referensi diberikan sebagai cuplikan berlabel detik. Pertahankan latar, kamera, cahaya, posisi, dan adegan semirip mungkin dengan referensi; HANYA pemeran/benda utama yang diganti karakter dari foto. Jangan mengubah hal lain.' : 'MODE TIRU GERAKAN: video referensi diberikan sebagai cuplikan berlabel detik: tiru gerakan, urutan adegan, timing, dan kamera persis polanya; pemeran dan latar mengikuti karakter dan perintah pengguna.') : ''} ${genState.photos.length ? 'Foto karakter diberikan: pemeran utama WAJIB karakter dari foto itu, ciri fisiknya dikunci persis sama di semua shot, menggantikan pemeran asli video referensi.' : ''} ${charDescs ? 'Keterangan karakter:\n' + charDescs : ''}\nPerintah pengguna: ${genState.prompt || 'Buat seperti referensi.'}\nFormat: shot list bernomor dengan rentang waktu berjumlah ${genState.duration} detik, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip dengan nama pembicara, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`
+      prompt: `Buat prompt video ${genState.duration} detik rasio ${genState.ratio}. ${genState.refVideo ? (genState.mode==='swap' ? 'MODE GANTI PEMERAN: video referensi diberikan sebagai cuplikan berlabel detik. Pertahankan latar, kamera, cahaya, posisi, dan adegan semirip mungkin dengan referensi; HANYA pemeran/benda utama yang diganti karakter dari foto. Jangan mengubah hal lain.' : 'MODE TIRU GERAKAN: video referensi diberikan sebagai cuplikan berlabel detik: tiru gerakan, urutan adegan, timing, dan kamera persis polanya; pemeran dan latar mengikuti karakter dan perintah pengguna.') : ''} ${genState.photos.length ? 'Foto karakter diberikan: pemeran utama WAJIB karakter dari foto itu, ciri fisiknya dikunci persis sama di semua shot, menggantikan pemeran asli video referensi.' : ''} ${charDescs ? 'Keterangan karakter:\n' + charDescs : ''}\n${genState.effect ? 'EFEK VIRAL WAJIB di 3 detik pertama: ' + genState.effect + '.' : ''} ${genState.style ? 'GAYA VISUAL: ' + genState.style + ' di semua shot.' : ''} ${genState.background ? 'LATAR DIGANTI menjadi: ' + genState.background + ', pemeran dan adegan tetap.' : ''} ${genState.lipsync ? 'LIP-SYNC: karakter mengucapkan persis kalimat ini dengan bibir sinkron: "' + genState.lipsync + '".' : ''}\nPerintah pengguna: ${genState.prompt || 'Buat seperti referensi.'}${learnMemoryText()}\nFormat: shot list bernomor dengan rentang waktu berjumlah ${genState.duration} detik, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip dengan nama pembicara, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`
     });
     genState.finalPrompt = String(finalPrompt).trim();
     renderGenVideo();
@@ -4183,6 +4193,19 @@ async function generateRefVideo(btn) {
     if (e.message !== 'Dibatalkan.') showToast('Gagal: ' + e.message, 'error');
   } finally { busyKeys.delete('genvideo'); renderGenVideo(); }
 }
+async function extendGenVideo(btn){
+  if(!genState.finalPrompt) return showToast('Belum ada prompt untuk diperpanjang.','warn');
+  busyKeys.add('genvideo'); renderGenVideo();
+  try{
+    const cont=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris.',prompt:'Ini prompt video sebelumnya:\n'+genState.finalPrompt+'\nBuat prompt LANJUTAN '+genState.duration+' detik: mulai persis dari pose akhir video sebelumnya, karakter, latar, cahaya, dan kamera sama, cerita berlanjut alami satu aksi utama lalu reaksi, pose akhir stabil, [Audio: ...], tanpa teks/watermark.'});
+    const out=await kieCreateAndPoll(String(cont).trim(),genState.duration,genState.ratio,settings.kieVideoEngine||'muse',()=>{});
+    genState.resultUrl=out.url; genState.finalPrompt=String(cont).trim();
+    showToast('Lanjutan video jadi! Sambung di CapCut.','good');
+  }catch(e){ if(e.message!=='Dibatalkan.') showToast('Gagal: '+e.message,'error'); }
+  finally{busyKeys.delete('genvideo');renderGenVideo();}
+}
+function learnLesson(text){ settings.learnMemory=((settings.learnMemory||'')+'\n- '+text).slice(-4000); persistAll(); }
+function learnMemoryText(){ return settings.learnMemory ? '\nPELAJARAN DARI VIDEO SEBELUMNYA (ikuti yang berhasil, hindari yang gagal):'+settings.learnMemory : ''; }
 function handleV2PFile(ev) {
   const f = ev.target.files?.[0];
   if (!f) return;
