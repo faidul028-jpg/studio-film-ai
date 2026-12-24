@@ -4127,6 +4127,8 @@ function renderAnalyzer() {
 }
 
 let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '', mode: 'motion' };
+try { const savedGen = JSON.parse(localStorage.getItem('studio_gen_history') || '{}'); genState = { ...genState, ...savedGen, refVideo: null, photos: [] }; } catch {}
+function saveGenHistory(){ try{ const {refVideo, photos, ...rest} = genState; localStorage.setItem('studio_gen_history', JSON.stringify(rest)); }catch{} }
 function renderGenVideo() {
   $('appContent').innerHTML = `
     <div class="card">
@@ -4214,7 +4216,7 @@ async function generateRefVideo(btn) {
     genState.finalPrompt = String(finalPrompt).trim();
     renderGenVideo();
     const out = await kieCreateAndPoll(genState.finalPrompt, genState.duration, genState.ratio, settings.kieVideoEngine || 'muse', () => {});
-    genState.resultUrl = out.url;
+    genState.resultUrl = out.url; saveGenHistory();
     showToast('Video jadi! 🎬', 'good');
   } catch (e) {
     if (e.message !== 'Dibatalkan.') showToast('Gagal: ' + e.message, 'error');
