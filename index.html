@@ -1421,7 +1421,7 @@ function updateNavCounts() {
   if (kStat) {
     const cnt = getApiKeysList().length;
     kStat.textContent = cnt ? `⚡ ${cnt} API Key Gemini Aktif` : 'Belum ada API key Gemini';
-    if(textId!=='gemini') kStat.textContent = TEXT_SERVICES[textId].name + (sessionTextKeys.has(textId)?' · Key siap':' · Isi API key');
+    if(textId!=='gemini') kStat.textContent = TEXT_SERVICES[textId].name + ((textId==='kieclaude' ? !!settings.kieApiKey : sessionTextKeys.has(textId))?' · Key siap':' · Isi API key');
   }
 }
 
@@ -4468,7 +4468,8 @@ function moveClipAssets(i,j,remove){
 const TEXT_SERVICES = {
   gemini: { name: 'Gemini (Google)' },
   openai: { name: 'OpenAI (GPT)', model: 'gpt-4.1-mini', url: 'https://api.openai.com/v1/chat/completions' },
-  claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' }
+  claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' },
+  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/anthropic/v1/messages' }
 };
 const sessionTextKeys = new Map();
 function textService() {
@@ -4482,6 +4483,10 @@ function textSettingsHTML() {
   return `<section class="card sub mt-12"><h4>Penyedia AI teks</h4>
     <label for="textServiceChoice">Gunakan untuk ide, judul, naskah, storyboard, bedah visual, dan prompt</label>
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
+    <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
+      <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang sudah tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
+      <div><label for="textModel-kieclaude">ID model API</label><input id="textModel-kieclaude" value="${esc(serviceModel('kieclaude'))}" autocomplete="off" spellcheck="false"></div></div>
+      <p class="status-txt">Claude Sonnet menulis ide, naskah, storyboard, dan prompt mengikuti Otak Cerita &amp; Prompt. Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt.</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
       <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
       <input id="textKey-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${sessionTextKeys.has(id)?'Key aktif di tab ini. Isi untuk mengganti.':'Tempel API key dari akun penyedia'}">
@@ -4492,7 +4497,7 @@ function textSettingsHTML() {
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
-  for (const id of ['openai','claude']) $('textPanel-'+id).hidden = id !== selected;
+  for (const id of ['openai','claude','kieclaude']) { const el = $('textPanel-'+id); if (el) el.hidden = id !== selected; }
 }
 function forgetTextKey(id,button) {
   sessionTextKeys.delete(id);
@@ -4509,11 +4514,12 @@ function saveTextFields() {
     if (key) sessionTextKeys.set(id,key);
     settings.textModels[id] = $('textModel-'+id).value.trim() || TEXT_SERVICES[id].model;
   }
+  settings.textModels.kieclaude = $('textModel-kieclaude')?.value.trim() || TEXT_SERVICES.kieclaude.model;
 }
 async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=false}) {
-  const service = TEXT_SERVICES[id], model = serviceModel(id), key = sessionTextKeys.get(id);
+  const service = TEXT_SERVICES[id], model = serviceModel(id), key = id === 'kieclaude' ? (settings.kieApiKey || '').trim() : sessionTextKeys.get(id);
   try {
-    if (!key) throw new Error(`Isi API key ${service.name} di Pengaturan, lalu simpan.`);
+    if (!key) throw new Error(id === 'kieclaude' ? 'Isi kie.ai API Key di Pengaturan, lalu Simpan.' : `Isi API key ${service.name} di Pengaturan, lalu simpan.`);
     const isOpenAI = id === 'openai';
     const rules = [getSystemSafetyAndBrain(),system,jsonMode?'Return exactly one valid JSON object. Do not wrap it in Markdown.':''].filter(Boolean).join('\n\n');
     const content = inlineParts.filter(Boolean).map(part=>{
@@ -4529,6 +4535,7 @@ async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=fal
       ? {model,messages:[...(rules?[{role:'system',content:rules}]:[]),userMessage],...(jsonMode?{response_format:{type:'json_object'}}:{})}
       : {model,max_tokens:8192,...(rules?{system:rules}:{}),messages:[userMessage]};
     const headers = isOpenAI ? {Authorization:'Bearer '+key}
+      : id === 'kieclaude' ? {Authorization:'Bearer '+key,'anthropic-version':'2023-06-01'}
       : {'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
     const res = await fetch(service.url,{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
     const data = await res.json().catch(()=>({}));
