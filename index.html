@@ -4066,7 +4066,7 @@ async function createCustomCharacter(btn) {
     showToast('Karakter ' + actor.name + ' jadi! Membuat gambarnya...', 'good');
     try {
       const img = await callGeminiImage({ prompt: d.imagePrompt || (actor.name + ', ' + actor.faceHair + ', ' + actor.clothing), aspect: '3:4' });
-      previewImages['vault_actor_' + actor.id] = img; persistAll();
+      setPreviewImg('vault_actor_' + actor.id, img); persistAll();
     } catch (e) { showToast('Karakter tersimpan, gambar gagal: ' + e.message + ' Klik Generate Wajah untuk coba lagi.', 'warn'); }
   } catch (e) { showToast('Gagal membuat karakter: ' + e.message, 'error'); }
   finally { busyKeys.delete('charcreate'); renderVault(); }
