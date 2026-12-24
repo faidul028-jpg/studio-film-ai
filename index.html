@@ -4056,7 +4056,7 @@ function renderAnalyzer() {
   `;
 }
 
-let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '' };
+let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '', mode: 'motion' };
 function renderGenVideo() {
   $('appContent').innerHTML = `
     <div class="card">
@@ -4080,6 +4080,12 @@ function renderGenVideo() {
           </select>
         </div>
       </div>
+      <label>Mode</label>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <button class="btn ${genState.mode==='motion'?'primary':''}" onclick="genState.mode='motion';renderGenVideo()">🏃 Tiru Gerakan (Motion Transfer)</button>
+        <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';renderGenVideo()">🔁 Ganti Pemeran Saja (Object Swap)</button>
+      </div>
+      <span class="status-txt">${genState.mode==='motion' ? 'Gerakan, urutan adegan, dan timing video contoh ditiru. Pemeran dan latar mengikuti karakter & perintah Bang.' : 'Video contoh dipertahankan semirip mungkin: latar, kamera, cahaya, dan adegan sama. Hanya pemeran/benda yang diganti karakter Bang.'}</span>
       <label>3 · Perintah (prompt)</label>
       <textarea id="genPrompt" placeholder="Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan." style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
       <div class="grid-3 mt-8">
@@ -4122,7 +4128,7 @@ async function generateRefVideo(btn) {
     const finalPrompt = await callGeminiText({
       inlineParts: mediaParts,
       system: 'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',
-      prompt: `Buat prompt video ${genState.duration} detik rasio ${genState.ratio}. ${genState.refVideo ? 'Video referensi diberikan sebagai cuplikan berlabel detik: tiru gerakan, urutan adegan, timing, dan kamera persis polanya.' : ''} ${genState.photos.length ? 'Foto karakter diberikan: pemeran utama WAJIB karakter dari foto itu, ciri fisiknya dikunci persis sama di semua shot, menggantikan pemeran asli video referensi.' : ''} ${charDescs ? 'Keterangan karakter:\n' + charDescs : ''}\nPerintah pengguna: ${genState.prompt || 'Buat seperti referensi.'}\nFormat: shot list bernomor dengan rentang waktu berjumlah ${genState.duration} detik, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip dengan nama pembicara, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`
+      prompt: `Buat prompt video ${genState.duration} detik rasio ${genState.ratio}. ${genState.refVideo ? (genState.mode==='swap' ? 'MODE GANTI PEMERAN: video referensi diberikan sebagai cuplikan berlabel detik. Pertahankan latar, kamera, cahaya, posisi, dan adegan semirip mungkin dengan referensi; HANYA pemeran/benda utama yang diganti karakter dari foto. Jangan mengubah hal lain.' : 'MODE TIRU GERAKAN: video referensi diberikan sebagai cuplikan berlabel detik: tiru gerakan, urutan adegan, timing, dan kamera persis polanya; pemeran dan latar mengikuti karakter dan perintah pengguna.') : ''} ${genState.photos.length ? 'Foto karakter diberikan: pemeran utama WAJIB karakter dari foto itu, ciri fisiknya dikunci persis sama di semua shot, menggantikan pemeran asli video referensi.' : ''} ${charDescs ? 'Keterangan karakter:\n' + charDescs : ''}\nPerintah pengguna: ${genState.prompt || 'Buat seperti referensi.'}\nFormat: shot list bernomor dengan rentang waktu berjumlah ${genState.duration} detik, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip dengan nama pembicara, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`
     });
     genState.finalPrompt = String(finalPrompt).trim();
     renderGenVideo();
