@@ -711,13 +711,13 @@ const GEMINI_MODEL_OPTIONS = [
 ];
 
 const ENGINES = [
-  { id: 'muse', name: '✨ Muse Video (Khusus Buat Video Pakai Muse · 5–10 Detik)', short: 'Muse Video', maxDur: 10 },
+  { id: 'muse', name: '✨ Muse Video 2 (Meta · 4–30 Detik Sekali Generate + Suara)', short: 'Muse Video 2', maxDur: 30 },
   { id: 'veo31', name: 'Google Flow / Veo 3.1 (8 Detik Native Audio)', short: 'Veo 3.1', maxDur: 8 },
   { id: 'omniflash', name: 'Omni 1.2 Flash (5–10 Detik Cepat & Sinematik)', short: 'Omni Flash', maxDur: 10 },
   { id: 'dola', name: 'Dola AI / Seedance Fast (5–10 Detik Gerak Luwes)', short: 'Dola AI', maxDur: 10 },
-  { id: 'seedance25', name: 'Seedance 2.5 (Multi-Shot 8–30 Detik + @Image)', short: 'Seedance 2.5', maxDur: 30 },
+  { id: 'seedance25', name: 'Seedance 2.6 (Multi-Shot 4–30 Detik + @Image)', short: 'Seedance 2.6', maxDur: 30 },
   { id: 'higgsfield', name: 'Higgsfield / Kling AI (5–15 Detik)', short: 'Kling/Higgsfield', maxDur: 15 },
-  { id: 'sora', name: 'Sora / Engine Umum (5–20 Detik)', short: 'Sora/Umum', maxDur: 20 }
+  { id: 'sora', name: 'Engine Umum / Lainnya (5–30 Detik)', short: 'Umum', maxDur: 30 }
 ];
 
 const DIALOGUE_STYLES = [
@@ -858,7 +858,7 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
   const issues = [];
   const text = String(txt || '').trim();
   const words = text ? text.split(/\s+/).length : 0;
-  const [minW, maxW] = dur <= 5 ? [40, 75] : dur <= 10 ? [50, 95] : [80, 145];
+  const [minW, maxW] = dur <= 5 ? [50, 130] : dur <= 10 ? [75, 190] : dur <= 20 ? [130, 320] : [190, 470];
   if (words < minW || words > maxW) issues.push(`jumlah kata ${words}, target ${minW}-${maxW} kata`);
   const hasTag = /@Image\d+/.test(text);
   if (isSeed && !hasTag) issues.push('tag @Image1/@Image2 wajib ada untuk Seedance');
@@ -866,19 +866,21 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
   if (!/\[Audio:[^\]]*\]\s*$/.test(text)) issues.push('prompt harus diakhiri tag [Audio: ...]');
   const spoken = String(dialog || '').trim();
   if (spoken && !text.includes(spoken)) issues.push('dialog harus dikutip persis seperti aslinya');
+  if (dur > 10 && !/Shot\s*1/i.test(text)) issues.push('klip di atas 10 detik wajib format daftar shot (Shot 1 (0-..s): ...)');
+  if (!/(no extra|exactly|only)/i.test(text)) issues.push('tegaskan jumlah karakter persis dan larangan karakter tambahan');
   return issues;
 }
 
 /* Durasi yang benar-benar didukung tiap engine; pilihan di UI mengikuti ini. */
 function engineDurations(engineId) {
   return {
-    muse: [5, 8, 10],
+    muse: [5, 8, 10, 15, 20, 30],
     veo31: [5, 8],
     omniflash: [5, 8, 10],
     dola: [5, 8, 10],
-    seedance25: [8, 10, 15, 30],
-    higgsfield: [5, 8, 10, 15],
-    sora: [5, 8, 10, 15, 20]
+    seedance25: [5, 8, 10, 15, 20, 30],
+    higgsfield: [5, 8, 10, 15, 20, 30],
+    sora: [5, 8, 10, 15, 20, 30]
   }[engineId] || [5, 8, 10];
 }
 function clampDuration(engineId, dur) {
@@ -891,11 +893,11 @@ function clampDuration(engineId, dur) {
 /* Sintaks khas tiap engine, dimasukkan ke prompt video. */
 function engineSyntaxRule(engineId) {
   return {
-    muse: 'Engine Muse Video (prompt akan dikirim ke Muse untuk dibuatkan video): tulis SATU prompt final mandiri dalam bahasa Inggris yang jelas dan berurutan, tanpa tag @Image dan tanpa menyebut nama engine di dalam prompt. Mulai dengan rasio dan jenis rekaman, lalu lokasi serta cahaya. Sebutkan hanya karakter yang benar-benar tampil, dengan nama, ciri wajah/tubuh, pakaian atau aksesori tetap, dan posisi kiri-kanan; tegaskan jumlah karakter persis dan larangan karakter tambahan, bayangan karakter lain, foto/poster karakter, atau gambar karakter di layar bila tidak diminta. Beri satu aksi utama yang sebab-akibatnya terbaca dalam durasi klip: keadaan awal, pemicu, reaksi wajah/bahasa tubuh, lalu pose atau hasil akhir. Jangan menumpuk banyak aksi, perpindahan lokasi, atau perubahan kostum. Kamera harus satu gaya yang konsisten, misalnya handheld smartphone dengan goyangan ringan, dan subjek tetap terlihat jelas. Pertahankan gaya visual, latar, properti, arah gerak, dan identitas karakter dari awal sampai akhir. Untuk video lebih dari 10 detik, buat prompt terpisah maksimal 10 detik per klip: klip berikutnya wajib mulai dari pose akhir, posisi kiri-kanan, ekspresi, properti, kamera, dan pencahayaan yang sama persis dengan akhir klip sebelumnya, lalu akhiri dengan pose stabil yang jelas agar mudah disambung ke klip berikutnya. Akhiri selalu dengan tag [Audio: ...] yang menyebut bunyi persis mengikuti perilaku dan benda di adegan; bila tanpa dialog tegaskan No human speech, dan bila tanpa musik tegaskan No music. Tanpa teks, subtitle, logo, atau watermark di gambar. Prompt harus siap ditempel langsung ke chat Muse tanpa penjelasan tambahan.',
+    muse: 'Engine Muse Video 2 (Meta, 4-30 detik sekali generate, suara selalu ikut): tulis SATU prompt final mandiri bahasa Inggris dalam format daftar shot bernomor dengan rentang waktu yang jumlahnya sama dengan durasi klip, contoh Shot 1 (0-5s), Shot 2 (5-12s). Tiap shot menyebut kamera, siapa melakukan apa, dan dialog persis dalam tanda kutip beserta nama pembicara. Mulai dengan rasio dan jenis rekaman, lalu lokasi serta cahaya. Sebutkan hanya karakter yang benar-benar tampil, dengan nama, ciri wajah/tubuh, pakaian atau aksesori tetap, dan posisi kiri-kanan; tegaskan jumlah karakter persis dan larangan karakter tambahan, bayangan karakter lain, foto/poster karakter, atau gambar karakter di layar bila tidak diminta. Bila pengguna melampirkan gambar referensi karakter di situs video (Higgsfield/kie.ai/fal), karakter boleh dipanggil dengan tag @Image1 (Nama), @Image2 (Nama) sesuai urutan lampiran; bila tanpa referensi, jangan pakai tag. Satu aksi utama per shot dengan sebab-akibat terbaca: keadaan awal, pemicu, reaksi wajah/bahasa tubuh, hasil akhir. Jangan menumpuk perpindahan lokasi atau perubahan kostum. Kamera satu gaya konsisten, misalnya handheld smartphone goyangan ringan, subjek tetap jelas. Untuk klip 15-30 detik buat satu prompt utuh multi-shot, JANGAN dipecah jadi klip terpisah. Akhiri dengan pose akhir stabil yang jelas, lalu tag [Audio: ...] menyebut bunyi persis mengikuti perilaku dan benda; bila tanpa dialog tegaskan No human speech, bila tanpa musik tegaskan No music. Tanpa teks, subtitle, logo, atau watermark di gambar.',
     veo31: 'Engine Veo 3.1: satu shot kontinu fotorealistik, audio native; dialog dikutip persis dalam tanda kutip; sebut kamera, pencahayaan, dan ambience secara eksplisit; tanpa teks, subtitle, atau watermark di gambar.',
     omniflash: 'Engine Omni Flash: gerakan subjek harus sederhana dan terbaca cepat; satu aksi utama saja, hindari aksi majemuk dan perpindahan lokasi.',
     dola: 'Engine Dola/Seedance Fast: gerakan luwes dengan fisika natural, satu arah gerak yang jelas, tanpa gerakan berbalik yang membingungkan.',
-    seedance25: 'Engine Seedance 2.5: panggil karakter dengan tag @Image sesuai urutan referensi; untuk durasi di atas 10 detik bagi adegan menjadi segmen waktu berurutan yang menyambung; jaga konsistensi wajah dan kostum dari referensi.',
+    seedance25: 'Engine Seedance 2.6: panggil karakter dengan tag @Image sesuai urutan referensi; untuk durasi di atas 10 detik bagi adegan menjadi segmen waktu berurutan yang menyambung; jaga konsistensi wajah dan kostum dari referensi.',
     higgsfield: 'Engine Higgsfield/Kling: tekankan kontrol gerakan kamera dan lensa sinematik; gerakan kamera harus disengaja dan konsisten sepanjang klip.',
     sora: 'Engine Sora/Umum: jelaskan fisika, kontinuitas ruang, dan sebab-akibat secara detail; tanpa teks atau watermark di gambar.'
   }[engineId] || '';
@@ -2757,7 +2759,7 @@ async function generateVideoPromptAI(idx) {
     const dur = Number(clip.duration || active.clipDuration || 8);
     const shotPlan = clip.cinemaMotion==='locked' ? {guide:`One continuous locked-off shot lasting ${dur} seconds. Keep the camera position and framing fixed`} : calcShotPlan(dur, clip.motionFlow || 'auto');
     const maxW = maxWordsForDuration(dur);
-    const wordBudget = dur <= 5 ? 'STRICTLY 45 to 65 words' : dur <= 10 ? 'STRICTLY 55 to 85 words' : 'STRICTLY 85 to 130 words';
+    const wordBudget = dur <= 5 ? '60 to 110 words' : dur <= 10 ? '90 to 160 words' : dur <= 20 ? '150 to 270 words' : '220 to 400 words';
 
     const prevPrompt = idx > 0 ? (active.videoPrompts[idx - 1] || '') : (active.prevEpisodeMemory?.lastVideoPrompt || '');
     const prevClip = idx > 0 ? active.storyboard[idx - 1] : null;
@@ -2791,7 +2793,7 @@ async function generateVideoPromptAI(idx) {
 RULES:
 1) WORD BUDGET: ${wordBudget} total (including [Audio: ...]).
 2) STRICT TIME PACING (${dur}s): ${buildDurationPaceRule(dur)}
-3) Explicit spatial blocking, eye-line, and ONE-WAY movement direction so AI never glitches or loops.
+3) Explicit spatial blocking, eye-line, and ONE-WAY movement direction so AI never glitches or loops.\n5) SHOT LIST FORMAT: write the prompt as numbered shots with time ranges that add up to the clip duration, e.g. 'Shot 1 (0-5s): ... Shot 2 (5-12s): ...'. Each shot states camera, who does what, and any spoken line in quotes with the speaker named. One main action per shot; shots must connect cause-and-effect (problem, struggle/process, result, emotion). End with a stable final pose.
 4) ${shotPlan.guide}. Strictly NO blood/gore.`,
       prompt: `Write ONE ${active.aspect} video prompt for CLIP ${idx + 1} of ${active.storyboard.length} (EXACTLY ${dur} seconds).
 ${styleLockRule(preset, loc)}
