@@ -1189,6 +1189,50 @@ function persistAll() {
     showToast('Penyimpanan penuh! Unduh Backup JSON di menu Pengaturan.', 'warn');
   }
   updateNavCounts();
+  scheduleCloudSave();
+}
+let cloudSaveTimer=null, cloudSaving=false;
+function scheduleCloudSave(){
+  if(!settings.cloudToken || !settings.cloudGistId) return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(()=>cloudSave(true),4000);
+}
+async function cloudSave(silent=false){
+  if(!settings.cloudToken) return showToast('Isi token GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
+  if(cloudSaving) return; cloudSaving=true;
+  try{
+    const prefs={...settings}; delete prefs.cloudToken;
+    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault});
+    const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload}}};
+    const url=settings.cloudGistId?`https://api.github.com/gists/${settings.cloudGistId}`:'https://api.github.com/gists';
+    const res=await fetch(url,{method:settings.cloudGistId?'PATCH':'POST',headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!res.ok) throw new Error('GitHub '+res.status);
+    const data=await res.json();
+    if(data.id && data.id!==settings.cloudGistId){settings.cloudGistId=data.id;localStorage.setItem(STORE_KEY,JSON.stringify({...legacyExtras,settings,projects,catProjects,customSpaces,vault}));}
+    settings.cloudSavedAt=Date.now();
+    if(!silent) showToast('Tersimpan ke awan ✓','good');
+  }catch(e){ if(!silent) showToast('Auto-save awan gagal: '+e.message,'error'); }
+  finally{cloudSaving=false;}
+}
+async function cloudLoad(){
+  if(!settings.cloudToken || !settings.cloudGistId) return showToast('Isi token dan ID awan dulu, atau simpan sekali dari perangkat utama.','warn');
+  try{
+    const res=await fetch(`https://api.github.com/gists/${settings.cloudGistId}`,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
+    if(!res.ok) throw new Error('GitHub '+res.status);
+    const data=await res.json();
+    const content=data.files?.['studio-data.json']?.content;
+    if(!content) throw new Error('Data awan kosong');
+    const d=JSON.parse(content);
+    const token=settings.cloudToken, gid=settings.cloudGistId;
+    if(d.settings) settings={...settings,...d.settings,cloudToken:token,cloudGistId:gid};
+    if(Array.isArray(d.projects)) projects=d.projects;
+    if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
+    if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
+    if(d.vault) vault=d.vault;
+    active=projects[0]||active; activeCat=catProjects[0]||null; activeCustom=customSpaces[0]||null;
+    localStorage.setItem(STORE_KEY,JSON.stringify({...legacyExtras,settings,projects,catProjects,customSpaces,vault}));
+    renderCurrentView(); showToast('Data awan dimuat ✓','good');
+  }catch(e){ showToast('Muat awan gagal: '+e.message,'error'); }
 }
 
 function saveProject(silent = false) {
@@ -4631,6 +4675,18 @@ function renderSettings() {
       <label>🧠 Otak AI Global (Gaya Channel Pribadi — Dibaca oleh Semua Fitur AI)</label>
       <textarea id="setBrain" placeholder="Contoh: Fokus drama realistis Indonesia yang relatable, kamera dinamis tidak kaku, plot twist kuat di akhir, dialog alami sehari-hari...">${esc(settings.globalBrain)}</textarea>
 
+      <section class="card sub mt-12"><h4>☁ Auto-Save Awan (PC &amp; HP menyatu)</h4>
+        <p class="status-txt">Data proyek, karakter, dan pengaturan otomatis tersimpan ke ruang pribadi GitHub Bang setiap ada perubahan. Buka di browser atau HP lain, isi token yang sama dan ID awan yang sama, lalu klik Muat dari Awan. Gambar karakter besar tetap di perangkat, gunakan Backup JSON untuk memindahkannya.</p>
+        <label>Token GitHub (khusus gist, jangan dibagikan)</label>
+        <input type="password" id="cloudToken" value="${esc(settings.cloudToken||'')}" placeholder="github_pat_..." onchange="settings.cloudToken=this.value.trim();persistAll()" />
+        <label>ID Awan (terisi otomatis setelah simpan pertama)</label>
+        <input id="cloudGistId" value="${esc(settings.cloudGistId||'')}" placeholder="otomatis" onchange="settings.cloudGistId=this.value.trim();persistAll()" />
+        <div class="row mt-8">
+          <button class="btn small good" onclick="settings.cloudToken=$('cloudToken').value.trim();settings.cloudGistId=$('cloudGistId').value.trim();cloudSave(false).then(()=>renderSettings())">☁ Simpan ke Awan Sekarang</button>
+          <button class="btn small" onclick="settings.cloudToken=$('cloudToken').value.trim();settings.cloudGistId=$('cloudGistId').value.trim();cloudLoad()">⬇ Muat dari Awan</button>
+        </div>
+        <span class="status-txt">${settings.cloudSavedAt ? 'Terakhir tersimpan: '+new Date(settings.cloudSavedAt).toLocaleString('id-ID') : 'Belum pernah tersimpan ke awan.'}</span>
+      </section>
       <div class="row mt-12">
         <button class="btn small" onclick="exportBackupJSON()">⬇ Backup Semua Data (.JSON)</button>
         <button class="btn small" onclick="$('restoreJsonInput').click()">📤 Pulihkan Backup (.JSON)</button>
