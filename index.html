@@ -4469,7 +4469,7 @@ const TEXT_SERVICES = {
   gemini: { name: 'Gemini (Google)' },
   openai: { name: 'OpenAI (GPT)', model: 'gpt-4.1-mini', url: 'https://api.openai.com/v1/chat/completions' },
   claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' },
-  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/anthropic/v1/messages' }
+  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/claude/v1/messages' }
 };
 const sessionTextKeys = new Map();
 function textService() {
@@ -4486,7 +4486,7 @@ function textSettingsHTML() {
     <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang sudah tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
       <div><label for="textModel-kieclaude">Model Claude (pilih, tidak perlu mengetik)</label><select id="textModel-kieclaude">
-        ${[['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah, untuk produksi harian'],['claude-opus-5-6','Claude Opus 5.6 — paling pintar, untuk cerita andalan'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']].map(([id,label])=>`<option value="${id}" ${serviceModel('kieclaude')===id?'selected':''}>${label}</option>`).join('')}
+        ${[['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah, untuk produksi harian'],['claude-opus-5-6','Claude Opus 5.6 — sangat pintar, untuk cerita andalan'],['claude-fable-5','Claude Fable 5 — kelas tertinggi, paling mahal'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']].map(([id,label])=>`<option value="${id}" ${serviceModel('kieclaude')===id?'selected':''}>${label}</option>`).join('')}
       </select></div></div>
       <p class="status-txt">Claude Sonnet menulis ide, naskah, storyboard, dan prompt mengikuti Otak Cerita &amp; Prompt. Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt.</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
