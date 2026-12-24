@@ -3099,18 +3099,24 @@ function kieVerdict(kind, idx, verdict) {
 const KIE_MODELS = {
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2', costPerSec: 0.03, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
-  seedance25: { model: 'bytedance/seedance-2-6-flash', label: 'Seedance 2.6 Flash', costPerSec: null, maxDur: 30,
+  seedance25: { model: 'bytedance/seedance-2-6-flash', label: 'Seedance 2.6 Flash 720p', costPerSec: 0.0825, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: ratio, duration: dur, resolution: '720p', generate_audio: true }) },
-  veo31:      { model: 'veo-3-1', label: 'Veo 3.1 (durasi tetap ±8 dtk)', costPerSec: null, maxDur: 8,
+  veo31:      { model: 'veo-3-1', label: 'Veo 3.1 (durasi tetap ±8 dtk)', costPerSec: 0.10, maxDur: 8,
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: (ratio === '9:16' ? '9:16' : '16:9'), generation_type: 'TEXT_2_VIDEO' }) },
-  higgsfield: { model: 'kling/v3-turbo-text-to-video', label: 'Kling V3 Turbo', costPerSec: null, maxDur: 15,
+  higgsfield: { model: 'kling/v3-turbo-text-to-video', label: 'Kling V3 Turbo', costPerSec: 0.101, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
   minimax:    { model: 'minimax/h3-text-to-video', label: 'MiniMax H3 (draf murah)', costPerSec: 0.017, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
   wan:        { model: 'wan/3-0-text-to-video', label: 'Wan 3.0 (draf murah)', costPerSec: null, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
   grok:       { model: 'grok-imagine/text-to-video', label: 'Grok Imagine (draf murah)', costPerSec: 0.0225, maxDur: 15,
-                input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) }
+                input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
+  kling45:    { model: 'kling/4-5-preview-text-to-video', label: 'Kling 4.5 Preview (terbaru, s.d. 45 dtk)', costPerSec: 0.059, maxDur: 45,
+                input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
+  kling40f:   { model: 'kling/4-0-flash-text-to-video', label: 'Kling 4.0 Flash', costPerSec: 0.0565, maxDur: 30,
+                input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
+  seedance26: { model: 'bytedance/seedance-2-6', label: 'Seedance 2.6 Penuh 720p (mahal)', costPerSec: 0.333, maxDur: 30,
+                input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: ratio, duration: dur, resolution: '720p', generate_audio: true }) }
 };
 function directorSuffix() {
   const parts = [settings.dirCamera, settings.dirGenre, settings.dirLight, settings.dirColor, settings.dirEmotion, settings.dirSpeed].filter(Boolean);
@@ -4922,7 +4928,7 @@ function textSettingsHTML() {
   <section class="card sub mt-12"><h4>🎬 2 · Model Video (Render via kie.ai)</h4>
     <label for="kieVideoEngineChoice">Model video untuk tombol Render Video di semua klip</label>
     <select id="kieVideoEngineChoice">
-      ${[['muse','Muse Video 2 (Meta) — ±US$0,03/detik, 4–30 detik, ada suara'],['seedance25','Seedance 2.6 Flash (ByteDance) — cepat'],['veo31','Veo 3.1 (Google) — ±8 detik'],['higgsfield','Kling AI — 5–15 detik'],['minimax','MiniMax H3 — draf paling murah ±US$0,017/detik'],['wan','Wan 3.0 — draf murah'],['grok','Grok Imagine — draf murah ±US$0,0225/detik']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['muse','Muse Video 2 (Meta) — ±US$0,03/detik, 4–30 detik, ada suara'],['seedance25','Seedance 2.6 Flash (ByteDance) — cepat'],['veo31','Veo 3.1 (Google) — ±8 detik'],['higgsfield','Kling AI — 5–15 detik'],['minimax','MiniMax H3 — draf paling murah ±US$0,017/detik'],['wan','Wan 3.0 — draf murah'],['grok','Grok Imagine — draf murah ±US$0,0225/detik'],['kling45','Kling 4.5 Preview terbaru — ±US$0,059/detik, s.d. 45 detik'],['kling40f','Kling 4.0 Flash — ±US$0,0565/detik'],['seedance26','Seedance 2.6 Penuh 720p — mahal US$0,333/detik']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Pilihan ini berlaku untuk semua render, tidak perlu memilih lagi saat membuat judul/proyek. Biaya selalu dikonfirmasi sebelum render, dipotong dari saldo kie.ai yang sama.</p></section>
   <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
