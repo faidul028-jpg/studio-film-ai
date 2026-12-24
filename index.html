@@ -1335,7 +1335,37 @@ async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode 
   throw new Error(lastErr);
 }
 
+async function callKieImage(model, prompt, aspect) {
+  const key = (settings.kieApiKey || '').trim();
+  if (!key) throw new Error('Isi dulu kie.ai API Key di ⚙ Pengaturan untuk model gambar kie.ai.');
+  const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: aspect } })
+  });
+  const data = await res.json().catch(() => ({}));
+  const taskId = data?.data?.taskId;
+  if (!res.ok || !taskId) throw new Error(data?.msg || data?.message || ('kie.ai menolak tugas gambar (HTTP ' + res.status + ').'));
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const poll = await fetch('https://api.kie.ai/api/v1/jobs/recordInfo?taskId=' + encodeURIComponent(taskId), { headers: { 'Authorization': 'Bearer ' + key } });
+    const info = await poll.json().catch(() => ({}));
+    const state = info?.data?.state;
+    if (state === 'success') {
+      let urls = [];
+      try { urls = JSON.parse(info.data.resultJson || '{}').resultUrls || []; } catch (e) {}
+      if (urls[0]) return urls[0];
+      throw new Error('Gambar selesai tapi URL hasil tidak ditemukan. Cek Logs kie.ai.');
+    }
+    if (state === 'fail') throw new Error(info?.data?.failMsg || 'Pembuatan gambar gagal di kie.ai.');
+  }
+  throw new Error('Gambar terlalu lama. Cek Logs kie.ai untuk hasilnya.');
+}
 async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
+  const imgChoice = settings.imageProvider || 'gemini';
+  if (imgChoice.startsWith('kie:') && !refDataUrls.length) {
+    return callKieImage(imgChoice.slice(4), prompt, aspect);
+  }
   const keys = getApiKeysList();
   const hasCustomKey = keys.length > 0;
   const keyPool = hasCustomKey ? keys : [''];
@@ -2950,7 +2980,7 @@ async function kieRenderClip(idx) {
   busyKeys.add('kie_' + idx); renderStudio();
   try {
     const clip = active.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', active.engine, (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', settings.kieVideoEngine || active.engine, (taskId) => {
       active.renderResults[idx] = { state: 'generating', taskId }; saveProject(true); renderStudio();
     });
     active.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
@@ -2968,7 +2998,7 @@ async function kieRenderCat(idx) {
   busyKeys.add('kiecat_' + idx); renderCatStudio();
   try {
     const clip = c.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', c.engine, (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', settings.kieVideoEngine || c.engine, (taskId) => {
       c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
     });
     c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
@@ -4507,8 +4537,18 @@ function textSettingsHTML() {
       <div><label for="textModel-${id}">Model (tinggal pilih)</label>${modelSelectHTML(id)}</div></div>
       <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name}. Key hanya disimpan di memori tab, masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
     <p class="status-txt">Semua AI penulis di atas mengikuti Otak Cerita &amp; Prompt yang sudah terpasang di tool. Gambar tetap memakai Gemini.</p></section>
-  <section class="card sub mt-12"><h4>🎬 2 · Render Video (kie.ai)</h4>
-    <p class="status-txt">Tombol Render Video di tiap klip memakai engine yang dipilih di proyek: <b>Muse Video 2</b> (±US$0,03/detik), <b>Seedance 2.6 Flash</b>, <b>Veo 3.1</b> (±8 detik), atau <b>Kling AI</b>. Semua memakai kie.ai API Key yang sama di bawah, dan biaya selalu dikonfirmasi sebelum render. Engine default dan durasi default dipilih di kolom bawah.</p></section>`;
+  <section class="card sub mt-12"><h4>🎬 2 · Model Video (Render via kie.ai)</h4>
+    <label for="kieVideoEngineChoice">Model video untuk tombol Render Video di semua klip</label>
+    <select id="kieVideoEngineChoice">
+      ${[['muse','Muse Video 2 (Meta) — ±US$0,03/detik, 4–30 detik, ada suara'],['seedance25','Seedance 2.6 Flash (ByteDance) — cepat'],['veo31','Veo 3.1 (Google) — ±8 detik'],['higgsfield','Kling AI — 5–15 detik']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
+    </select>
+    <p class="status-txt">Pilihan ini berlaku untuk semua render, tidak perlu memilih lagi saat membuat judul/proyek. Biaya selalu dikonfirmasi sebelum render, dipotong dari saldo kie.ai yang sama.</p></section>
+  <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
+    <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
+    <select id="imageProviderChoice">
+      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 via kie.ai — terbaru'],['kie:nano-banana-2-1','Nano Banana 2.1 via kie.ai — murah'],['kie:nano-banana-pro','Nano Banana Pro via kie.ai'],['kie:gpt-image-2-text-to-image','GPT Image 2 via kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro via kie.ai']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
+    </select>
+    <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>`;
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
@@ -4530,6 +4570,8 @@ function saveTextFields() {
     settings.textModels[id] = $('textModel-'+id).value.trim() || TEXT_SERVICES[id].model;
   }
   settings.textModels.kieclaude = $('textModel-kieclaude')?.value.trim() || TEXT_SERVICES.kieclaude.model;
+  if ($('kieVideoEngineChoice')) settings.kieVideoEngine = $('kieVideoEngineChoice').value;
+  if ($('imageProviderChoice')) settings.imageProvider = $('imageProviderChoice').value;
 }
 async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=false}) {
   const service = TEXT_SERVICES[id], model = serviceModel(id), key = id === 'kieclaude' ? (settings.kieApiKey || '').trim() : sessionTextKeys.get(id);
