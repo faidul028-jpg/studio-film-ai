@@ -4127,7 +4127,7 @@ function renderVault() {
                   <button class="btn xs danger" onclick="deleteVaultActor(${i})">✕</button>
                 </div>
               </div>
-              ${img ? `<img src="${img}" class="img-preview" style="max-width:160px" onclick="openImageLightbox('${img}','${esc(a.name)}')" />` : ''}
+              ${img ? `<img src="${img}" class="img-preview" style="max-width:160px" onclick="openImageLightbox('${img}','${esc(a.name)}')" /><div class="row mt-8"><button class="btn xs good" onclick="downloadDataUrl('${esc(a.name).replace(/[^a-zA-Z0-9]/g,'_')}.png', previewImages['${imgKey}'])">⬇ Unduh Gambar</button></div>` : ''}
             </div>
           `;
         }).join('')}
