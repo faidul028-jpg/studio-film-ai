@@ -1503,15 +1503,29 @@ function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
     <div class="hero">
-      <div class="card-kicker">AI CONTENT STUDIO PRO — DIRECTOR'S CUT EDITION</div>
-      <h2>Siapkan Film AI yang Luwes dan Terarah, Lalu Buat Videonya di Situs Pilihanmu.</h2>
-      <p>Fokus pada persiapan produksi: <b>13 Genre Film</b>, <b>naskah dan storyboard</b>, <b>prompt per klip</b>, <b>Auto-Kunci Wajah</b>, <b>Bedah Video MP4</b>, dan <b>Drama Kucing</b>. Salin atau ekspor paketnya, lalu buat video di Muse atau situs video lain.</p>
-      <div class="row mt-18">
-        <button class="btn primary" onclick="createHumanProject('director')">🎬 Mode Sutradara Pro (9:16) →</button>
-        <button class="btn good" onclick="createHumanProject('longform')">🎥 Video Panjang YouTube (16:9)</button>
-        <button class="btn" onclick="switchView('cat')">🐈 Studio Drama Kucing</button>
-        <button class="btn" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
+      <div class="card-kicker">AI CONTENT STUDIO PRO</div>
+      <h2>Mau buat apa hari ini?</h2>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p>
+      <div class="grid-3 mt-18">
+        <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
+          <div style="font-size:44px">🐱</div><h3>Buat Video Kucing</h3>
+          <p class="status-txt">Drama kucing lucu &amp; menyentuh, siap upload Facebook</p>
+        </div>
+        <div class="card mode-card" onclick="createHumanProject('director')" style="cursor:pointer;text-align:center;padding:26px 16px">
+          <div style="font-size:44px">🎬</div><h3>Buat Video Cerita</h3>
+          <p class="status-txt">Drama manusia vertikal untuk Reels &amp; TikTok</p>
+        </div>
+        <div class="card mode-card" onclick="switchView('analyze')" style="cursor:pointer;text-align:center;padding:26px 16px">
+          <div style="font-size:44px">🔥</div><h3>Tiru Video Viral</h3>
+          <p class="status-txt">Upload video viral, dibuatkan versi orisinalnya</p>
+        </div>
       </div>
+      <div class="row mt-18" style="justify-content:center;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="switchView('vault')">🧑‍🎨 Buat Karakter Sendiri</button>
+        <button class="btn" onclick="switchView('settings')">🤖 Ngobrol dengan Agen</button>
+        <button class="btn" onclick="switchView('projects')">📂 Proyek Saya</button>
+      </div>
+      <p class="status-txt mt-12" style="text-align:center">Alurnya selalu sama: <b>1 Tulis Ide → 2 AI Buat Cerita → 3 Klik Buat Videonya → 4 Unduh &amp; Upload</b></p>
     </div>
 
     ${!keyCount && textService()==='gemini' ? `
