@@ -887,7 +887,7 @@ let customSpaces = [];
 let vault = { actors: [], locations: [] };
 let previewImages = {};
 
-let currentView = 'home';
+let currentView = localStorage.getItem('studio_last_view') || 'home';
 let active = null;
 let activeCat = null;
 let activeCustom = null;
@@ -1562,7 +1562,7 @@ function updateNavCounts() {
 function switchView(view) {
   if (currentView === 'studio' && active) saveCurrentStageInputs();
   if (currentView === 'cat' && activeCat) saveCatStageInputs();
-  currentView = view;
+  currentView = view; try{localStorage.setItem('studio_last_view',view);}catch{}
   const titles = {
     home: 'Beranda Hub',
     studio: '🎬 Studio Drama Manusia',
