@@ -811,6 +811,7 @@ const CUSTOM_TEMPLATES = [
 let legacyExtras = {};
 let settings = {
   apiKeysText: '',
+  kieApiKey: '',
   activeKeyIndex: 0,
   preferredModel: 'gemini-3-flash-preview',
   defaultEngine: 'muse',
@@ -2685,6 +2686,7 @@ function stage4HTML() {
                   ${busyKeys.has('vp_' + idx) ? '<span class="spin"></span>' : '✦'} Generate Prompt
                 </button>
                 <button class="btn xs good" onclick="copyText(active.videoPrompts[${idx}],'Prompt Klip ${idx + 1}')">📋 Salin</button>
+                <button class="btn xs primary" onclick="kieRenderClip(${idx})" ${busyKeys.has('kie_' + idx) ? 'disabled' : ''} title="Render video langsung via kie.ai (Muse Video 2)">${busyKeys.has('kie_' + idx) ? '<span class="spin"></span> Merender...' : '🎬 Render Video'}</button>
                 <button class="btn xs" onclick="renderClipKeyframeAI(${idx})" ${busyKeys.has('kf_' + idx) ? 'disabled' : ''} title="Render Gambar Keyframe Start Frame">
                   ${busyKeys.has('kf_' + idx) ? '<span class="spin"></span>' : '🖼'} Keyframe
                 </button>
@@ -2696,6 +2698,7 @@ function stage4HTML() {
               ${c.dialog ? `<br><b>💬 Dialog/VO:</b> "${esc(c.dialog)}"` : ''}
             </div>
 
+            ${kieResultHTML(active.renderResults?.[idx], 'clip', idx)}
             <div class="grid-4" style="margin-bottom:8px">
               <div>
                 <label style="margin-top:0">Kamera</label>
@@ -2841,6 +2844,91 @@ async function generateAllVideosAI() {
   } finally { busyKeys.delete('all-vid'); renderStudio(); }
 }
 
+
+/* ===== RENDER VIDEO LANGSUNG VIA kie.ai (Muse Video 2) ===== */
+function kieResultHTML(r, kind, idx) {
+  if (!r) return '';
+  if (r.state === 'generating') return `<div class="notice info mt-8">⏳ Sedang dirender di kie.ai (${esc(r.taskId || '')})... biasanya 1-3 menit. Jangan tutup halaman ini.</div>`;
+  if (r.state === 'fail') return `<div class="notice error mt-8">Render gagal: ${esc(r.error || 'tidak diketahui')}</div>`;
+  if (r.url) return `<div class="card sub mt-8"><video controls playsinline style="width:100%;max-height:480px;border-radius:10px;background:#000" src="${esc(r.url)}"></video>
+    <div class="row mt-8"><a class="btn xs good" href="${esc(r.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a>
+    <button class="btn xs ${r.verdict==='layak'?'good':''}" onclick="kieVerdict('${kind}',${idx},'layak')">✓ Layak Upload</button>
+    <button class="btn xs ${r.verdict==='tidak'?'danger':''}" onclick="kieVerdict('${kind}',${idx},'tidak')">✗ Belum Layak</button>
+    <span class="meta">Hasil kie.ai disimpan ±14 hari — unduh segera.</span></div></div>`;
+  return '';
+}
+function kieVerdict(kind, idx, verdict) {
+  const proj = kind === 'cat' ? activeCat : active;
+  if (!proj) return;
+  proj.renderResults = proj.renderResults || {};
+  if (proj.renderResults[idx]) proj.renderResults[idx].verdict = verdict;
+  if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
+  showToast(verdict === 'layak' ? 'Dicatat: layak upload ✓' : 'Dicatat: belum layak', 'good');
+}
+async function kieCreateAndPoll(prompt, duration, ratio, onState) {
+  const key = (settings.kieApiKey || '').trim();
+  if (!key) throw new Error('Isi kie.ai API Key di ⚙ Pengaturan dulu, lalu Simpan.');
+  const dur = Math.max(4, Math.min(30, Math.round(Number(duration) || 10)));
+  const cost = (dur * 0.03).toFixed(2);
+  if (!confirm(`Render video ${dur} detik via kie.ai?\nPerkiraan biaya ±US$${cost} dari saldo kie.ai kamu.`)) throw new Error('Dibatalkan.');
+  const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'muse/video-2-0', input: { prompt, ratio: ratio || '9:16', duration: dur, resolution: '720p' } })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (j.code !== 200 || !j.data?.taskId) throw new Error('kie.ai menolak: ' + (j.msg || res.status));
+  const taskId = j.data.taskId;
+  if (onState) onState(taskId);
+  for (let i = 0; i < 100; i++) {
+    await new Promise(r => setTimeout(r, 6000));
+    const q = await fetch('https://api.kie.ai/api/v1/jobs/recordInfo?taskId=' + encodeURIComponent(taskId), { headers: { 'Authorization': 'Bearer ' + key } });
+    const qj = await q.json().catch(() => ({}));
+    const d = qj.data || {};
+    if (d.state === 'success') {
+      let urls = [];
+      try { urls = JSON.parse(d.resultJson || '{}').resultUrls || []; } catch {}
+      if (!urls[0]) throw new Error('Render selesai tapi URL video kosong.');
+      return { url: urls[0], taskId };
+    }
+    if (d.state === 'fail') throw new Error(d.failMsg || 'Render gagal di kie.ai.');
+  }
+  throw new Error('Render terlalu lama (>10 menit). Cek riwayat di kie.ai, task: ' + taskId);
+}
+async function kieRenderClip(idx) {
+  const prompt = (active.videoPrompts[idx] || '').trim();
+  if (!prompt) return showToast('Generate prompt klip ini dulu.', 'warn');
+  active.renderResults = active.renderResults || {};
+  busyKeys.add('kie_' + idx); renderStudio();
+  try {
+    const clip = active.storyboard[idx] || {};
+    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', (taskId) => {
+      active.renderResults[idx] = { state: 'generating', taskId }; saveProject(true); renderStudio();
+    });
+    active.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, at: Date.now() };
+    clip.status = 'done';
+    showToast('Video klip ' + (idx + 1) + ' jadi! 🎬', 'good');
+  } catch (e) {
+    if (e.message !== 'Dibatalkan.') { active.renderResults[idx] = { state: 'fail', error: e.message }; showToast(e.message, 'error'); }
+  } finally { busyKeys.delete('kie_' + idx); saveProject(true); renderStudio(); }
+}
+async function kieRenderCat(idx) {
+  const c = activeCat; if (!c) return;
+  const prompt = (c.videoPrompts[idx] || '').trim();
+  if (!prompt) return showToast('Generate prompt klip ini dulu.', 'warn');
+  c.renderResults = c.renderResults || {};
+  busyKeys.add('kiecat_' + idx); renderCatStudio();
+  try {
+    const clip = c.storyboard[idx] || {};
+    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', (taskId) => {
+      c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
+    });
+    c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, at: Date.now() };
+    showToast('Video kucing klip ' + (idx + 1) + ' jadi! 🎬', 'good');
+  } catch (e) {
+    if (e.message !== 'Dibatalkan.') { c.renderResults[idx] = { state: 'fail', error: e.message }; showToast(e.message, 'error'); }
+  } finally { busyKeys.delete('kiecat_' + idx); saveCatProject(true); renderCatStudio(); }
+}
 
 async function renderClipKeyframeAI(idx) {
   saveCurrentStageInputs();
@@ -3308,6 +3396,8 @@ function catStage6HTML(c) {
         </div>
         <p class="status-txt" style="margin:6px 0 0">${esc((b.action || '') + ' ' + (b.reaction || '')).slice(0, 220)}</p>
         <textarea class="mono mt-8" style="min-height:110px" placeholder="Prompt video klip ${idx + 1}..." onchange="activeCat.videoPrompts[${idx}]=this.value; ensurePromptMeta(activeCat)['video_${idx}']=promptFingerprint([activeCat.engine, activeCat.aspect, activeCat.visualStyle, activeCat.cats, activeCat.storyboard[${idx}]]); saveCatProject(true);">${esc(c.videoPrompts[idx] || '')}</textarea>
+        <div class="row mt-8"><button class="btn xs primary" onclick="kieRenderCat(${idx})" ${busyKeys.has('kiecat_' + idx) ? 'disabled' : ''}>${busyKeys.has('kiecat_' + idx) ? '<span class="spin"></span> Merender...' : '🎬 Render Video (kie.ai)'}</button></div>
+        ${kieResultHTML(c.renderResults?.[idx], 'cat', idx)}
       </div>`;
     }).join('')}`;
 }
@@ -4142,6 +4232,9 @@ function renderSettings() {
         <button class="btn xs ghost" id="toggleKeyBtn" onclick="toggleKeyMaskUI()">👁 Tampilkan</button>
       </div>
       <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Tempel Gemini API Key dari Google AI Studio untuk GitHub Pages / HP. Di Canvas, kosongkan hanya bila autentikasi Canvas tersedia...">${esc(settings.apiKeysText)}</textarea>
+      <label>🎬 kie.ai API Key (Render Video Muse Video 2 langsung di tool · tersimpan hanya di browser ini)</label>
+      <input id="setKieKey" type="password" class="mono" placeholder="Tempel API key dari kie.ai (menu API Keys)" value="${esc(settings.kieApiKey || '')}" />
+      <div class="notice info mt-8">Biaya render Muse Video 2 di kie.ai ±US$0,03/detik (20 dtk ≈ Rp10 ribu), dipotong dari saldo kie.ai kamu. Key tidak dikirim ke mana pun selain api.kie.ai. Jangan bagikan key ini; bila tool dijual, pembeli wajib memakai key mereka sendiri.</div>
 
       <div class="grid-2 mt-12">
         <div>
@@ -4201,6 +4294,7 @@ function toggleKeyMaskUI() {
 function saveSettingsUI() {
   saveTextFields();
   settings.apiKeysText = $('setApiKeys')?.value || '';
+  settings.kieApiKey = ($('setKieKey')?.value || '').trim();
   settings.preferredModel = $('setModel')?.value || 'gemini-3-flash-preview';
   settings.monetizationSafe = $('setMonet')?.value === '1';
   settings.defaultEngine = $('setDefEng')?.value || 'muse';
@@ -4235,7 +4329,7 @@ async function exportBackupJSON(){
  try{
   await ImageStore.loadAll();const prefs={...settings};
   for (const k of ['videoProvider','videoKeys','videoApiKey','legacyVideoKeyProvider','customVideoEndpoint','videoEndpoint','videoModelId','defaultTtsVoice']) delete prefs[k];
-  if(!$('backupKeys')?.checked) delete prefs.apiKeysText;
+  if(!$('backupKeys')?.checked) { delete prefs.apiKeysText; delete prefs.kieApiKey; }
   const studioMediaV1={images:{...previewImages}};
   downloadFile(`ai_studio_backup_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({...legacyExtras,settings:prefs,projects,catProjects,customSpaces,vault,studioMediaV1}), 'application/json');showToast('Backup proyek dan media diunduh.','good');
  }catch(e){showToast('Backup gagal: '+e.message,'error')}
