@@ -4049,8 +4049,50 @@ function sendV2PToStudio() {
 }
 
 /* ================= VIEW: BANK AKTOR & LOKASI ================= */
+async function createCustomCharacter(btn) {
+  const idea = ($('charIdea')?.value || '').trim();
+  if (!idea) return showToast('Tulis ide karakternya dulu.', 'warn');
+  const type = $('charType')?.value || 'manusia';
+  const style = $('charStyle')?.value || 'lucu dan menggemaskan';
+  busyKeys.add('charcreate'); renderVault();
+  try {
+    const raw = await callGeminiText({
+      jsonMode: true,
+      prompt: 'Buatkan satu karakter orisinal unik untuk konten video pendek Indonesia. Jenis: ' + type + '. Gaya: ' + style + '. Ide pengguna: ' + idea + '\nKarakter harus mudah diingat, punya ciri fisik sangat khas yang bisa dikunci sama persis di semua video, kepribadian jelas, dan satu kalimat khas. Balas JSON ketat: {"name":"","ageGender":"","faceHair":"ciri wajah/badan sangat spesifik","clothing":"pakaian/aksesori tetap","role":"peran dan kepribadian","distinctive":"ciri paling unik + kalimat khas","imagePrompt":"English character sheet prompt: full body, front view, plain background, exact traits, style"}'
+    });
+    const d = extractJSON(raw);
+    const actor = { id: uid('va'), name: d.name || 'Karakter Baru', ageGender: d.ageGender || type, faceHair: d.faceHair || '', clothing: d.clothing || '', role: d.role || '', distinctive: d.distinctive || '' };
+    vault.actors.unshift(actor); persistAll();
+    showToast('Karakter ' + actor.name + ' jadi! Membuat gambarnya...', 'good');
+    try {
+      const img = await callGeminiImage({ prompt: d.imagePrompt || (actor.name + ', ' + actor.faceHair + ', ' + actor.clothing), aspect: '3:4' });
+      previewImages['vault_actor_' + actor.id] = img; persistAll();
+    } catch (e) { showToast('Karakter tersimpan, gambar gagal: ' + e.message + ' Klik Generate Wajah untuk coba lagi.', 'warn'); }
+  } catch (e) { showToast('Gagal membuat karakter: ' + e.message, 'error'); }
+  finally { busyKeys.delete('charcreate'); renderVault(); }
+}
 function renderVault() {
   $('appContent').innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-kicker">Buat Karakter Sendiri</div>
+      <h3>🧑‍🎨 Studio Karakter Unik</h3>
+      <p class="status-txt">Tulis ide karakter apa saja: manusia lucu, kucing, hewan, robot, benda hidup, monster imut. AI membuatkan nama, ciri fisik yang dikunci, pakaian, kepribadian, kalimat khas, dan gambar karakternya. Tersimpan di Bank Aktor dan bisa dipakai di semua proyek.</p>
+      <label>Ide Karakter</label>
+      <textarea id="charIdea" placeholder="Contoh: kucing oranye gemuk pakai peci, sok jadi juragan warung, selalu bilang 'sabar, rezeki tidak kemana'..." style="min-height:64px"></textarea>
+      <div class="grid-3 mt-8">
+        <div><label>Jenis</label><select id="charType">
+          <option value="manusia">Manusia</option><option value="kucing">Kucing</option>
+          <option value="hewan lain">Hewan Lain</option><option value="robot/benda hidup">Robot / Benda Hidup</option>
+          <option value="monster imut">Monster Imut</option><option value="bebas, AI yang menentukan">Bebas (AI menentukan)</option>
+        </select></div>
+        <div><label>Gaya</label><select id="charStyle">
+          <option value="lucu dan menggemaskan">Lucu Menggemaskan</option><option value="realistis seperti foto HP">Realistis Foto HP</option>
+          <option value="sinematik">Sinematik</option><option value="kartun 3D">Kartun 3D</option>
+          <option value="konyol berlebihan">Konyol Berlebihan</option><option value="keren dan berwibawa">Keren Berwibawa</option>
+        </select></div>
+        <div><label>&nbsp;</label><button class="btn ai" style="width:100%" onclick="createCustomCharacter(this)" ${busyKeys.has('charcreate') ? 'disabled' : ''}>${busyKeys.has('charcreate') ? '<span class="spin"></span> Membuat...' : '✦ Buat Karakter + Gambarnya'}</button></div>
+      </div>
+    </div>
     <div class="grid-2">
       <div class="card">
         <div class="card-head">
@@ -4072,6 +4114,8 @@ function renderVault() {
                 <div>
                   <strong>${esc(a.name)}</strong> <span class="meta">${esc(a.ageGender || '')}</span>
                   <span class="status-txt">${esc(a.faceHair || '')} · ${esc(a.clothing || '')}</span>
+                  ${a.distinctive ? `<span class="status-txt" style="color:#ffd479">⭐ ${esc(a.distinctive)}</span>` : ''}
+                  ${a.role ? `<span class="status-txt">${esc(a.role)}</span>` : ''}
                 </div>
                 <div class="row">
                   <button class="btn xs good" onclick="addVaultActorToActive(${i})">→ Pakai</button>
