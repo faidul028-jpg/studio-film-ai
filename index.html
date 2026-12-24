@@ -4202,7 +4202,7 @@ function renderVideoPro(){
   const m=KIE_MODELS[vpState.model]||{};
   const durs=[5,8,10,15,20,30,45,60].filter(d=>d<=(m.maxDur||15));
   if(!durs.includes(vpState.dur)) vpState.dur=durs[durs.length-1]||5;
-  $('app').innerHTML = `
+  $('appContent').innerHTML = `
   <div class="card">
     <h2 style="margin-top:0">🎬 Studio Video Pro</h2>
     <p class="status-txt">Pilih jenis pekerjaan, pilih model sesuai keahliannya, atur resolusi dan durasi, lihat biaya, baru render. Kredit tidak terpotong sebelum Bang klik Buat Videonya.</p>
