@@ -3233,7 +3233,7 @@ async function kieRenderCat(idx) {
   busyKeys.add('kiecat_' + idx); renderCatStudio();
   try {
     const clip = c.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', settings.kieVideoEngine || c.engine, (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', c.renderModel || settings.kieVideoEngine || c.engine, (taskId) => {
       c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
     });
     c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
@@ -3709,6 +3709,8 @@ function catStage6HTML(c) {
         </div>
         <p class="status-txt" style="margin:6px 0 0">${esc((b.action || '') + ' ' + (b.reaction || '')).slice(0, 220)}</p>
         <textarea class="mono mt-8" style="min-height:110px" placeholder="Prompt video klip ${idx + 1}..." onchange="activeCat.videoPrompts[${idx}]=this.value; ensurePromptMeta(activeCat)['video_${idx}']=promptFingerprint([activeCat.engine, activeCat.aspect, activeCat.visualStyle, activeCat.cats, activeCat.storyboard[${idx}]]); saveCatProject(true);">${esc(c.videoPrompts[idx] || '')}</textarea>
+        <label class="mt-8">Model Video (pilih dulu sebelum render)</label>
+        <select onchange="activeCat.renderModel=this.value; saveCatProject(true);">${[...KIE_MODELS].sort((a,b)=>(b.costPerSec||0)-(a.costPerSec||0)).map(m=>`<option value="${m.id}" ${(c.renderModel||settings.kieVideoEngine||'muse')===m.id?'selected':''}>${esc(m.label)}${m.costPerSec?` · ±${Math.round(m.costPerSec/0.005)} kredit/detik`:''} · maks ${m.maxDur} dtk</option>`).join('')}</select>
         <div class="row mt-8"><button class="btn xs primary" onclick="kieRenderCat(${idx})" ${busyKeys.has('kiecat_' + idx) ? 'disabled' : ''}>${busyKeys.has('kiecat_' + idx) ? '<span class="spin"></span> Merender...' : '🎬 Render Video (kie.ai)'}</button></div>
         ${kieResultHTML(c.renderResults?.[idx], 'cat', idx)}
       </div>`;
