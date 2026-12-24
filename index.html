@@ -4548,7 +4548,53 @@ function textSettingsHTML() {
     <select id="imageProviderChoice">
       ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 via kie.ai — terbaru'],['kie:nano-banana-2-1','Nano Banana 2.1 via kie.ai — murah'],['kie:nano-banana-pro','Nano Banana Pro via kie.ai'],['kie:gpt-image-2-text-to-image','GPT Image 2 via kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro via kie.ai']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
-    <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>`;
+    <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
+  <section class="card sub mt-12"><h4>🤖 4 · Agen Chat (ngobrol &amp; buat video)</h4>
+    <p class="status-txt">Ngobrol dengan AI penulis yang dipilih di bagian 1. Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya dengan model video bagian 2.</p>
+    <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama kucing 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
+    <div id="agentChatActions">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Render Video dari Prompt Agen</button>` : ''}</div>
+    <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen..." style="min-height:64px"></textarea>
+    <div class="row mt-8"><button class="btn primary" onclick="sendAgentChat(this)">Kirim ke Agen</button>
+    <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';renderSettings()">Bersihkan Obrolan</button></div></section>`;
+}
+let agentChatHistory = [];
+let agentLastPrompt = '';
+async function sendAgentChat(btn) {
+  const input = $('agentChatInput');
+  const text = (input?.value || '').trim();
+  if (!text) return showToast('Tulis pesan dulu.', 'warn');
+  saveTextFields(); persistAll();
+  agentChatHistory.push({ role: 'user', text });
+  if (btn) { btn.disabled = true; btn.textContent = 'Agen berpikir...'; }
+  renderSettings();
+  try {
+    const convo = agentChatHistory.map(m => (m.role === 'user' ? 'Pengguna: ' : 'Agen: ') + m.text).join('\n\n');
+    const reply = await callGeminiText({
+      system: 'Kamu adalah agen kreatif di dalam AI Content Studio Pro. Ngobrol dalam bahasa Indonesia sederhana dan ramah. Bantu pengguna membuat ide, cerita, naskah, dan prompt video yang layak upload. Kalau pengguna meminta video atau prompt video, akhiri jawaban dengan satu prompt video final berbahasa Inggris dalam format shot list bernomor dengan rentang waktu, dibungkus persis seperti ini:\n```prompt\n...prompt...\n```\nPrompt harus satu klip utuh 15-20 detik kecuali pengguna meminta durasi lain, karakter konsisten, satu aksi utama per shot, dialog dalam tanda kutip dengan nama pembicara, suara mengikuti perilaku, tanpa teks/subtitle/logo/watermark.',
+      prompt: convo + '\n\nBalas pesan pengguna terakhir.'
+    });
+    const clean = String(reply || '').trim();
+    agentChatHistory.push({ role: 'agent', text: clean });
+    const m = clean.match(/```prompt\s*([\s\S]*?)```/);
+    if (m) agentLastPrompt = m[1].trim();
+  } catch (e) {
+    agentChatHistory.push({ role: 'agent', text: '⚠ ' + (e.message || String(e)) });
+  }
+  renderSettings();
+  const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
+}
+async function agentRenderVideo(btn) {
+  if (!agentLastPrompt) return showToast('Belum ada prompt dari agen.', 'warn');
+  const dur = Number(settings.defaultDuration) || 15;
+  if (btn) { btn.disabled = true; btn.textContent = 'Merender video...'; }
+  try {
+    const out = await kieCreateAndPoll(agentLastPrompt, dur, '9:16', settings.kieVideoEngine || 'muse', () => {});
+    agentChatHistory.push({ role: 'agent', text: '🎬 Video jadi (' + out.model + '): ' + out.url });
+  } catch (e) {
+    if (e.message !== 'Dibatalkan.') agentChatHistory.push({ role: 'agent', text: '⚠ Render gagal: ' + e.message });
+  }
+  renderSettings();
+  const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
