@@ -3913,9 +3913,10 @@ function renderAnalyzer() {
               <strong>Hasil Bedah: ${esc(r.title || 'Proyek Bedah Video')}</strong>
               <span class="status-txt" style="color:#8ff8ca">Siap dikirim langsung ke Studio Produksi Drama Manusia!</span>
             </div>
-            <button class="btn primary small" onclick="sendV2PToStudio()">🎬 Kirim ke Studio Produksi →</button>
+            <span class="row">${r.finalPrompt ? `<button class="btn good small" onclick="renderV2PDirect(this)">🎬 Render Langsung</button>` : ''}<button class="btn primary small" onclick="sendV2PToStudio()">🎬 Kirim ke Studio Produksi →</button></span>
           </div>
           <pre style="white-space:pre-wrap;font-size:12.5px;margin-top:10px;color:#eadde5">${esc(r.storyText || '')}</pre>
+          ${r.renderedUrl ? `<video src="${esc(r.renderedUrl)}" controls style="max-width:320px;border-radius:12px;margin-top:10px"></video><div class="row mt-8"><a class="btn small" href="${esc(r.renderedUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div>` : ''}
         </div>
       ` : ''}
     </div>
@@ -3996,8 +3997,14 @@ Balas JSON ketat: {"title":"","idea":"","filmPreset":"karma","location":{"name":
       `JUDUL: ${d.title}`,
       `IDE: ${d.idea}`,
       `LOKASI: ${d.location?.name || '-'} (${d.location?.timeWeather || ''})`,
+      `\n🎯 HOOK 3 DETIK: ${d.hookAnalysis || '-'}`,
+      `🔥 KENAPA VIRAL: ${d.whyViral || '-'}`,
+      `💛 MOMEN EMOSI: ${d.emotionBeats || '-'}`,
+      `🗣 DIALOG TERDENGAR: ${d.dialogHeard || '-'}`,
+      `⏱ DURASI TARGET: ${d.targetDuration || 20} detik`,
       `\n=== STORYBOARD (${(d.storyboard || []).length} KLIP) ===`,
-      ...(d.storyboard || []).map((b, i) => `KLIP ${String(i + 1).padStart(2, '0')} (${b.role || ''}):\n- Aksi: ${b.action}\n- Reaksi/Akhir: ${b.reaction || b.endFrame || ''}\n- Dialog: ${b.dialog || '-'}`)
+      ...(d.storyboard || []).map((b, i) => `KLIP ${String(i + 1).padStart(2, '0')} [${b.timeRange || ''}] (${b.role || ''}):\n- Kamera: ${b.camera || '-'}\n- Aksi: ${b.action}\n- Reaksi/Akhir: ${b.reaction || b.endFrame || ''}\n- Dialog: ${b.dialog || '-'}`),
+      d.finalPrompt ? `\n=== PROMPT VIDEO FINAL (siap render) ===\n${d.finalPrompt}` : ''
     ].join('\n');
     v2pState.result = d;
     showToast('Bedah video selesai! Klik "Kirim ke Studio Produksi".', 'good');
@@ -4005,6 +4012,19 @@ Balas JSON ketat: {"title":"","idea":"","filmPreset":"karma","location":{"name":
   finally { busyKeys.delete('v2p'); renderAnalyzer(); }
 }
 
+async function renderV2PDirect(btn) {
+  const r = v2pState.result;
+  if (!r?.finalPrompt) return showToast('Hasil bedah belum punya prompt final.', 'warn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Merender...'; }
+  try {
+    const out = await kieCreateAndPoll(r.finalPrompt, Number(r.targetDuration) || 20, '9:16', settings.kieVideoEngine || 'muse', () => {});
+    r.renderedUrl = out.url;
+    showToast('Video hasil bedah jadi! 🎬', 'good');
+  } catch (e) {
+    if (e.message !== 'Dibatalkan.') showToast('Render gagal: ' + e.message, 'error');
+  }
+  renderAnalyzer();
+}
 function sendV2PToStudio() {
   const r = v2pState.result;
   if (!r) return;
