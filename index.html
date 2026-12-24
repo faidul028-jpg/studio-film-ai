@@ -1156,8 +1156,44 @@ function getApiKeysList() {
     .filter((k) => k.length > 10);
 }
 
+
+/* ===== OTAK CERITA & PROMPT (inti kualitas tool) =====
+   Disuntikkan ke SEMUA panggilan AI teks: ide, hook, naskah, storyboard,
+   prompt gambar, prompt video, audit, viral kit. */
+const STORY_BRAIN = `OTAK CERITA & PROMPT — ATURAN WAJIB UNTUK SEMUA HASILMU:
+
+A. CERITA YANG LAYAK TONTON
+1. Lengkung lengkap selalu: MASALAH yang terlihat mata -> PERJUANGAN/PROSES yang masuk akal -> HASIL yang memuaskan -> EMOSI penutup. Dilarang cerita yang hanya satu kejadian lepas tanpa akibat.
+2. 3 detik pertama wajib konflik visual: penonton langsung paham siapa bermasalah dan apa taruhannya, tanpa perlu teks penjelasan.
+3. Satu video = satu masalah utama. Dilarang menumpuk subplot, tokoh baru di tengah, atau perpindahan lokasi tanpa sebab.
+4. Sebab-akibat harus terbaca tanpa suara (show, don't tell). Setiap aksi memicu reaksi yang terlihat di wajah/bahasa tubuh.
+5. Akhir harus membayar janji awal: twist boleh, asal disiapkan sejak awal, bukan muncul dari langit. Emosi terakhir jelas: lega, haru, lucu, atau kaget.
+6. Konteks Indonesia yang relatable: rumah biasa, warung, jalan kampung, tempat kerja sederhana. Hindari kemewahan dan latar generik luar negeri kecuali genre memintanya.
+
+B. TOKOH & KONTINUITAS
+7. Tokoh yang sama harus identik di semua klip: wajah, tubuh, pakaian, aksesori, posisi kiri-kanan. Sebutkan ciri tetapnya dengan kata yang sama persis setiap kali.
+8. Jumlah tokoh persis seperti yang ditetapkan. Dilarang tokoh tambahan, figuran mencuri perhatian, foto/poster/gambar tokoh di latar.
+9. Klip berikutnya mulai persis dari pose akhir, posisi, ekspresi, properti, kamera, dan cahaya akhir klip sebelumnya. Akhiri tiap klip dengan pose stabil yang mudah disambung.
+
+C. AKSI YANG BISA DIRENDER AI VIDEO
+10. Satu klip = satu aksi utama + satu reaksi. Dilarang rantai aksi panjang (jalan, ambil, jatuh, bangun, lari) dalam satu klip pendek.
+11. Aksi harus fisik, konkret, dan selesai dalam durasi klip. Hitung waktu nyata: dialog sekitar 2,2 kata per detik plus jeda napas.
+12. Gerak satu arah dan jelas. Hindari gerakan berbalik, memutar badan penuh, tangan saling bersilangan rumit, memegang benda kecil, dan interaksi jari yang detail — itu sumber glitch.
+13. Properti hanya yang dipakai cerita. Dilarang mengarang papan nama, badge, poster, atau teks terbaca di gambar.
+
+D. PROMPT VIDEO FINAL
+14. Prompt video ditulis bahasa Inggris, format daftar shot bernomor dengan rentang waktu yang jumlahnya sama dengan durasi klip: Shot 1 (0-5s): ... Shot 2 (5-12s): ...
+15. Tiap shot menyebut: kamera (satu gaya konsisten), siapa di posisi mana melakukan apa, reaksi wajah/tubuh, dan dialog persis dalam tanda kutip beserta nama pembicara.
+16. Urutan prompt: rasio & jenis rekaman -> lokasi & cahaya -> tokoh & posisi -> aksi sebab-akibat -> pose akhir stabil -> larangan (tanpa tokoh tambahan, tanpa teks/subtitle/logo/watermark) -> tag [Audio: ...].
+17. Suara mengikuti perilaku dan benda di adegan. Tanpa dialog tegaskan No human speech; tanpa musik tegaskan No music.
+18. Kata sifat sinematik kosong (cinematic, 8K, masterpiece) dilarang. Ganti dengan detail konkret: jenis kamera, arah cahaya, tekstur, jarak shot.
+
+E. DISIPLIN OUTPUT
+19. Ikuti format output yang diminta persis (JSON tetap JSON valid, tanpa teks di luar JSON).
+20. Jika aturan pengguna bertabrakan dengan aturan ini, utamakan keselamatan konten dan kejelasan cerita, lalu sebutkan penyesuaiannya secara singkat bila format memungkinkan.`;
+
 function getSystemSafetyAndBrain() {
-  const parts = [];
+  const parts = [STORY_BRAIN];
   if (settings.monetizationSafe) {
     parts.push('PANDUAN KONTEN RAMAH IKLAN: Semua tokoh wajib fiksi original (dilarang artis/tokoh publik asli), dilarang darah/gore/kekerasan ekstrem/bahaya pada anak, ramah iklan YouTube/TikTok/Facebook.');
   }
@@ -2194,7 +2230,7 @@ ATURAN KETAT DURASI & ANTI-ANEH (${dur} DETIK PER KLIP):
 1. ${paceRule}
 2. Hitung waktu bicara nyata (~2.2 kata per detik + jeda napas): dialog per klip WAJIB singkat <= ${maxW} kata (jika mode sfx, dialog kosong ""). Jika cerita panjang, BAGI rata ke ${count} klip — JANGAN memadatkan semua kejadian ke 1 klip!
 3. Prinsip Show, Don't Tell: tanpa suara pun penonton paham konfliknya.
-4. DILARANG mengulang aksi klip sebelumnya; endFrame Klip N wajib menyambung mulus ke Klip N+1.
+4. DILARANG mengulang aksi klip sebelumnya; endFrame Klip N wajib menyambung mulus ke Klip N+1.\n5. Lengkung cerita utuh tersebar ke semua klip: klip awal = masalah/hook, klip tengah = perjuangan/proses, klip akhir = hasil + emosi penutup. Dilarang menyelesaikan masalah di klip pertama lalu sisa klip hanya pengulangan.\n6. Tiap klip hanya SATU aksi utama + SATU reaksi; aksi harus fisik dan selesai dalam durasi klip.
 
 Balas JSON ketat:
 {
@@ -3576,14 +3612,14 @@ Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipD
 Cast look (keep identical in every shot):\n${looks}
 Opening frame: ${c.openingPrompt || '-'}
 Full storyboard in order: ${JSON.stringify(c.storyboard)}
-Write each video prompt as a standalone English shot, 45–70 words before the audio tag: aspect and recording type, location, exactly ${(c.cats||[]).length} named cast only with left/right positions, ONE trigger and ONE reaction only (maximum two beats; never chain walking, grabbing, falling and reacting in one clip), specific ears/eyes/body/paw expression, stable ending pose. Use only the corresponding storyboard clip; never import actions, characters, props or background animals/sounds from other clips, and never invent badges, signs, posters or readable text. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
+Write each video prompt as a standalone English shot list (Shot 1 (0-Xs): ... with time ranges adding up to the clip duration), ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} words before the audio tag: aspect and recording type, location, exactly ${(c.cats||[]).length} named cast only with left/right positions, ONE trigger and ONE reaction only (maximum two beats; never chain walking, grabbing, falling and reacting in one clip), specific ears/eyes/body/paw expression, stable ending pose. Use only the corresponding storyboard clip; never import actions, characters, props or background animals/sounds from other clips, and never invent badges, signs, posters or readable text. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
     const raw = await callGeminiText({ jsonMode: true, prompt: single
       ? `${base}\nWrite ONLY the prompt for clip ${only + 1} of ${n}. JSON {"prompt":"..."}`
       : `${base}\nWrite exactly ${n} prompts, one per storyboard clip, in order. JSON {"videoPrompts":["..."]}` });
     const d = extractJSON(raw), ok = (x) => typeof x === 'string' && x.trim();
     const catCheck = (t) => checkCatVideoPrompt(t, c);
     const fixCat = async (t) => repairPromptOnce(t.trim(), catCheck(t.trim()),
-      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris 45-70 kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
+      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris format daftar shot bernomor dengan rentang waktu, ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
     if (single) {
       if (!ok(d.prompt)) throw Error('Prompt klip belum lengkap. Coba lagi.');
       const fixed = await fixCat(d.prompt);
@@ -3639,7 +3675,7 @@ async function generateCatFullAI(){
       const raw=await callGeminiText({jsonMode:true,prompt:`Buat paket produksi berdasarkan ide ${c.idea}. ${catDirection(c)}
 Existing script and storyboard: ${JSON.stringify(priorOutline)}. Use relevant beats for this idea, adapt sound and clip count to the current selections. Preserve species, markings, face, clothing and cast order: ${JSON.stringify(c.cats)}.
 Exactly ${c.clipCount} storyboard rows and video prompts, each ${c.clipDuration}s at ${c.aspect||'9:16'} for ${getEngineObj(c.engine).short}. Give Indonesian production notes and stage directions. For each row give action, visible reaction, dialogue (or empty string), sound (English sound design including any exact spoken line in the selected language), and end-frame pose. Each next clip starts in the previous end state. Keep each clip achievable in the time available.
-Write a clean English 4:3 character sheet per animal in cast order, explicitly identifying species, then one ${c.aspect||'9:16'} English opening image prompt. Write each video prompt as a standalone English shot, 45–70 words before any audio tag: compress the visual style to at most 16 words (never copy the style description verbatim), state exactly ${c.cats.length} named cast only with left/right positions, ONE trigger and ONE reaction only, specific ears/eyes/body/paw expression, stable ending pose. Never invent extra characters, background animals, badges, signs, posters or readable text. Put sound in storyboard.sound. ${tags}
+Write a clean English 4:3 character sheet per animal in cast order, explicitly identifying species, then one ${c.aspect||'9:16'} English opening image prompt. Write each video prompt as a standalone English shot list (Shot 1 (0-Xs): ... with time ranges adding up to the clip duration), 50-260 words scaled to clip duration, before any audio tag: compress the visual style to at most 16 words (never copy the style description verbatim), state exactly ${c.cats.length} named cast only with left/right positions, ONE trigger and ONE reaction only, specific ears/eyes/body/paw expression, stable ending pose. Never invent extra characters, background animals, badges, signs, posters or readable text. Put sound in storyboard.sound. ${tags}
 JSON: {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog":"","sound":"...","endFrame":"..."}],"sheets":["..."],"openingPrompt":"...","videoPrompts":["..."]}`});
       const d=extractJSON(raw);checkCatPackage(d,c);
       if(!catProjects.includes(project))return;
