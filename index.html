@@ -737,9 +737,26 @@ const DIALOGUE_STYLES = [
 ];
 
 const AUDIO_MODES = [
-  { id: 'dialog', label: '🎙 Dialog Langsung (Native Lip-Sync + SFX)' },
-  { id: 'vo', label: '🔊 Voice Over / Narasi (Tanpa Lip-Sync)' },
-  { id: 'sfx', label: '🎵 Tanpa Dialog (Full Visual, Foley SFX & BGM)' }
+  { id: 'dialog', label: '🎙 Karakter Berbicara — bibir bergerak sesuai dialog' },
+  { id: 'vo', label: '🔊 Narator Bercerita — suara pencerita, bibir tidak bergerak' },
+  { id: 'sfx', label: '🔇 Tanpa Suara Orang — hanya suara benda & suasana' }
+];
+const MUSIC_MOODS = [
+  ['', '🎵 Musik: Otomatis dari cerita'],
+  ['soft emotional piano background music, low volume under dialogue', '🎹 Piano Lembut Menyentuh'],
+  ['cheerful light ukulele background music, low volume', '🌞 Ceria Ringan'],
+  ['tense suspense strings background music, low volume', '😨 Tegang / Horor'],
+  ['epic cinematic orchestral background music', '🎺 Epik Sinematik'],
+  ['funny playful cartoon background music, low volume', '🤣 Lucu Kartun'],
+  ['no background music at all, natural sound only', '🚫 Tanpa Musik']
+];
+const VOICE_STYLES = [
+  ['', '🗣 Suara: Otomatis dari karakter'],
+  ['warm natural Indonesian voices, clear pronunciation', 'Hangat & Jelas'],
+  ['deep authoritative male voice', 'Pria Berat Berwibawa'],
+  ['soft gentle female voice', 'Wanita Lembut'],
+  ['energetic young voices, fast and lively', 'Muda Semangat'],
+  ['old wise slow voice', 'Tua Bijak Pelan']
 ];
 
 
@@ -1955,7 +1972,7 @@ function stage0HTML() {
 
       <div class="grid-3 mt-8">
         <div>
-          <label>Mode Audio</label>
+          <label>Suara Video (Mode Audio)</label>
           <select id="pAudioMode" onchange="saveCurrentStageInputs(); saveProject(true);">
             ${AUDIO_MODES.map((a) => `<option value="${a.id}" ${active.audioMode === a.id ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}
           </select>
@@ -1964,6 +1981,18 @@ function stage0HTML() {
           <label>Bahasa / Gaya Dialog</label>
           <select id="pDialStyle" onchange="saveCurrentStageInputs(); saveProject(true);">
             ${DIALOGUE_STYLES.map((d) => `<option value="${esc(d)}" ${active.dialogueStyle === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label>Musik Latar</label>
+          <select id="pMusicMood" onchange="active.musicMood=this.value; saveProject(true);">
+            ${MUSIC_MOODS.map(([v,l]) => `<option value="${esc(v)}" ${(active.musicMood||'') === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label>Gaya Suara</label>
+          <select id="pVoiceStyle" onchange="active.voiceStyle=this.value; saveProject(true);">
+            ${VOICE_STYLES.map(([v,l]) => `<option value="${esc(v)}" ${(active.voiceStyle||'') === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -2889,11 +2918,12 @@ async function generateVideoPromptAI(idx) {
       ? 'WAJIB memanggil karakter dengan tag @Image1 (Nama), @Image2 (Nama).'
       : 'DILARANG KERAS menulis @Image1 atau @Image2 di dalam teks prompt! Gunakan nama + ciri fisik singkat yang bersih untuk Google Flow/Veo/Omni/Dola.';
 
-    const audioRule = active.audioMode === 'sfx'
+    const audioExtra = [active.musicMood, active.voiceStyle].filter(Boolean).join('; ');
+    const audioRule = (active.audioMode === 'sfx'
       ? 'No spoken dialogue. Include only crisp natural foley SFX matching the physical action.'
       : active.audioMode === 'vo'
       ? `No lip-sync. Voice Over in ${active.dialogueStyle} (<= ${maxW} words): "${clip.dialog || ''}".`
-      : (clip.dialog ? `Short spoken dialogue in ${active.dialogueStyle} (<= ${maxW} words, natural lip-sync): "${clip.dialog}".` : 'Natural ambient SFX only, no random speech.');
+      : (clip.dialog ? `Short spoken dialogue in ${active.dialogueStyle} (<= ${maxW} words, natural lip-sync): "${clip.dialog}".` : 'Natural ambient SFX only, no random speech.')) + (audioExtra ? ' ' + audioExtra + '.' : '');
 
     /* Kamera pilihan pengguna menang penuh; gaya kamera preset hanya untuk mode Auto,
        supaya tidak ada instruksi bertabrakan (mis. CCTV statis vs tracking dinamis). */
