@@ -3124,7 +3124,7 @@ function directorSuffix() {
 }
 function pickKieModel(duration, defaultId){
   return new Promise((resolve)=>{
-    const rows=Object.entries(KIE_MODELS).map(([id,c])=>{
+    const rows=Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>{
       const dur=Math.max(4,Math.min(c.maxDur,Math.round(Number(duration)||10)));
       const cost=c.costPerSec?`±US$${(dur*c.costPerSec).toFixed(2)} (${Math.round(dur*c.costPerSec/0.005)} kredit)`:'harga di kie.ai';
       return `<button class="btn" style="display:flex;justify-content:space-between;width:100%;margin:6px 0;${id===defaultId?'outline:2px solid #fff':''}" onclick="window.__kiePick('${id}')"><span>${esc(c.label)}${id===defaultId?' ⭐':''}</span><span>${dur} dtk · ${cost}</span></button>`;
