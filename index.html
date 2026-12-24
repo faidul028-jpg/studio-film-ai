@@ -1903,7 +1903,7 @@ function stage0HTML() {
           <div class="row mt-8">
             ${chars.map((c, i) => {
               const img = previewImages[`sheet_${active.id}_${i}`];
-              return `<span class="ref-chip">${img ? `<img src="${img}" onclick="openImageLightbox('${img}','${esc(c.name)}')" />` : '<span>👤</span>'}<span>${esc(c.name)}</span></span>`;
+              return `<span class="ref-chip">${img ? `<img src="${img}" onclick="openImageLightbox('${img}','${esc(c.name)}')" />` : '<span>👤</span>'}<span>${esc(c.name)}</span><button title="Hapus karakter ini dari proyek" onclick="removeProjectCharacter(${i})" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:13px;line-height:1">✕</button></span>`;
             }).join('')}
             <button class="btn xs good" onclick="generateIdeaFromCharsAI()" ${busyKeys.has('idea-char') ? 'disabled' : ''}>
               ${busyKeys.has('idea-char') ? '<span class="spin"></span>' : '✨'} Buat Ide Film Sesuai Karakter Ini (AI)
@@ -2139,9 +2139,20 @@ function openStage0VaultPicker() {
   `);
 }
 
+function removeProjectCharacter(idx) {
+  if (!active) return;
+  const removed = active.characters.splice(idx, 1)[0];
+  for (let i = idx; i < active.characters.length; i++) {
+    const next = previewImages[`sheet_${active.id}_${i + 1}`];
+    if (next) setPreviewImg(`sheet_${active.id}_${i}`, next);
+  }
+  saveProject(true); renderCurrentView();
+  showToast(`"${removed?.name || 'Karakter'}" dihapus dari proyek.`, 'good');
+}
 function addVaultActorToActive(vaultIdx) {
   const a = vault.actors[vaultIdx];
   if (!a || !active) return;
+  if (active.characters.some(c => c.name === a.name)) return showToast(`"${a.name}" sudah ada di proyek ini.`, 'warn');
   const newIdx = active.characters.length;
   active.characters.push({ name: a.name, ageGender: a.ageGender, faceHair: a.faceHair, clothing: a.clothing, role: a.role, distinctive: a.distinctive || '' });
   const vImg = previewImages[`vault_actor_${a.id}`];
@@ -2154,6 +2165,7 @@ function addVaultActorToCat(vaultIdx) {
   const a = vault.actors[vaultIdx];
   if (!a) return;
   if (!activeCat) { activeCat = newCatProjectObj('quick'); catProjects.unshift(activeCat); }
+  if (activeCat.cats.some(c => c.name === a.name)) { showToast(`"${a.name}" sudah ada di Drama Kucing.`, 'warn'); switchView('cat'); return; }
   const newIdx = activeCat.cats.length;
   activeCat.cats.push({ name: a.name, species: a.ageGender || 'Kucing', fur: a.faceHair || '', face: a.distinctive || '', outfit: a.clothing || '', trait: a.role || '' });
   const vImg = previewImages[`vault_actor_${a.id}`];
