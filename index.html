@@ -4478,28 +4478,41 @@ function textService() {
 function serviceModel(id) {
   return id === 'gemini' ? settings.preferredModel : settings.textModels?.[id] || TEXT_SERVICES[id].model;
 }
+const TEXT_MODEL_OPTIONS = {
+  kieclaude: [['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah (harian)'],['claude-opus-5-6','Claude Opus 5.6 — sangat pintar (andalan)'],['claude-fable-5','Claude Fable 5 — kelas tertinggi, paling mahal'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']],
+  claude: [['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-opus-5-6','Claude Opus 5.6'],['claude-fable-5','Claude Fable 5'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5']],
+  openai: [['gpt-4.1-mini','GPT-4.1 Mini — murah & cepat'],['gpt-4.1','GPT-4.1 — lebih pintar']]
+};
+function modelSelectHTML(id) {
+  const cur = serviceModel(id);
+  const opts = TEXT_MODEL_OPTIONS[id] || [];
+  const all = opts.some(([v]) => v === cur) ? opts : [[cur, cur], ...opts];
+  return `<select id="textModel-${id}">${all.map(([v,label])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
+}
 function textSettingsHTML() {
   const provider = textService();
-  return `<section class="card sub mt-12"><h4>Penyedia AI teks</h4>
-    <label for="textServiceChoice">Gunakan untuk ide, judul, naskah, storyboard, bedah visual, dan prompt</label>
+  return `<section class="card sub mt-12"><h4>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</h4>
+    <label for="textServiceChoice">Pilih AI penulis untuk ide, judul, naskah, storyboard, dan prompt</label>
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
+    <div id="textPanel-gemini" ${provider==='gemini'?'':'hidden'}>
+      <p class="status-txt">Gemini menulis cerita &amp; prompt memakai Gemini API Key di bawah. Model Gemini dipilih di kolom "Model Gemini Pilihan" di bawah.</p></div>
     <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
-      <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang sudah tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
-      <div><label for="textModel-kieclaude">Model Claude (pilih, tidak perlu mengetik)</label><select id="textModel-kieclaude">
-        ${[['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah, untuk produksi harian'],['claude-opus-5-6','Claude Opus 5.6 — sangat pintar, untuk cerita andalan'],['claude-fable-5','Claude Fable 5 — kelas tertinggi, paling mahal'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']].map(([id,label])=>`<option value="${id}" ${serviceModel('kieclaude')===id?'selected':''}>${label}</option>`).join('')}
-      </select></div></div>
-      <p class="status-txt">Claude Sonnet menulis ide, naskah, storyboard, dan prompt mengikuti Otak Cerita &amp; Prompt. Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt.</p></div>
+      <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
+      <div><label for="textModel-kieclaude">Model Claude (tinggal pilih)</label>${modelSelectHTML('kieclaude')}</div></div>
+      <p class="status-txt">Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt (Fable lebih mahal).</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
       <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
       <input id="textKey-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${sessionTextKeys.has(id)?'Key aktif di tab ini. Isi untuk mengganti.':'Tempel API key dari akun penyedia'}">
       ${sessionTextKeys.has(id)?`<button class="btn xs ghost mt-8" onclick="forgetTextKey('${id}',this)">Lupakan key di tab ini</button>`:''}</div>
-      <div><label for="textModel-${id}">ID model API</label><input id="textModel-${id}" value="${esc(serviceModel(id))}" autocomplete="off" spellcheck="false"></div></div>
-      <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name} saat kamu memakai fitur AI. Key hanya disimpan di memori tab. Masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
-    <p class="status-txt">Klik Simpan Pengaturan atau Tes Koneksi AI. Gambar memakai Gemini. Pembuatan video dilakukan di Muse atau situs video lain memakai prompt dari tool ini.</p></section>`;
+      <div><label for="textModel-${id}">Model (tinggal pilih)</label>${modelSelectHTML(id)}</div></div>
+      <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name}. Key hanya disimpan di memori tab, masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
+    <p class="status-txt">Semua AI penulis di atas mengikuti Otak Cerita &amp; Prompt yang sudah terpasang di tool. Gambar tetap memakai Gemini.</p></section>
+  <section class="card sub mt-12"><h4>🎬 2 · Render Video (kie.ai)</h4>
+    <p class="status-txt">Tombol Render Video di tiap klip memakai engine yang dipilih di proyek: <b>Muse Video 2</b> (±US$0,03/detik), <b>Seedance 2.6 Flash</b>, <b>Veo 3.1</b> (±8 detik), atau <b>Kling AI</b>. Semua memakai kie.ai API Key yang sama di bawah, dan biaya selalu dikonfirmasi sebelum render. Engine default dan durasi default dipilih di kolom bawah.</p></section>`;
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
-  for (const id of ['openai','claude','kieclaude']) { const el = $('textPanel-'+id); if (el) el.hidden = id !== selected; }
+  for (const id of ['gemini','openai','claude','kieclaude']) { const el = $('textPanel-'+id); if (el) el.hidden = id !== selected; }
 }
 function forgetTextKey(id,button) {
   sessionTextKeys.delete(id);
