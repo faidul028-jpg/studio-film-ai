@@ -4228,11 +4228,11 @@ function renderVideoPro(){
     <label class="mt-8">6 · Karakter (dari Bank Aktor, boleh beberapa)</label>
     <div class="row" style="flex-wrap:wrap;gap:8px;max-height:140px;overflow:auto">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:999px;cursor:pointer"><input type="checkbox" class="vpCharBox" value="${a.id}"> ${esc(a.name)}</label>`).join('')||'<span class="status-txt">Belum ada karakter di Bank Aktor</span>'}</div>
     ${(vpState.job==='motion'||vpState.job==='foto')?`<label class="mt-8">📷 Foto karakter / referensi</label>
-    ${dzHtml('vpImageInput','image/*',false,"vpState.imageFile=this.files[0]||null;vpState.imagePreview=vpState.imageFile?URL.createObjectURL(vpState.imageFile):'';renderVideoPro()",'🖼','Klik atau seret foto ke sini','JPG / PNG / WEBP dari HP atau PC Bang')}
-    ${vpState.imagePreview?`<div class="dz-preview"><img src="${vpState.imagePreview}"><div class="dz-fileinfo">${esc(vpState.imageFile?.name||'')} · ${fmtSize(vpState.imageFile?.size)} <button class="btn small danger" onclick="vpState.imageFile=null;vpState.imagePreview='';renderVideoPro()">✕ Hapus</button></div></div>`:''}
+    ${dzHtml('vpImageInput','image/*',true,"vpAddFiles('image',this.files)",'🖼','Klik atau seret foto ke sini','Bisa banyak foto sekaligus, JPG / PNG / WEBP')}
+    ${(vpState.imageFiles||[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${vpState.imageFiles.map((x,i)=>`<span class="ref-chip"><img src="${x.url}" /><span>${esc(x.file.name)} · ${fmtSize(x.file.size)}</span><button onclick="vpRemoveFile('image',${i})" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div><span class="status-txt">${vpState.imageFiles.length} foto referensi dipilih. Klik kotak lagi untuk menambah.</span>`:''}
     ${vpState.job==='motion'?`<label class="mt-8">🎥 Video gerakan Bang</label>
-    ${dzHtml('vpVideoInput','video/*',false,"vpState.videoFile=this.files[0]||null;vpState.videoPreview=vpState.videoFile?URL.createObjectURL(vpState.videoFile):'';renderVideoPro()",'🎬','Klik atau seret video ke sini','MP4 / MOV / WEBM, gerakan Bang sendiri')}
-    ${vpState.videoPreview?`<div class="dz-preview"><video src="${vpState.videoPreview}" controls playsinline></video><div class="dz-fileinfo">${esc(vpState.videoFile?.name||'')} · ${fmtSize(vpState.videoFile?.size)} <button class="btn small danger" onclick="vpState.videoFile=null;vpState.videoPreview='';renderVideoPro()">✕ Hapus</button></div></div>`:''}`:''}
+    ${dzHtml('vpVideoInput','video/*',true,"vpAddFiles('video',this.files)",'🎬','Klik atau seret video ke sini','Bisa banyak video, MP4 / MOV / WEBM, gerakan Bang sendiri')}
+    ${(vpState.videoFiles||[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${vpState.videoFiles.map((x,i)=>`<span class="ref-chip"><video src="${x.url}" muted playsinline style="width:90px;border-radius:8px"></video><span>${esc(x.file.name)} · ${fmtSize(x.file.size)}</span><button onclick="vpRemoveFile('video',${i})" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div><span class="status-txt">${vpState.videoFiles.length} video referensi dipilih. Klik kotak lagi untuk menambah.</span>`:''}`:''}
     <p class="status-txt">File Bang diupload otomatis ke kie.ai saat render, Bang tidak perlu link. Pakai gerakan Bang sendiri, bukan video orang.</p>`:''}
     <label class="mt-8">7 · Ide / Perintah Bang</label>
     <textarea id="vpIdea" placeholder="Contoh: Oyen Persia dituduh menghabiskan kerupuk, ternyata anjing yang makan, akhir mangkuk diisi ulang" onchange="vpState.idea=this.value">${esc(vpState.idea)}</textarea>
@@ -4263,6 +4263,16 @@ async function kieUploadFile(file){
   if(!r.ok||!url) throw new Error('Upload file ke kie.ai gagal: '+(j?.msg||r.status));
   return url;
 }
+function vpAddFiles(kind,fileList){
+  const key=kind==='image'?'imageFiles':'videoFiles';
+  vpState[key]=vpState[key]||[];
+  [...fileList].forEach(f=>vpState[key].push({file:f,url:URL.createObjectURL(f)}));
+  renderVideoPro();
+}
+function vpRemoveFile(kind,i){
+  const key=kind==='image'?'imageFiles':'videoFiles';
+  vpState[key]?.splice(i,1); renderVideoPro();
+}
 async function vpCreate(btn){
   const idea=document.getElementById('vpIdea')?.value.trim(); if(!idea) return showToast('Tulis ide dulu, Bang.','warn');
   vpState.idea=idea;
@@ -4278,15 +4288,15 @@ async function vpCreate(btn){
       prompt=await callGeminiText({prompt:`Tulis HANYA prompt video final bahasa Inggris shot-list untuk model ${m.label}, durasi ${vpState.dur} detik, rasio ${vpState.ratio}, dari ide ini: ${idea}${charDesc}\nFormat: Shot 1 (0-Xs): kamera, posisi, aksi, reaksi. Satu masalah, perjuangan, hasil, emosi. Pemeran tepat, tanpa karakter tambahan, pose akhir stabil, suara sesuai perilaku, tanpa teks/subtitle/logo/watermark. Tanpa penjelasan lain.`});
       prompt=String(prompt).trim();
     } else {
-      if(!vpState.imageFile||!vpState.videoFile) throw new Error('Pilih foto karakter dan video gerakan Bang dulu.');
+      if(!(vpState.imageFiles||[]).length||!(vpState.videoFiles||[]).length) throw new Error('Pilih foto karakter dan video gerakan Bang dulu.');
       showToast('Mengupload foto + video ke kie.ai...','good');
-      vpState.imageUrl=await kieUploadFile(vpState.imageFile);
-      vpState.videoUrl=await kieUploadFile(vpState.videoFile);
+      vpState.imageUrls=[]; for(const x of vpState.imageFiles) vpState.imageUrls.push(await kieUploadFile(x.file));
+      vpState.videoUrls=[]; for(const x of vpState.videoFiles) vpState.videoUrls.push(await kieUploadFile(x.file));
       prompt='No distortion, the character movements are consistent with the video. '+idea;
     }
-    if(vpState.job==='foto'&&vpState.imageFile){ showToast('Mengupload foto ke kie.ai...','good'); vpState.imageUrl=await kieUploadFile(vpState.imageFile); }
+    if(vpState.job==='foto'&&(vpState.imageFiles||[]).length){ showToast('Mengupload foto ke kie.ai...','good'); vpState.imageUrls=[]; for(const x of vpState.imageFiles) vpState.imageUrls.push(await kieUploadFile(x.file)); }
     vpState.prompt=prompt;
-    const out=await kieCreateAndPoll(prompt, vpState.dur, vpState.ratio, vpState.model, ()=>{}, {skipPicker:true, resolution:vpState.res, extra:{imageUrls:[vpState.imageUrl].filter(Boolean), videoUrls:[vpState.videoUrl].filter(Boolean)}});
+    const out=await kieCreateAndPoll(prompt, vpState.dur, vpState.ratio, vpState.model, ()=>{}, {skipPicker:true, resolution:vpState.res, extra:{imageUrls:(vpState.imageUrls||[]).filter(Boolean), videoUrls:(vpState.videoUrls||[]).filter(Boolean)}});
     vpState.resultUrl=out.url; showToast('Video jadi! 🎬','good');
   }catch(e){ if(e.message!=='Dibatalkan.') showToast(e.message,'error'); }
   finally{ busyKeys.delete('videopro'); renderVideoPro(); }
