@@ -4745,6 +4745,7 @@ function renderVault() {
                   <button class="btn xs ai" onclick="generateVaultActorFace(${i})" ${busyKeys.has('vface_' + i) ? 'disabled' : ''}>
                     ${busyKeys.has('vface_' + i) ? '<span class="spin"></span>' : '🖼'} ${img ? 'Ulang Wajah' : 'Generate Wajah'}
                   </button>
+                  <button class="btn xs" onclick="editVaultActorCostume(${i})">👕 Edit Kostum</button>
                   <button class="btn xs" onclick="$('vUp_${i}').click()">📤 Foto</button>
                   <input id="vUp_${i}" type="file" accept="image/*" class="hidden" onchange="uploadVaultActorPhoto(event,${i})" />
                   <button class="btn xs danger" onclick="deleteVaultActor(${i})">✕</button>
@@ -4855,6 +4856,26 @@ async function generateVaultActorFace(idx) {
     showToast(`Wajah "${a.name}" selesai dirender!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('vface_' + idx); renderVault(); }
+}
+
+async function editVaultActorCostume(idx){
+  const a=vault.actors[idx]; if(!a) return;
+  const costume=prompt('Kostum baru untuk '+a.name+'?\nContoh: celemek dapur cokelat di atas polo biru tua, sarung tetap\nAtau: kemeja batik hijau, celana hitam, peci tetap', a.clothing||'');
+  if(!costume) return;
+  if(!confirm('SETUJU edit kostum '+a.name+' menjadi:\n'+costume+'\n\nWajah dan badan tetap sama, hanya pakaian yang berubah.')) return;
+  busyKeys.add('vface_'+idx); renderVault();
+  try{
+    const ref=previewImages['vault_actor_'+a.id];
+    const url=await callGeminiImage({
+      prompt:`Edit the reference character: keep the exact same face, body shape, age and identity of ${a.name} (${a.ageGender||''}, ${a.faceHair||''}). Change ONLY the clothing/costume to: ${costume}. Same character sheet style if the reference is a character sheet, same panels and poses, plain background, photorealistic, no text.`,
+      refDataUrls: ref&&String(ref).startsWith('data:')?[ref]:[],
+      aspect:'9:16'
+    });
+    setPreviewImg('vault_actor_'+a.id, url);
+    if(confirm('Kostum baru jadi. Simpan juga sebagai pakaian tetap '+a.name+' di Bank Aktor?')){ a.clothing=costume; persistAll(); }
+    showToast('Kostum "'+a.name+'" selesai diedit!','good');
+  }catch(e){ showToast(e.message,'error'); }
+  finally{ busyKeys.delete('vface_'+idx); renderVault(); }
 }
 async function uploadVaultActorPhoto(ev, idx) {
   const f = ev.target.files?.[0];
