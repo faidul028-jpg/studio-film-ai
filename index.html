@@ -4927,6 +4927,7 @@ function renderVault() {
             <button class="btn xs" onclick="$('vaultPhotoAiInput').click()" ${busyKeys.has('vault-photo') ? 'disabled' : ''}>📷 Foto AI</button>
             <input id="vaultPhotoAiInput" type="file" accept="image/*" class="hidden" onchange="handleVaultPhotoAI(event)" />
             <button class="btn xs good" onclick="openManualVaultActorModal()">+ Manual</button>
+            <button class="btn xs ai" onclick="generateActorFromPrompt()">📋 Dari Prompt Cerita</button>
           </div>
         </div>
         ${!vault.actors.length ? `<span class="status-txt">Belum ada aktor tersimpan. Klik <b>✦ Buat AI</b> atau <b>📷 Foto AI</b>.</span>` : ''}
@@ -5049,6 +5050,18 @@ function openManualVaultActorModal() {
       <button class="btn ghost" onclick="closeModal()">Batal</button>
     </div>
   `);
+}
+async function generateActorFromPrompt(){
+  const name=prompt('Nama karakter tamu dari cerita?\nContoh: Gajah Kecil'); if(!name) return;
+  const p=prompt('Tempel prompt character sheet dari cerita di sini:'); if(!p) return;
+  if(!confirm('Generate character sheet '+name+' dari prompt itu?\n\nGambar dibuat AI gambar. Kalau memakai kie.ai, kredit gambar terpakai.')) return;
+  showToast('AI membuat character sheet '+name+'...','good');
+  try{
+    const url=await callGeminiImage({prompt:'Square 1:1 character sheet, semi-realistic cinematic, photorealistic details, natural sunlight, plain soft off-white background, top row front view side view back view, bottom row happy worried surprised expressions, full body large filling the frame, no text. Character: '+p,aspect:'1:1'});
+    const a={id:Date.now().toString(36),name,ageGender:'',faceHair:p.slice(0,200),clothing:'',distinctive:'',role:'Karakter tamu episode'};
+    vault.actors.unshift(a); setPreviewImg('vault_actor_'+a.id,url); persistAll(); renderVault();
+    showToast('Character sheet '+name+' masuk Bank Aktor. Centang dia di Studio Channel.','good');
+  }catch(e){ showToast(e.message,'error'); }
 }
 async function generateVaultActorFace(idx) {
   const a = vault.actors[idx];
