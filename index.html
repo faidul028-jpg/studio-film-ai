@@ -378,6 +378,15 @@
     label{color:#d4d4d8;font-weight:600;font-size:13px}
     input,select,textarea{background:var(--bg-input);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:14.5px}
     input:focus,select:focus,textarea:focus{outline:none;border-color:#52525b}
+
+    /* HP: tombol besar, mudah disentuh */
+    @media (max-width: 880px) {
+      .btn { padding: 14px 20px; font-size: 16px; min-height: 52px; }
+      .btn.small, .btn.xs { padding: 10px 16px; font-size: 14px; min-height: 44px; }
+      input, select, textarea { font-size: 16px; padding: 14px; }
+      .card { padding: 18px; }
+      .nav-btn { padding: 14px; font-size: 16px; }
+    }
     .btn{background:#1c1c1f;border:1px solid var(--border-strong);color:#f4f4f5;border-radius:999px;padding:10px 18px;font-weight:600;transition:all .15s}
     .btn:hover{background:#26262a;border-color:#3f3f46}
     .btn.primary,.btn.good,.btn.ai{background:#fff;color:#000;border-color:#fff}
