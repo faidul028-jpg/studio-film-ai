@@ -2544,8 +2544,9 @@ async function generateRandomIdeaAI() {
   try {
     const preset = getPresetObj(active.preset);
     const mem = active.prevEpisodeMemory ? `\nLanjutan dari Episode ${active.prevEpisodeMemory.fromEpisode}: ${active.prevEpisodeMemory.lastClipAction}` : '';
+    const totalDur=(active.clipCount||1)*(active.clipDuration||8);
     const raw = await callGeminiText({
-      prompt: `Buat 1 ide film pendek viral yang SANGAT JELAS alurnya (langsung paham dalam 3 detik, punya plot twist) untuk genre "${preset.label}".${mem}\nBalas JSON: {"title":"Judul pendek memancing klik","idea":"Premis 2-3 kalimat konkret: tokoh, konflik visual nyata, dan twist memuaskan."}`,
+      prompt: `Buat 1 ide film pendek viral yang SANGAT JELAS alurnya (langsung paham dalam 3 detik, punya plot twist) untuk genre "${preset.label}".${mem}\nDURASI TOTAL VIDEO: ${totalDur} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam ${totalDur} detik, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya harus sederhana: satu masalah, satu aksi, satu akhir.\nBalas JSON: {"title":"Judul pendek memancing klik","idea":"Premis 2-3 kalimat konkret: tokoh, konflik visual nyata, dan twist memuaskan."}`, 
       jsonMode: true
     });
     const res = extractJSON(raw);
