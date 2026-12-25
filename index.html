@@ -1731,6 +1731,8 @@ function renderChannel(){
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
     ${channelState.tab==='ping'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button></div>':'')+'</div>':''}
+    <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
+    <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
     <button class="btn good mt-12" style="width:100%;font-size:17px;padding:14px" onclick="channelRender(this)">🎬 Generate Video</button>
     <div id="channelResult"></div>
@@ -1832,6 +1834,20 @@ function captureLastFrame(url){
     v.onerror=()=>resolve(null);
     setTimeout(()=>resolve(null),15000);
   });
+}
+async function testLastFrame(btn){
+  const hist=channelHistory(channelState.tab).find(h=>h.videoUrl);
+  const box=document.getElementById('lastFrameTest');
+  if(!hist){ box.innerHTML='<p class="status-txt">Belum ada video di riwayat channel ini untuk dites.</p>'; return; }
+  btn.disabled=true; btn.textContent='Mengambil frame akhir...';
+  const blob=await captureLastFrame(hist.videoUrl);
+  btn.disabled=false; btn.textContent='🧪 Tes Frame Akhir (gratis, tanpa render)';
+  if(blob){
+    const url=URL.createObjectURL(blob);
+    box.innerHTML='<div class="card sub"><b>✅ Berfungsi.</b> Ini frame akhir video terakhir Bang, siap dipakai menyambung klip berikutnya. Tidak ada kredit terpakai.<div class="mt-8"><img src="'+url+'" style="max-width:280px;border-radius:12px"></div></div>';
+  }else{
+    box.innerHTML='<div class="card sub"><b>⚠️ Server video menolak pengambilan frame.</b> Sambungan otomatis tidak bisa dipakai untuk video ini, klip berikutnya tetap mengandalkan prompt dan character sheet. Tidak ada kredit terpakai.</div>';
+  }
 }
 async function channelRender(btn){
   const idea=document.getElementById('channelIdea')?.value.trim();
