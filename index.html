@@ -2565,7 +2565,7 @@ async function generateIdeaFromCharsAI() {
     const preset = getPresetObj(active.preset);
     const charDesc = active.characters.map((c) => `- ${c.name} (${c.ageGender}): ${c.faceHair}, baju: ${c.clothing}, peran: ${c.role}`).join('\n');
     const raw = await callGeminiText({
-      prompt: `Buat 1 konsep film pendek viral genre "${preset.label}" yang WAJIB memakai karakter berikut sebagai pemeran utama:\n${charDesc}\nBalas JSON: {"title":"Judul menarik","idea":"Premis 2-3 kalimat jelas secara visual"}`,
+      prompt: `Buat 1 konsep film pendek viral genre "${preset.label}" yang WAJIB memakai karakter berikut sebagai pemeran utama:\n${charDesc}\nDURASI TOTAL VIDEO: ${(active.clipCount||1)*(active.clipDuration||8)} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam durasi itu, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya sederhana: satu masalah, satu aksi, satu akhir.\nBalas JSON: {"title":"Judul menarik","idea":"Premis 2-3 kalimat jelas secara visual"}`,
       jsonMode: true
     });
     const res = extractJSON(raw);
