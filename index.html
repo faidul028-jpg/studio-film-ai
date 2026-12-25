@@ -4803,8 +4803,8 @@ function renderVault() {
         <div class="card-head">
           <div><div class="card-kicker">Aset Setting Tetap</div><h3>📍 Bank Lokasi (${vault.locations.length})</h3></div>
           <div class="row">
-            <button class="btn xs ai" onclick="openVaultLocAIModal()">✦ Buat AI</button>
-            <button class="btn xs good" onclick="openManualVaultLocModal()">+ Manual</button>
+            <button class="btn small ai" onclick="openVaultLocAIModal()">✦ Buat Lokasi AI</button>
+            <button class="btn small good" onclick="openManualVaultLocModal()">+ Tambah Lokasi</button>
           </div>
         </div>
         ${!vault.locations.length ? `<span class="status-txt">Belum ada lokasi tersimpan.</span>` : ''}
@@ -4960,7 +4960,7 @@ function openManualVaultLocModal() {
     <label>Pencahayaan</label><input id="mvlLight" />
     <label>Detail Lingkungan</label><textarea id="mvlDet"></textarea>
     <div class="row mt-12">
-      <button class="btn primary" onclick="vault.locations.unshift({id:uid('vl'),name:$('mvlName').value,timeWeather:$('mvlTime').value,lighting:$('mvlLight').value,details:$('mvlDet').value}); persistAll(); closeModal(); renderVault();">Simpan</button>
+      <button class="btn primary" onclick="if(!$('mvlName').value.trim()){showToast('Isi nama lokasinya dulu, Bang.','warn');return;} vault.locations.unshift({id:uid('vl'),name:$('mvlName').value.trim(),timeWeather:$('mvlTime').value,lighting:$('mvlLight').value,details:$('mvlDet').value}); persistAll(); closeModal(); renderVault(); showToast('Lokasi tersimpan ✓','good');">💾 Simpan Lokasi</button>
       <button class="btn ghost" onclick="closeModal()">Batal</button>
     </div>
   `);
