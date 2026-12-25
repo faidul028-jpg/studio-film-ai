@@ -5623,7 +5623,7 @@ async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=fal
     const userMessage = {role:'user',content};
     const body = isOpenAI
       ? {model,messages:[...(rules?[{role:'system',content:rules}]:[]),userMessage],...(jsonMode?{response_format:{type:'json_object'}}:{})}
-      : {model,max_tokens:8192,...(rules?{system:rules}:{}),messages:[userMessage]};
+      : {model,max_tokens:16384,...(rules?{system:rules}:{}),messages:[userMessage]};
     const headers = isOpenAI ? {Authorization:'Bearer '+key}
       : id === 'kieclaude' ? {Authorization:'Bearer '+key,'anthropic-version':'2023-06-01'}
       : {'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
