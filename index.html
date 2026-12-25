@@ -1759,9 +1759,8 @@ function renderChannel(){
     <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
-    <div class="card sub mt-12" id="channelCostBox"></div>
+    <div class="card sub mt-12"><b>Biaya render ini:</b> ${esc((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).label||'')} · ${channelState.dur||ch.dur} detik · ${channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16')} · <b>±${Math.round(((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).costPerSec||0)/0.005*(channelState.dur||ch.dur))} kredit</b>. Kredit baru terpakai sesudah Bang menekan Generate dan menyetujui promptnya.</div>
     <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:16px" onclick="channelRender(this)">🎬 Generate Video</button>
-    <script>try{const m=KIE_MODELS[document.getElementById('channelModel')?.value||'muse'];const d=Number(document.getElementById('channelDur')?.value||20);const cr=m&&m.costPerSec?Math.round(m.costPerSec/0.005*d):0;document.getElementById('channelCostBox').innerHTML='<b>Biaya render ini:</b> '+(m?m.label:'')+' · '+d+' detik · '+(document.getElementById('channelRatio')?.value||'')+' · <b>±'+cr+' kredit</b> (±US$'+(cr*0.005).toFixed(2)+'). Kredit baru terpakai sesudah Bang menekan Generate dan menyetujui promptnya.';}catch(e){}</script>
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
