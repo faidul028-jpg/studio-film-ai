@@ -2546,7 +2546,7 @@ async function generateRandomIdeaAI() {
     const mem = active.prevEpisodeMemory ? `\nLanjutan dari Episode ${active.prevEpisodeMemory.fromEpisode}: ${active.prevEpisodeMemory.lastClipAction}` : '';
     const totalDur=(active.clipCount||1)*(active.clipDuration||8);
     const raw = await callGeminiText({
-      prompt: `Buat 1 ide film pendek viral yang SANGAT JELAS alurnya (langsung paham dalam 3 detik, punya plot twist) untuk genre "${preset.label}".${mem}\nDURASI TOTAL VIDEO: ${totalDur} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam ${totalDur} detik, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya harus sederhana: satu masalah, satu aksi, satu akhir.\nBalas JSON: {"title":"Judul pendek memancing klik","idea":"Premis 2-3 kalimat konkret: tokoh, konflik visual nyata, dan twist memuaskan."}`, 
+      prompt: `Buat 1 ide film pendek viral yang SANGAT JELAS alurnya (langsung paham dalam 3 detik, punya plot twist) untuk genre "${preset.label}".${mem}\nDURASI TOTAL VIDEO: ${totalDur} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam ${totalDur} detik, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya harus sederhana: satu masalah, satu aksi, satu akhir. Ide maksimal ${Math.max(12,totalDur*3)} kata, tidak boleh lebih.\nBalas JSON: {"title":"Judul pendek memancing klik","idea":"Premis 2-3 kalimat konkret: tokoh, konflik visual nyata, dan twist memuaskan."}`, 
       jsonMode: true
     });
     const res = extractJSON(raw);
@@ -2565,7 +2565,7 @@ async function generateIdeaFromCharsAI() {
     const preset = getPresetObj(active.preset);
     const charDesc = active.characters.map((c) => `- ${c.name} (${c.ageGender}): ${c.faceHair}, baju: ${c.clothing}, peran: ${c.role}`).join('\n');
     const raw = await callGeminiText({
-      prompt: `Buat 1 konsep film pendek viral genre "${preset.label}" yang WAJIB memakai karakter berikut sebagai pemeran utama:\n${charDesc}\nDURASI TOTAL VIDEO: ${(active.clipCount||1)*(active.clipDuration||8)} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam durasi itu, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya sederhana: satu masalah, satu aksi, satu akhir.\nBalas JSON: {"title":"Judul menarik","idea":"Premis 2-3 kalimat jelas secara visual"}`,
+      prompt: `Buat 1 konsep film pendek viral genre "${preset.label}" yang WAJIB memakai karakter berikut sebagai pemeran utama:\n${charDesc}\nDURASI TOTAL VIDEO: ${(active.clipCount||1)*(active.clipDuration||8)} detik (${active.clipCount||1} klip x ${active.clipDuration||8} detik). Ide WAJIB muat selesai dalam durasi itu, jangan buat cerita yang butuh lebih lama. Kalau durasinya pendek, ceritanya sederhana: satu masalah, satu aksi, satu akhir. Ide maksimal ${Math.max(12,(active.clipCount||1)*(active.clipDuration||8)*3)} kata, tidak boleh lebih.\nBalas JSON: {"title":"Judul menarik","idea":"Premis 2-3 kalimat jelas secara visual"}`,
       jsonMode: true
     });
     const res = extractJSON(raw);
