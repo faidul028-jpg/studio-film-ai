@@ -1887,6 +1887,16 @@ async function channelRender(btn){
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     btn.textContent='Merender video...';
     let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
+    for(const a of chars){
+      const img=previewImages['vault_actor_'+a.id];
+      if(img && img.startsWith('data:')){
+        try{
+          const blob=await (await fetch(img)).blob();
+          refUrls.push(await kieUploadFile(new File([blob],a.name+'-character-sheet.png',{type:blob.type||'image/png'})));
+        }catch(e){}
+      } else if(img && img.startsWith('http')) refUrls.push(img);
+    }
+    if(chars.length) showToast('Character sheet '+chars.map(a=>a.name).join(', ')+' ikut dikirim sebagai referensi','good');
     const lastFrameUrl=localStorage.getItem('channelLastFrame_'+channelState.tab);
     if(lastFrameUrl && document.getElementById('channelUseLastFrame')?.checked){ refUrls.unshift(lastFrameUrl); showToast('Memakai frame akhir klip sebelumnya sebagai awal klip ini','good'); }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,document.getElementById('channelRatio')?.value||'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
