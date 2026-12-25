@@ -1726,6 +1726,7 @@ function renderChannel(){
     <textarea id="channelIdea" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
     <div class="grid-3 mt-8">
       <div><label>Durasi</label><select id="channelDur" onchange="channelState.dur=Number(this.value);saveChannelState()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
+      <div><label>Rasio Video</label><select id="channelRatio" onchange="channelState.ratio=this.value;saveChannelState()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
       <div><label>Model Video</label><select id="channelModel" onchange="channelState.model=this.value;saveChannelState()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
       <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>
     </div>
@@ -1858,13 +1859,13 @@ async function channelRender(btn){
   const chars=channelChars();
   btn.disabled=true; btn.textContent='Agen menulis prompt...';
   try{
-    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio 9:16. ${kieModelFormatRule(model)} Jumlah pemeran persis, pose akhir stabil, tanpa teks/subtitle/logo/watermark.`});
+    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio ${document.getElementById('channelRatio')?.value||'9:16'}. ${kieModelFormatRule(model)} Jumlah pemeran persis, pose akhir stabil, tanpa teks/subtitle/logo/watermark.`});
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     btn.textContent='Merender video...';
     let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
     const lastFrameUrl=localStorage.getItem('channelLastFrame_'+channelState.tab);
     if(lastFrameUrl && document.getElementById('channelUseLastFrame')?.checked){ refUrls.unshift(lastFrameUrl); showToast('Memakai frame akhir klip sebelumnya sebagai awal klip ini','good'); }
-    const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
+    const out=await kieCreateAndPoll(String(prompt).trim(),dur,document.getElementById('channelRatio')?.value||'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
     channelSaveHistory(channelState.tab, idea.slice(0,120), {idea, check:channelState.check||'', prompt:String(prompt).trim(), videoUrl:out.url, model, dur});
     try{
       const frameBlob=await captureLastFrame(out.url);
