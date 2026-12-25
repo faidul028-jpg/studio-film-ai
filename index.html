@@ -3345,17 +3345,17 @@ const KIE_MODELS = {
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: (ratio === '9:16' ? '9:16' : '16:9'), generation_type: 'TEXT_2_VIDEO' }) },
   higgsfield: { model: 'kling/v3-turbo-text-to-video', label: 'Kling V3 Turbo', costPerSec: 0.101, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
-  minimax:    { model: 'minimax/h3-text-to-video', label: 'MiniMax H3 (draf murah)', costPerSec: 0.017, maxDur: 15,
+  minimax:    { model: 'minimax/h3-text-to-video', label: 'MiniMax H3 (draf murah) · belum dites', costPerSec: 0.017, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
-  wan:        { model: 'wan/3-0-video', label: 'Wan 3.0 720p', costPerSec: 0.08, maxDur: 30,
+  wan:        { model: 'wan/3-0-video', label: 'Wan 3.0 720p · belum dites', costPerSec: 0.08, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
-  grok:       { model: 'grok-imagine/text-to-video', label: 'Grok Imagine (draf murah)', costPerSec: 0.0225, maxDur: 15,
+  grok:       { model: 'grok-imagine/text-to-video', label: 'Grok Imagine (draf murah) · belum dites', costPerSec: 0.0225, maxDur: 15,
                 input: (prompt, dur, ratio) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: '720p' }) },
-  kling45:    { model: 'kling/4-5-preview-text-to-video', label: 'Kling 4.5 Preview (terbaru, s.d. 45 dtk)', costPerSec: 0.059, maxDur: 45,
+  kling45:    { model: 'kling/4-5-preview-text-to-video', label: 'Kling 4.5 Preview (terbaru, s.d. 45 dtk) · belum dites', costPerSec: 0.059, maxDur: 45,
                 input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
-  kling40f:   { model: 'kling/4-0-flash-text-to-video', label: 'Kling 4.0 Flash', costPerSec: 0.0565, maxDur: 30,
+  kling40f:   { model: 'kling/4-0-flash-text-to-video', label: 'Kling 4.0 Flash · belum dites', costPerSec: 0.0565, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, duration: String(dur), aspect_ratio: ratio, resolution: '720p' }) },
-  seedance26: { model: 'bytedance/seedance-2-6', label: 'Seedance 2.6 Penuh 720p (mahal)', costPerSec: 0.333, maxDur: 30,
+  seedance26: { model: 'bytedance/seedance-2-6', label: 'Seedance 2.6 Penuh 720p (mahal) · belum dites', costPerSec: 0.333, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: ratio, duration: dur, resolution: '720p', generate_audio: true }) },
   omni12:     { model: 'google/gemini-omni-flash-1-2', label: 'Gemini Omni 1.2 Flash (draf cepat, karakter konsisten)', costPerSec: 0.045, maxDur: 15, jobs:['cerita','foto','draf'], res:['360p','720p','1080p','4k'],
                 input: (prompt, dur, ratio, res) => ({ prompt, duration: dur, aspect_ratio: ratio, resolution: res||'720p' }) },
@@ -3404,6 +3404,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
   const j = await res.json().catch(() => ({}));
   if (j.code !== 200 || !j.data?.taskId) throw new Error('kie.ai menolak: ' + (j.msg || res.status));
   const taskId = j.data.taskId;
+  try { localStorage.setItem('pendingKieTask', JSON.stringify({ taskId, at: Date.now() })); } catch {}
   if (onState) onState(taskId);
   for (let i = 0; i < 200; i++) {
     await new Promise(r => setTimeout(r, 6000));
@@ -3411,6 +3412,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
     const qj = await q.json().catch(() => ({}));
     const d = qj.data || {};
     if (d.state === 'success') {
+      try { localStorage.removeItem('pendingKieTask'); } catch {}
       let urls = [];
       try { urls = JSON.parse(d.resultJson || '{}').resultUrls || []; } catch {}
       if (!urls[0]) throw new Error('Render selesai tapi URL video kosong.');
@@ -5043,8 +5045,28 @@ function renderProjects() {
 }
 
 /* ================= VIEW: PUSAT BANTUAN ================= */
+async function recheckPendingKieTask() {
+  try {
+    const p = JSON.parse(localStorage.getItem('pendingKieTask') || 'null');
+    if (!p?.taskId || !(settings.kieApiKey || '').trim()) return;
+    const q = await fetch('https://api.kie.ai/api/v1/jobs/recordInfo?taskId=' + encodeURIComponent(p.taskId), { headers: { 'Authorization': 'Bearer ' + settings.kieApiKey.trim() } });
+    const d = (await q.json().catch(() => ({}))).data || {};
+    if (d.state === 'success') {
+      let urls = []; try { urls = JSON.parse(d.resultJson || '{}').resultUrls || []; } catch {}
+      localStorage.removeItem('pendingKieTask');
+      if (urls[0]) showToast('Render lama selesai: ' + urls[0], 'good');
+    } else if (d.state === 'fail' || d.state === 'failed') {
+      localStorage.removeItem('pendingKieTask');
+      showToast('Render lama gagal, kredit biasanya kembali.', 'warn');
+    }
+  } catch {}
+}
 function renderHelp() {
   const guides = [
+    ['Cara membuat video (paling mudah)', 'Buka Studio Channel atau Mode Cepat, tulis ide satu kalimat, centang karakter, klik Cek Cerita Dulu, baca hasilnya, lalu Generate Video. Pilih model dan durasi sebelum render, biayanya tampil. Render di atas 200 kredit akan meminta persetujuan dulu.'],
+    ['Model video dan biayanya', 'Muse Video 2 adalah default harian: 6 kredit per detik, 15 detik 90 kredit, 30 detik 180 kredit. Model bertanda belum dites belum terbukti render, pakai draf pendek dulu. Format prompt otomatis mengikuti keahlian model yang dipilih.'],
+    ['Bank Aktor dan Bank Lokasi', 'Tambahkan karakter dan lokasi sekali, lengkap dengan foto. Karakter yang dicentang akan dipakai di Studio Channel, Mode Cepat, dan Studio Video Pro. Foto lokasi diupload lewat tombol Foto Lokasi di kartu lokasi.'],
+    ['Riwayat dan penyimpanan', 'Ide, hasil cek, prompt, dan video tersimpan di riwayat dan tidak hilang saat refresh. Hapus hanya lewat tombol Hapus Riwayat Saya. Cloud auto-save menyinkronkan pengaturan dan proyek antar perangkat, API key tetap di tiap browser.'],
     ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar memakai Gemini. Tool ini menyiapkan prompt dan paket produksi; pembuatan video dilakukan di Muse atau situs video lain.'],
     ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
@@ -5879,6 +5901,7 @@ function roomSound(room,b){
     initPWA();
     loadAllState();
     switchView(localStorage.getItem('studio_last_view') || 'home');
+    setTimeout(() => { try { recheckPendingKieTask(); } catch {} }, 3000);
   } catch (err) {
     const el = $('appContent');
     if (el) el.innerHTML = `<div class="card"><h3>⚠ Gagal Memuat Aplikasi</h3><p class="status-txt">${esc(err?.message || err)}</p></div>`;
