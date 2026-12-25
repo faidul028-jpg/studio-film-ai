@@ -1731,6 +1731,7 @@ function renderChannel(){
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
     ${channelState.tab==='ping'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button></div>':'')+'</div>':''}
+    <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
     <button class="btn good mt-12" style="width:100%;font-size:17px;padding:14px" onclick="channelRender(this)">🎬 Generate Video</button>
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
@@ -1816,6 +1817,22 @@ Di akhir tambahkan: JUDUL YOUTUBE, DESKRIPSI, dan pengingat made for kids.`});
     showToast('Cerita panjang selesai, tersimpan di riwayat.','good');
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)'; }
 }
+function captureLastFrame(url){
+  return new Promise(resolve=>{
+    const v=document.createElement('video');
+    v.crossOrigin='anonymous'; v.muted=true; v.playsInline=true; v.src=url;
+    v.onloadedmetadata=()=>{ try{ v.currentTime=Math.max(0,v.duration-0.15); }catch(e){ resolve(null); } };
+    v.onseeked=()=>{
+      try{
+        const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+        c.getContext('2d').drawImage(v,0,0);
+        c.toBlob(b=>resolve(b),'image/jpeg',0.9);
+      }catch(e){ resolve(null); }
+    };
+    v.onerror=()=>resolve(null);
+    setTimeout(()=>resolve(null),15000);
+  });
+}
 async function channelRender(btn){
   const idea=document.getElementById('channelIdea')?.value.trim();
   if(!idea) return showToast('Pilih atau tulis idenya dulu.','warn');
@@ -1829,8 +1846,19 @@ async function channelRender(btn){
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     btn.textContent='Merender video...';
     let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
+    const lastFrameUrl=localStorage.getItem('channelLastFrame_'+channelState.tab);
+    if(lastFrameUrl && document.getElementById('channelUseLastFrame')?.checked){ refUrls.unshift(lastFrameUrl); showToast('Memakai frame akhir klip sebelumnya sebagai awal klip ini','good'); }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
     channelSaveHistory(channelState.tab, idea.slice(0,120), {idea, check:channelState.check||'', prompt:String(prompt).trim(), videoUrl:out.url, model, dur});
+    try{
+      const frameBlob=await captureLastFrame(out.url);
+      if(frameBlob){
+        const frameFile=new File([frameBlob],'frame-akhir-klip.jpg',{type:'image/jpeg'});
+        const frameUrl=await kieUploadFile(frameFile);
+        localStorage.setItem('channelLastFrame_'+channelState.tab, frameUrl);
+        showToast('Frame akhir klip tersimpan untuk sambungan klip berikutnya','good');
+      }
+    }catch(e){}
     document.getElementById('channelResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">Sudah masuk riwayat channel. Bang upload sendiri, jangan lupa label AI / tanda made for kids.</p><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
     showToast('Video jadi ✓','good');
   }catch(e){ showToast(e.message,'error'); }
