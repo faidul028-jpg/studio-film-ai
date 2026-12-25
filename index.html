@@ -1680,7 +1680,9 @@ function renderHome() {
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
     <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama kucing 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
     <div id="agentChatActions">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Render Video dari Prompt Agen</button>` : ''}</div>
-    <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen..." style="min-height:64px"></textarea>
+    ${dzHtml('agentFileInput','image/*,video/*,.txt,.md,.json',true,'agentAddFiles(this.files)','📎','Klik atau seret file ke sini untuk agen','Foto, video, atau file teks. Bisa banyak sekaligus')}
+    ${(typeof agentFiles!=='undefined'?agentFiles:[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${agentFiles.map((x,i)=>`<span class="ref-chip">${x.file.type.startsWith('image/')?`<img src="${x.url}" />`:x.file.type.startsWith('video/')?`<video src="${x.url}" muted playsinline style="width:90px;border-radius:8px"></video>`:'📄'}<span>${esc(x.file.name)} · ${fmtSize(x.file.size)}</span><button onclick="agentFiles.splice(${i},1);renderCurrentView()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div><span class="status-txt">${agentFiles.length} file siap dikirim bersama pesan Bang.</span>`:''}
+    <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen... contoh: Buatkan video seperti file ini, pemerannya Oyen" style="min-height:64px"></textarea>
     <div class="row mt-8"><button class="btn primary" onclick="sendAgentChat(this)">Kirim ke Agen</button>
     <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';renderCurrentView()">Bersihkan Obrolan</button></div></section>
 
@@ -5128,20 +5130,30 @@ function textSettingsHTML() {
     </div></section>`;
 }
 let agentChatHistory = [];
+let agentFiles = [];
+function agentAddFiles(fileList){ [...fileList].forEach(f=>agentFiles.push({file:f,url:URL.createObjectURL(f)})); renderCurrentView(); }
 let agentLastPrompt = '';
 async function sendAgentChat(btn) {
   const input = $('agentChatInput');
   const text = (input?.value || '').trim();
-  if (!text) return showToast('Tulis pesan dulu.', 'warn');
+  if (!text && !agentFiles.length) return showToast('Tulis pesan atau pilih file dulu.', 'warn');
   saveTextFields(); persistAll();
-  agentChatHistory.push({ role: 'user', text });
+  const filesToSend = agentFiles.slice(); agentFiles = [];
+  agentChatHistory.push({ role: 'user', text: (text || '(mengirim file)') + (filesToSend.length ? '\n📎 ' + filesToSend.map(x=>x.file.name).join(', ') : '') });
   if (btn) { btn.disabled = true; btn.textContent = 'Agen berpikir...'; }
-  renderSettings();
+  renderCurrentView();
   try {
     const convo = agentChatHistory.map(m => (m.role === 'user' ? 'Pengguna: ' : 'Agen: ') + m.text).join('\n\n');
+    const inlineParts = []; let extraText = '';
+    for (const x of filesToSend) {
+      if (x.file.type.startsWith('image/')) { const p = dataUrlToInlinePart(await readFileAsDataURL(x.file)); if (p) inlineParts.push(p); }
+      else if (x.file.type.startsWith('video/')) { try { inlineParts.push(...await extractVideoKeyframes(x.file, 12)); } catch(e) { extraText += '\n(Video ' + x.file.name + ' tidak terbaca browser, hanya nama file yang terkirim.)'; } }
+      else { try { extraText += '\n\nIsi file ' + x.file.name + ':\n' + (await x.file.text()).slice(0, 8000); } catch(e) {} }
+    }
     const reply = await callGeminiText({
+      inlineParts,
       system: 'Kamu adalah agen kreatif di dalam AI Content Studio Pro. Ngobrol dalam bahasa Indonesia sederhana dan ramah. Bantu pengguna membuat ide, cerita, naskah, dan prompt video yang layak upload. Kalau pengguna meminta video atau prompt video, akhiri jawaban dengan satu prompt video final berbahasa Inggris dalam format shot list bernomor dengan rentang waktu, dibungkus persis seperti ini:\n```prompt\n...prompt...\n```\nPrompt harus satu klip utuh 15-20 detik kecuali pengguna meminta durasi lain, karakter konsisten, satu aksi utama per shot, dialog dalam tanda kutip dengan nama pembicara, suara mengikuti perilaku, tanpa teks/subtitle/logo/watermark.',
-      prompt: convo + '\n\nBalas pesan pengguna terakhir.'
+      prompt: convo + extraText + '\n\nBalas pesan pengguna terakhir. Kalau ada file terlampir, analisis file itu dan pakai untuk menjawab.'
     });
     const clean = String(reply || '').trim();
     agentChatHistory.push({ role: 'agent', text: clean });
@@ -5150,7 +5162,7 @@ async function sendAgentChat(btn) {
   } catch (e) {
     agentChatHistory.push({ role: 'agent', text: '⚠ ' + (e.message || String(e)) });
   }
-  renderSettings();
+  renderCurrentView();
   const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
 }
 async function agentRenderVideo(btn) {
@@ -5163,7 +5175,7 @@ async function agentRenderVideo(btn) {
   } catch (e) {
     if (e.message !== 'Dibatalkan.') agentChatHistory.push({ role: 'agent', text: '⚠ Render gagal: ' + e.message });
   }
-  renderSettings();
+  renderCurrentView();
   const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
 }
 function showTextKeyFields() {
