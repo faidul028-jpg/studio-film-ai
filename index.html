@@ -4817,10 +4817,13 @@ function renderVault() {
                 <span class="status-txt" style="color:#ffd479">💡 ${esc(l.lighting || '')}</span>
               </div>
               <div class="row">
+                <button class="btn xs" onclick="$('vLocUp_${i}').click()">📤 Foto Lokasi</button>
+                <input id="vLocUp_${i}" type="file" accept="image/*" class="hidden" onchange="uploadVaultLocationPhoto(event,${i})" />
                 <button class="btn xs good" onclick="applyVaultLocation(${i})">→ Pakai</button>
                 <button class="btn xs danger" onclick="vault.locations.splice(${i},1); persistAll(); renderVault();">✕</button>
               </div>
             </div>
+            ${previewImages['vault_loc_'+l.id] ? `<img src="${previewImages['vault_loc_'+l.id]}" class="img-preview" style="max-width:220px" onclick="openImageLightbox('${previewImages['vault_loc_'+l.id]}','${esc(l.name)}')" />` : ''}
           </div>
         `).join('')}
       </div>
@@ -4964,6 +4967,12 @@ function openManualVaultLocModal() {
       <button class="btn ghost" onclick="closeModal()">Batal</button>
     </div>
   `);
+}
+async function uploadVaultLocationPhoto(ev, idx) {
+  const f = ev.target.files?.[0]; if (!f) return;
+  const l = vault.locations[idx]; if (!l) return;
+  setPreviewImg('vault_loc_' + l.id, await readFileAsDataURL(f));
+  renderVault(); showToast('Foto lokasi "' + l.name + '" tersimpan ✓', 'good');
 }
 function applyVaultLocation(idx) {
   const l = vault.locations[idx];
