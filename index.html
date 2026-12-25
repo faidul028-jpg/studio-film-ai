@@ -389,7 +389,16 @@
     .meta{color:#d4d4d8}
     .notice{border-radius:14px}
     ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#27272a;border-radius:99px}::-webkit-scrollbar-track{background:transparent}
-  </style>
+  
+  .dropzone{border:2px dashed var(--border);border-radius:14px;padding:22px 16px;text-align:center;cursor:pointer;transition:.15s;background:rgba(255,255,255,.02)}
+  .dropzone:hover,.dropzone.drag{border-color:#fff;background:rgba(255,255,255,.07)}
+  .dropzone .dz-icon{font-size:30px;line-height:1}
+  .dropzone .dz-title{font-weight:700;margin-top:8px}
+  .dropzone .dz-hint{font-size:12.5px;opacity:.65;margin-top:4px}
+  .dz-preview{margin-top:10px;text-align:center}
+  .dz-preview img,.dz-preview video{max-width:260px;max-height:300px;border-radius:12px}
+  .dz-fileinfo{font-size:12.5px;opacity:.75;margin-top:6px;word-break:break-all}
+</style>
 </head>
 <body>
   <div id="drawerOverlay" class="drawer-overlay" onclick="toggleSidebar(false)"></div>
@@ -4124,7 +4133,7 @@ function renderAnalyzer() {
       <div class="grid-3 mt-8">
         <div>
           <label>Upload Video atau Screenshot</label>
-          <input type="file" accept="video/*,image/*" onchange="handleV2PFile(event)" />
+          ${dzHtml('v2pInput','video/*,image/*',false,'handleV2PFile(event)','🎞','Klik atau seret file ke sini','Video MP4/MOV/WEBM atau screenshot')}
         </div>
         <div>
           <label>Mode Bedah</label>
@@ -4218,8 +4227,12 @@ function renderVideoPro(){
     </div>
     <label class="mt-8">6 · Karakter (dari Bank Aktor, boleh beberapa)</label>
     <div class="row" style="flex-wrap:wrap;gap:8px;max-height:140px;overflow:auto">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:999px;cursor:pointer"><input type="checkbox" class="vpCharBox" value="${a.id}"> ${esc(a.name)}</label>`).join('')||'<span class="status-txt">Belum ada karakter di Bank Aktor</span>'}</div>
-    ${(vpState.job==='motion'||vpState.job==='foto')?`<label class="mt-8">📷 Foto karakter / referensi (dari HP Bang)</label><input type="file" accept="image/*" onchange="vpState.imageFile=this.files[0];showToast(this.files[0]?('Foto dipilih: '+this.files[0].name):'','good')">
-    ${vpState.job==='motion'?`<label class="mt-8">🎥 Video gerakan Bang (dari HP Bang)</label><input type="file" accept="video/*" onchange="vpState.videoFile=this.files[0];showToast(this.files[0]?('Video dipilih: '+this.files[0].name):'','good')">`:''}
+    ${(vpState.job==='motion'||vpState.job==='foto')?`<label class="mt-8">📷 Foto karakter / referensi</label>
+    ${dzHtml('vpImageInput','image/*',false,"vpState.imageFile=this.files[0]||null;vpState.imagePreview=vpState.imageFile?URL.createObjectURL(vpState.imageFile):'';renderVideoPro()",'🖼','Klik atau seret foto ke sini','JPG / PNG / WEBP dari HP atau PC Bang')}
+    ${vpState.imagePreview?`<div class="dz-preview"><img src="${vpState.imagePreview}"><div class="dz-fileinfo">${esc(vpState.imageFile?.name||'')} · ${fmtSize(vpState.imageFile?.size)} <button class="btn small danger" onclick="vpState.imageFile=null;vpState.imagePreview='';renderVideoPro()">✕ Hapus</button></div></div>`:''}
+    ${vpState.job==='motion'?`<label class="mt-8">🎥 Video gerakan Bang</label>
+    ${dzHtml('vpVideoInput','video/*',false,"vpState.videoFile=this.files[0]||null;vpState.videoPreview=vpState.videoFile?URL.createObjectURL(vpState.videoFile):'';renderVideoPro()",'🎬','Klik atau seret video ke sini','MP4 / MOV / WEBM, gerakan Bang sendiri')}
+    ${vpState.videoPreview?`<div class="dz-preview"><video src="${vpState.videoPreview}" controls playsinline></video><div class="dz-fileinfo">${esc(vpState.videoFile?.name||'')} · ${fmtSize(vpState.videoFile?.size)} <button class="btn small danger" onclick="vpState.videoFile=null;vpState.videoPreview='';renderVideoPro()">✕ Hapus</button></div></div>`:''}`:''}
     <p class="status-txt">File Bang diupload otomatis ke kie.ai saat render, Bang tidak perlu link. Pakai gerakan Bang sendiri, bukan video orang.</p>`:''}
     <label class="mt-8">7 · Ide / Perintah Bang</label>
     <textarea id="vpIdea" placeholder="Contoh: Oyen Persia dituduh menghabiskan kerupuk, ternyata anjing yang makan, akhir mangkuk diisi ulang" onchange="vpState.idea=this.value">${esc(vpState.idea)}</textarea>
@@ -4229,6 +4242,18 @@ function renderVideoPro(){
     ${vpState.prompt?`<details class="mt-8"><summary>Lihat prompt yang dibuat AI</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(vpState.prompt)}</pre></details>`:''}</div>
   </div>`;
 }
+function dzHtml(id,accept,multiple,onchange,icon,title,hint){
+  return `<div class="dropzone" onclick="document.getElementById('${id}').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');dzDrop(event,'${id}')">
+    <div class="dz-icon">${icon}</div><div class="dz-title">${title}</div><div class="dz-hint">${hint}</div>
+    <input id="${id}" type="file" accept="${accept}" ${multiple?'multiple':''} class="hidden" onchange="${onchange}" onclick="event.stopPropagation()">
+  </div>`;
+}
+function dzDrop(ev,id){
+  const input=document.getElementById(id); if(!input||!ev.dataTransfer?.files?.length) return;
+  try{ input.files=ev.dataTransfer.files; }catch(e){}
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function fmtSize(b){ if(!b&&b!==0) return ''; if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(1)+' MB'; }
 async function kieUploadFile(file){
   const key=(settings.kieApiKey||'').trim(); if(!key) throw new Error('API key kie.ai belum diisi di Pengaturan.');
   const fd=new FormData(); fd.append('file',file); fd.append('uploadPath','studio-bang'); fd.append('fileName',file.name||'referensi');
@@ -4276,12 +4301,12 @@ function renderGenVideo() {
       <div class="grid-2 mt-12">
         <div class="card sub">
           <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
-          <input type="file" accept="video/*" onchange="genState.refVideo=this.files[0]||null; genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):''; renderGenVideo()" />
+          ${dzHtml('genRefInput','video/*',false,"genState.refVideo=this.files[0]||null;genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):'';renderGenVideo()",'🎬','Klik atau seret video contoh ke sini','MP4 / MOV / WEBM')}
           ${genState.refVideoUrl ? `<video src="${genState.refVideoUrl}" controls style="max-width:260px;border-radius:12px;margin-top:10px"></video><span class="status-txt">${esc(genState.refVideo.name)}</span>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
         </div>
         <div class="card sub">
           <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
-          <input type="file" accept="image/*" multiple onchange="handleGenPhotos(event)" />
+          ${dzHtml('genPhotoInput','image/*',true,'handleGenPhotos(event)','🖼','Klik atau seret foto ke sini','Bisa banyak foto sekaligus')}
           <div class="row mt-8">${genState.photos.map((ph,i)=>`<span class="ref-chip"><img src="${ph.url}" /><span>${esc(ph.name)}</span><button onclick="genState.photos.splice(${i},1);renderGenVideo()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>
           <span class="status-txt">Bisa banyak foto. Atau pilih karakter Bank Aktor:</span>
           <select onchange="addGenVaultPhoto(this.value); this.value=''">
