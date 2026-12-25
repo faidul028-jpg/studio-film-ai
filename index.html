@@ -1697,7 +1697,7 @@ function renderChannel(){
       ${hist.map((h,i)=>`<div class="card sub mt-8"><b>${esc(h.title)}</b> <span class="status-txt">(${esc(String(h.at).slice(0,10))})</span>
         ${h.videoUrl?`<div class="mt-8"><video src="${esc(h.videoUrl)}" controls style="max-width:280px;border-radius:12px"></video></div>`:''}
         ${h.check?`<details class="mt-8"><summary>🔍 Hasil Cek Cerita</summary><pre style="white-space:pre-wrap;font-size:13px;line-height:1.6">${esc(h.check)}</pre></details>`:''}
-        ${h.prompt?`<details class="mt-8"><summary>📝 Prompt Final</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(h.prompt)}</pre></details>`:''}
+        ${h.prompt?`<details class="mt-8"><summary>📝 Prompt Final</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(h.prompt)}</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelHistory(channelState.tab)[${i}].prompt);showToast('Prompt tersalin, siap ditempel di model lain','good')">📋 Salin Prompt</button></details>`:''}
         <div class="row mt-8"><button class="btn small" onclick="channelState.idea=channelHistory(channelState.tab)[${i}].idea||channelHistory(channelState.tab)[${i}].title;channelState.check=channelHistory(channelState.tab)[${i}].check||'';saveChannelState();renderChannel();window.scrollTo(0,0)">📂 Buka Ide Ini</button>${h.videoUrl?`<a class="btn small good" href="${esc(h.videoUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a>`:''}</div></div>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
     </details>
   </section>`;
