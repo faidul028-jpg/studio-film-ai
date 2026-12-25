@@ -1741,21 +1741,21 @@ function renderChannel(){
     <p class="status-txt mt-8">${(channelState.refFiles||[]).length?'✅ '+(channelState.refFiles.length)+' foto referensi tambahan terpasang, tampil di bawah kotak ini.':'Belum ada foto tambahan. Tidak apa-apa, centang karakter saja sudah cukup.'}</p>
     ${(channelState.refFiles||[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${channelState.refFiles.map((x,i)=>`<span class="ref-chip"><img src="${x.url}" /><span>${esc(x.file.name)}</span><button onclick="channelState.refFiles.splice(${i},1);renderChannel()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>`:''}
     <label class="mt-12">Ide Bang (satu kalimat saja, AI yang mengembangkan)</label>
-    <textarea id="channelMyIdea" style="min-height:90px;font-size:17px;border-radius:16px;padding:14px" placeholder="Tulis ide Bang di sini, satu kalimat saja. Contoh: Ping dan Oyen bertemu dinosaurus biru di Pulau Awan">${esc(channelState.myIdea||'')}</textarea>
+    <textarea id="channelMyIdea" oninput="channelState.myIdea=this.value;saveChannelState()" style="min-height:90px;font-size:17px;border-radius:16px;padding:14px" placeholder="Tulis ide Bang di sini, satu kalimat saja. Contoh: Ping dan Oyen bertemu dinosaurus biru di Pulau Awan">${esc(channelState.myIdea||'')}</textarea>
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
       <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 2 Ide dari Ide Saya</button>
     </div>
     <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
     <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
-    <textarea id="channelIdea" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
+    <textarea id="channelIdea" oninput="channelState.idea=this.value;saveChannelState()" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
     <div class="grid-3 mt-8">
-      <div><label>Durasi</label><select id="channelDur" onchange="channelState.dur=Number(this.value);saveChannelState()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
-      <div><label>Rasio Video</label><select id="channelRatio" onchange="channelState.ratio=this.value;saveChannelState()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
-      <div><label>Model Video</label><select id="channelModel" onchange="channelState.model=this.value;saveChannelState()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
+      <div><label>Durasi</label><select id="channelDur" onchange="channelState.dur=Number(this.value);saveChannelState();renderChannel()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
+      <div><label>Rasio Video</label><select id="channelRatio" onchange="channelState.ratio=this.value;saveChannelState();renderChannel()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
+      <div><label>Model Video</label><select id="channelModel" onchange="channelState.model=this.value;saveChannelState();renderChannel()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
       ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>':''}
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI Klip Pendek (kredit video aman)</h3><button class="btn small danger mt-8" onclick="channelState.check=\'\';saveChannelState();renderChannel()">🗑 Hapus Hasil Video Pendek</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
-    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button></div>':'')+'</div>':''}
+    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>'<button class="btn small" onclick="pingSceneToIdea('+i+')">🎬 Adegan '+(i+1)+'</button>').join('')+'</div><p class="status-txt mt-8">Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas. Lalu klik Generate Video di bawah. Biaya tampil sebelum render.</p></div></div>':'')+'</div>':''}
     <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
@@ -1816,6 +1816,20 @@ async function channelCheck(btn){
     channelState.check=String(await aiCheckStory(idea, channelChars(), dur, channelRulesNow())).trim();
     renderChannel();
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='🔍 Cek Cerita Dulu'; }
+}
+function pingScenes(){
+  const t=channelState.pingStory||'';
+  const parts=t.split(/ADEGAN\s+\d+/i).slice(1);
+  return parts.map(p=>{
+    const m=p.match(/Prompt video[^:]*:\s*>?([\s\S]*?)(?=\n---|\n##|\n# |$)/i);
+    return (m?m[1]:p).replace(/^>\s?/gm,'').trim();
+  }).filter(Boolean);
+}
+function pingSceneToIdea(i){
+  const sc=pingScenes()[i]; if(!sc) return;
+  channelState.idea=sc; channelState.dur=30; channelState.ratio='16:9';
+  saveChannelState(); renderChannel(); window.scrollTo(0,0);
+  showToast('Prompt Adegan '+(i+1)+' siap. Periksa biaya di bawah, lalu Generate Video.','good');
 }
 async function pingLongStory(btn){
   const idea=document.getElementById('channelIdea')?.value.trim()||document.getElementById('channelMyIdea')?.value.trim();
