@@ -3030,8 +3030,10 @@ async function generateOpeningPromptAI() {
     const tagRule = isSeed
       ? 'WAJIB gunakan tag @Image1 (Nama), @Image2 (Nama).'
       : 'DILARANG menulis @Image1/@Image2 di dalam teks prompt! Gunakan nama + ciri fisik singkat.';
+    const castCount=(active.characters||[]).length;
+    const wordMin=50+castCount*15, wordMax=80+castCount*20;
     const txt = await callGeminiText({
-      prompt: `Write ONE crisp cinematic English ${active.aspect} Opening Start Frame image prompt (60-90 words).
+      prompt: `Write ONE crisp cinematic English ${active.aspect} Opening Start Frame image prompt (${wordMin}-${wordMax} words). ALL ${castCount} cast members MUST appear in the frame and be named: ${(active.characters||[]).map(c=>c.name).join(', ')}. Never drop any cast member.
 ${styleLockRule(preset, loc)}
 Location: ${loc.name || ''} ${loc.timeWeather || ''} ${loc.details || ''}
 Cast:\n${charInfo}
@@ -3040,7 +3042,7 @@ Pose (Anti-Stiff): ${preset.openingPose} — natural mid-action angle, NOT stari
 Rule: ${tagRule}
 OUTPUT ONLY THE FINAL ENGLISH PROMPT.`
     });
-    const openCheck = (t) => checkImagePrompt(t, { minW: 50, maxW: 110, isSeed });
+    const openCheck = (t) => { const iss=checkImagePrompt(t, { minW: wordMin, maxW: wordMax, isSeed }); (active.characters||[]).forEach(c=>{ if(c.name && !t.toLowerCase().includes(c.name.toLowerCase())) iss.push('karakter '+c.name+' hilang dari prompt, wajib tampil'); }); return iss; };
     active.openingPrompt = await repairPromptOnce(txt.trim(), openCheck(txt.trim()),
       `Pertahankan adegan dan gaya genre persisnya. ${styleLockRule(preset, loc)} Tag Rule: ${tagRule} Prompt gambar frame pembuka ${active.aspect} bahasa Inggris.`, openCheck);
     ensurePromptMeta(active).opening = promptFingerprint([humanBaseFingerprint(active), clip0]);
