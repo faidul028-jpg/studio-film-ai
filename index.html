@@ -1711,8 +1711,8 @@ function renderChannel(){
     <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
     <textarea id="channelIdea" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
     <div class="grid-3 mt-8">
-      <div><label>Durasi</label><select id="channelDur">${[10,15,20,30].map(d=>`<option value="${d}" ${d===ch.dur?'selected':''}>${d} detik</option>`).join('')}</select></div>
-      <div><label>Model Video</label><select id="channelModel">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
+      <div><label>Durasi</label><select id="channelDur" onchange="channelState.dur=Number(this.value);saveChannelState()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
+      <div><label>Model Video</label><select id="channelModel" onchange="channelState.model=this.value;saveChannelState()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
       <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
