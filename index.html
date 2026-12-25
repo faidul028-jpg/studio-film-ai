@@ -1810,7 +1810,7 @@ function renderHome() {
     ${(typeof agentFiles!=='undefined'?agentFiles:[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${agentFiles.map((x,i)=>`<span class="ref-chip">${x.file.type.startsWith('image/')?`<img src="${x.url}" />`:x.file.type.startsWith('video/')?`<video src="${x.url}" muted playsinline style="width:90px;border-radius:8px"></video>`:'📄'}<span>${esc(x.file.name)} · ${fmtSize(x.file.size)}</span><button onclick="agentFiles.splice(${i},1);renderCurrentView()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div><span class="status-txt">${agentFiles.length} file siap dikirim bersama pesan Bang.</span>`:''}
     <textarea id="agentChatInput" placeholder="Tulis pesan untuk agen... contoh: Buatkan video seperti file ini, pemerannya Oyen" style="min-height:64px"></textarea>
     <div class="row mt-8"><button class="btn primary" onclick="sendAgentChat(this)">Kirim ke Agen</button>
-    <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';renderCurrentView()">Bersihkan Obrolan</button></div></section>
+    <button class="btn ghost" onclick="agentChatHistory=[];agentLastPrompt='';agentLastImagePrompt='';saveAgentChat();renderCurrentView()">Bersihkan Obrolan</button></div></section>
 
 
     ${!keyCount && textService()==='gemini' ? `
@@ -5255,7 +5255,8 @@ function textSettingsHTML() {
       <div><label for="dirSpeed">Tempo / Speed Ramp</label><select id="dirSpeed">${[['','Otomatis dari cerita'],['real-time natural speed throughout','Normal Real-Time'],['slow motion at the emotional peak, then back to normal','Slow-Mo di Puncak Emosi'],['speed ramp: fast build-up, slow impact moment','Speed Ramp Aksi'],['gentle slow motion throughout, dreamy','Slow-Mo Lembut Sepanjang Video']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirSpeed||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
     </div></section>`;
 }
-let agentChatHistory = [];
+let agentChatHistory = (()=>{ try{ return JSON.parse(localStorage.getItem('agentChatHistory')||'[]'); }catch(e){ return []; } })();
+function saveAgentChat(){ try{ localStorage.setItem('agentChatHistory', JSON.stringify(agentChatHistory.slice(-100))); }catch(e){} }
 let agentFiles = [];
 function agentAddFiles(fileList){ [...fileList].forEach(f=>agentFiles.push({file:f,url:URL.createObjectURL(f)})); renderCurrentView(); }
 let agentLastPrompt = '';
@@ -5266,7 +5267,7 @@ async function sendAgentChat(btn) {
   if (!text && !agentFiles.length) return showToast('Tulis pesan atau pilih file dulu.', 'warn');
   saveTextFields(); persistAll();
   const filesToSend = agentFiles.slice(); agentFiles = [];
-  agentChatHistory.push({ role: 'user', text: (text || '(mengirim file)') + (filesToSend.length ? '\n📎 ' + filesToSend.map(x=>x.file.name).join(', ') : '') });
+  agentChatHistory.push({ role: 'user', text: (text || '(mengirim file)') + (filesToSend.length ? '\n📎 ' + filesToSend.map(x=>x.file.name).join(', ') : '') }); saveAgentChat();
   if (btn) { btn.disabled = true; btn.textContent = 'Agen berpikir...'; }
   renderCurrentView();
   try {
@@ -5283,13 +5284,13 @@ async function sendAgentChat(btn) {
       prompt: convo + extraText + '\n\nBalas pesan pengguna terakhir. Kalau ada file terlampir, analisis file itu dan pakai untuk menjawab.'
     });
     const clean = String(reply || '').trim();
-    agentChatHistory.push({ role: 'agent', text: clean });
+    agentChatHistory.push({ role: 'agent', text: clean }); saveAgentChat();
     const m = clean.match(/```prompt\s*([\s\S]*?)```/);
     if (m) agentLastPrompt = m[1].trim();
     const mi = clean.match(/```image\s*([\s\S]*?)```/);
     if (mi) agentLastImagePrompt = mi[1].trim();
   } catch (e) {
-    agentChatHistory.push({ role: 'agent', text: '⚠ ' + (e.message || String(e)) });
+    agentChatHistory.push({ role: 'agent', text: '⚠ ' + (e.message || String(e)) }); saveAgentChat();
   }
   renderCurrentView();
   const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
@@ -5300,12 +5301,12 @@ async function agentMakeImage(btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Membuat gambar...'; }
   try {
     const url = await callGeminiImage({ prompt: agentLastImagePrompt, aspect: '9:16' });
-    agentChatHistory.push({ role: 'agent', text: '🖼 Gambar jadi, lihat di bawah obrolan.' });
+    agentChatHistory.push({ role: 'agent', text: '🖼 Gambar jadi, lihat di bawah obrolan.' }); saveAgentChat();
     renderCurrentView();
     const box = $('agentMediaResult');
     if (box) box.innerHTML = '<div class="mt-12"><img src="' + url + '" style="max-width:340px;border-radius:14px"><div class="row mt-8"><a class="btn good" href="' + url + '" download="gambar-agen.png">⬇ Unduh Gambar</a></div></div>';
   } catch (e) {
-    agentChatHistory.push({ role: 'agent', text: '⚠ Gambar gagal: ' + e.message });
+    agentChatHistory.push({ role: 'agent', text: '⚠ Gambar gagal: ' + e.message }); saveAgentChat();
     renderCurrentView();
   }
 }
@@ -5318,9 +5319,9 @@ async function agentRenderVideo(btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Merender video...'; }
   try {
     const out = await kieCreateAndPoll(agentLastPrompt, dur, '9:16', settings.kieVideoEngine || 'muse', () => {});
-    agentChatHistory.push({ role: 'agent', text: '🎬 Video jadi (' + out.model + '): ' + out.url });
+    agentChatHistory.push({ role: 'agent', text: '🎬 Video jadi (' + out.model + '): ' + out.url }); saveAgentChat();
   } catch (e) {
-    if (e.message !== 'Dibatalkan.') agentChatHistory.push({ role: 'agent', text: '⚠ Render gagal: ' + e.message });
+    if (e.message !== 'Dibatalkan.') agentChatHistory.push({ role: 'agent', text: '⚠ Render gagal: ' + e.message }); saveAgentChat();
   }
   renderCurrentView();
   const log = $('agentChatLog'); if (log) log.scrollTop = log.scrollHeight;
