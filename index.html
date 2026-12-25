@@ -785,7 +785,8 @@ const DIALOGUE_STYLES = [
 const AUDIO_MODES = [
   { id: 'dialog', label: '🎙 Karakter Berbicara — bibir bergerak sesuai dialog' },
   { id: 'vo', label: '🔊 Narator Bercerita — suara pencerita, bibir tidak bergerak' },
-  { id: 'sfx', label: '🔇 Tanpa Suara Orang — hanya suara benda & suasana' }
+  { id: 'sfx', label: '🔇 Tanpa Suara Orang — hanya suara benda & suasana' },
+  { id: 'meow', label: '🐱 Manusia Diam, Hewan Bersuara — kucing mengeong sesuai perilaku' }
 ];
 const MUSIC_MOODS = [
   ['', '🎵 Musik: Otomatis dari cerita'],
@@ -3209,7 +3210,9 @@ async function generateVideoPromptAI(idx) {
       : 'DILARANG KERAS menulis @Image1 atau @Image2 di dalam teks prompt! Gunakan nama + ciri fisik singkat yang bersih untuk Google Flow/Veo/Omni/Dola.';
 
     const audioExtra = [active.musicMood, active.voiceStyle].filter(Boolean).join('; ');
-    const audioRule = (active.audioMode === 'sfx'
+    const audioRule = (active.audioMode === 'meow'
+      ? 'Humans stay completely silent, no human speech, mouths closed. Cats and animals make natural sounds matching their behaviour: meowing, purring, hissing softly, like real cats talking to each other. Include crisp natural foley SFX matching the physical action.'
+      : active.audioMode === 'sfx'
       ? 'No spoken dialogue. Include only crisp natural foley SFX matching the physical action.'
       : active.audioMode === 'vo'
       ? `No lip-sync. Voice Over in ${active.dialogueStyle} (<= ${maxW} words): "${clip.dialog || ''}".`
