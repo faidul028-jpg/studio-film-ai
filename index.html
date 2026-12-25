@@ -1725,6 +1725,7 @@ function renderChannel(){
     4️⃣ Video pendek: Cek Cerita Dulu, lalu Generate Video. Video panjang: Buat Cerita Panjang, lalu render adegan satu per satu dari prompt tiap adegan.<br>
     5️⃣ Kredit hanya terpakai saat Generate Video, dan selalu ada konfirmasi biaya dulu.</div>
     <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()">${c.label}</button>`).join('')}</div>
+    <div class="row mt-8"><button class="btn small danger" onclick="if(confirm('Bersihkan ide, hasil cek, dan cerita panjang di layar? Riwayat tetap tersimpan.')){channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';channelState.pingStory='';saveChannelState();renderChannel();showToast('Layar bersih, siap mulai dari awal','good')}">🧹 Bersihkan Layar, Mulai dari Awal</button></div>
     <label class="mt-12">Bang mau buat apa?</label>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <button class="btn ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'primary':''}" onclick="channelState.mode='short';channelState.ratio='9:16';saveChannelState();renderChannel()">⚡ Video Pendek / Shorts (1 klip)</button>
