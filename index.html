@@ -1656,7 +1656,7 @@ const CHANNELS={
 - Pengingat tanda made for kids setiap episode.
 - Durasi pendek dan bisa ditonton ulang, akhir kembali ke awal seperti lingkaran.`}
 };
-let channelState={tab:'karwo', ideas:[], check:'', idea:''};
+let channelState={tab:'karwo', ideas:[], check:'', idea:'', charIds:null, refFiles:[]};
 function channelHistory(tab){ try{ return JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); }catch(e){ return []; } }
 function channelSaveHistory(tab,title){ const h=channelHistory(tab); h.unshift({title, at:new Date().toISOString()}); localStorage.setItem('channelHistory_'+tab, JSON.stringify(h.slice(0,50))); }
 function renderChannel(){
@@ -1665,11 +1665,15 @@ function renderChannel(){
   $('appContent').innerHTML=`
   <section class="card"><h2>📺 Studio Channel</h2>
     <p class="status-txt">Otak AI tiap channel sudah berisi aturannya. Generate ide, cek dulu, baru render. Tidak ada upload otomatis, Bang upload sendiri.</p>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:''};renderChannel()">${c.label}</button>`).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()">${c.label}</button>`).join('')}</div>
     <details class="mt-12"><summary>🧠 Otak AI channel ini (bisa Bang baca)</summary>
       <textarea id="channelRules" style="min-height:180px">${esc(localStorage.getItem('channelRules_'+channelState.tab)||ch.rules)}</textarea>
       <button class="btn small mt-8" onclick="localStorage.setItem('channelRules_${channelState.tab}',document.getElementById('channelRules').value);showToast('Aturan channel tersimpan','good')">💾 Simpan Aturan</button>
     </details>
+    <label class="mt-12">Karakter yang tampil (dari Bank Aktor, centang yang dipakai)</label>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;background:var(--surface,#1f2937);padding:8px 12px;border-radius:999px;cursor:pointer"><input type="checkbox" class="channelCharBox" value="${a.id}" ${(channelState.charIds?channelState.charIds.includes(a.id):channelChars().some(c=>c.id===a.id))?'checked':''} onchange="channelState.charIds=[...document.querySelectorAll('.channelCharBox:checked')].map(x=>x.value)"> ${esc(a.name)}</label>`).join('') || '<span class="status-txt">Belum ada karakter. Tambahkan dulu di menu Bank Aktor &amp; Lokasi.</span>'}</div>
+    ${dzHtml('channelRefInput','image/*',true,"[...this.files].forEach(f=>channelState.refFiles.push({file:f,url:URL.createObjectURL(f)}));renderChannel()",'🖼','Klik atau seret foto referensi karakter ke sini','Character sheet Pakde, foto Mochi, Oyen. Bisa banyak')}
+    ${(channelState.refFiles||[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${channelState.refFiles.map((x,i)=>`<span class="ref-chip"><img src="${x.url}" /><span>${esc(x.file.name)}</span><button onclick="channelState.refFiles.splice(${i},1);renderChannel()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>`:''}
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
       <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 5 Ide</button>
     </div>
@@ -1701,6 +1705,7 @@ async function channelGenIdeas(btn){
 }
 function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; renderChannel(); }
 function channelChars(){
+  if(channelState.charIds) return vault.actors.filter(a=>channelState.charIds.includes(a.id));
   if(channelState.tab!=='karwo') return [];
   const names=['pakde','mochi','oyen'];
   return vault.actors.filter(a=>names.some(n=>a.name.toLowerCase().includes(n)));
@@ -1728,7 +1733,8 @@ async function channelRender(btn){
     const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio 9:16. Format shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     btn.textContent='Merender video...';
-    const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{});
+    let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
+    const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
     channelSaveHistory(channelState.tab, idea.slice(0,120));
     document.getElementById('channelResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">Sudah masuk riwayat channel. Bang upload sendiri, jangan lupa label AI / tanda made for kids.</p><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
     showToast('Video jadi ✓','good');
