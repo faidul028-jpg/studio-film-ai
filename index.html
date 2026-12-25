@@ -3385,6 +3385,8 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
   engineId = picked; }
   const cfg = KIE_MODELS[engineId] || KIE_MODELS.muse;
   const dur = Math.max(4, Math.min(cfg.maxDur, Math.round(Number(duration) || 10)));
+  const estCredits = cfg.costPerSec ? Math.round(dur * cfg.costPerSec / 0.005) : 0;
+  if (estCredits > 200 && !confirm('⚠️ Render ini mahal: ±' + estCredits + ' kredit (' + cfg.label + ', ' + dur + ' detik).\n\nLanjut render?')) throw new Error('Dibatalkan, kredit aman.');
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
