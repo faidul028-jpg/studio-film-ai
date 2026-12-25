@@ -1717,7 +1717,13 @@ function renderChannel(){
   const hist=channelHistory(channelState.tab);
   $('appContent').innerHTML=`
   <section class="card"><h2>📺 Studio Channel</h2>
-    <p class="status-txt">Otak AI tiap channel sudah berisi aturannya. Generate ide, cek dulu, baru render. Tidak ada upload otomatis, Bang upload sendiri.</p>
+    <p class="status-txt">Otak AI tiap channel sudah berisi aturannya. Tidak ada upload otomatis, Bang upload sendiri.</p>
+    <div class="card sub mt-8"><b>Cara pakai, urut dari atas ke bawah:</b><br>
+    1️⃣ Pilih channel dan mau buat video pendek atau panjang.<br>
+    2️⃣ Centang karakter yang tampil, upload character sheet mereka sebagai foto referensi.<br>
+    3️⃣ Tulis ide satu kalimat, klik Generate 2 Ide, pilih satu ide.<br>
+    4️⃣ Video pendek: Cek Cerita Dulu, lalu Generate Video. Video panjang: Buat Cerita Panjang, lalu render adegan satu per satu dari prompt tiap adegan.<br>
+    5️⃣ Kredit hanya terpakai saat Generate Video, dan selalu ada konfirmasi biaya dulu.</div>
     <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()">${c.label}</button>`).join('')}</div>
     <label class="mt-12">Bang mau buat apa?</label>
     <div class="row" style="flex-wrap:wrap;gap:8px">
