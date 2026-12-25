@@ -1758,10 +1758,23 @@ async function channelGenIdeas(btn){
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 2 Ide'; }
 }
 function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; renderChannel(); }
+function renameVaultActor(i){
+  const a=vault.actors[i]; if(!a) return;
+  const name=prompt('Nama karakter ini:', a.name);
+  if(name && name.trim()){ a.name=name.trim(); persistAll(); renderVault(); showToast('Nama diganti jadi '+a.name,'good'); }
+}
+function sendActorToChannel(i){
+  const a=vault.actors[i]; if(!a) return;
+  const tab=/ping|oyen/i.test(a.name)?'ping':'karwo';
+  channelState.tab=tab;
+  const ids=new Set(channelState.charIds||channelChars().map(c=>c.id));
+  ids.add(a.id); channelState.charIds=[...ids];
+  saveChannelState(); switchView('channel');
+  showToast(a.name+' terpilih di Studio Channel','good');
+}
 function channelChars(){
   if(channelState.charIds) return vault.actors.filter(a=>channelState.charIds.includes(a.id));
-  if(channelState.tab!=='karwo') return [];
-  const names=['pakde','mochi','oyen'];
+  const names=channelState.tab==='ping'?['ping','oyen']:['pakde','mochi','oyen'];
   return vault.actors.filter(a=>names.some(n=>a.name.toLowerCase().includes(n)));
 }
 async function channelCheck(btn){
@@ -2516,7 +2529,7 @@ function openStage0VaultPicker() {
     <h3>📂 Pilih Aktor dari Bank</h3>
     ${vault.actors.map((a, idx) => `
       <div class="list-item">
-        <div><strong>${esc(a.name)}</strong> <span class="meta">${esc(a.ageGender || '')}</span><span class="status-txt">${esc(a.clothing || a.faceHair || '')}</span></div>
+        <div><strong>${esc(a.name)}</strong> <button class="btn xs" onclick="renameVaultActor(${i})">✏️ Ganti Nama</button> <span class="meta">${esc(a.ageGender || '')}</span><span class="status-txt">${esc(a.clothing || a.faceHair || '')}</span></div>
         <button class="btn xs good" onclick="addVaultActorToActive(${idx}); closeModal();">+ Pakai</button>
       </div>
     `).join('')}
@@ -4831,6 +4844,7 @@ function renderVault() {
                 <div class="row">
                   <button class="btn xs good" onclick="addVaultActorToActive(${i})">→ Drama Manusia</button>
                   <button class="btn xs good" onclick="addVaultActorToCat(${i})">→ Drama Kucing</button>
+                  <button class="btn xs good" onclick="sendActorToChannel(${i})">→ Studio Channel</button>
                   <button class="btn xs ai" onclick="generateVaultActorFace(${i})" ${busyKeys.has('vface_' + i) ? 'disabled' : ''}>
                     ${busyKeys.has('vface_' + i) ? '<span class="spin"></span>' : '🖼'} ${img ? 'Ulang Wajah' : 'Generate Wajah'}
                   </button>
