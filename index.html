@@ -1674,8 +1674,10 @@ function renderChannel(){
     <div class="row" style="flex-wrap:wrap;gap:8px">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;background:var(--surface,#1f2937);padding:8px 12px;border-radius:999px;cursor:pointer"><input type="checkbox" class="channelCharBox" value="${a.id}" ${(channelState.charIds?channelState.charIds.includes(a.id):channelChars().some(c=>c.id===a.id))?'checked':''} onchange="channelState.charIds=[...document.querySelectorAll('.channelCharBox:checked')].map(x=>x.value)"> ${esc(a.name)}</label>`).join('') || '<span class="status-txt">Belum ada karakter. Tambahkan dulu di menu Bank Aktor &amp; Lokasi.</span>'}</div>
     ${dzHtml('channelRefInput','image/*',true,"[...this.files].forEach(f=>channelState.refFiles.push({file:f,url:URL.createObjectURL(f)}));renderChannel()",'🖼','Klik atau seret foto referensi karakter ke sini','Character sheet Pakde, foto Mochi, Oyen. Bisa banyak')}
     ${(channelState.refFiles||[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${channelState.refFiles.map((x,i)=>`<span class="ref-chip"><img src="${x.url}" /><span>${esc(x.file.name)}</span><button onclick="channelState.refFiles.splice(${i},1);renderChannel()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>`:''}
+    <label class="mt-12">Ide Bang (satu kalimat saja, AI yang mengembangkan)</label>
+    <textarea id="channelMyIdea" style="min-height:56px" placeholder="Contoh: Pakde makan sosis bareng Mochi dan Oyen, sosisnya terakhir">${esc(channelState.myIdea||'')}</textarea>
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
-      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 5 Ide</button>
+      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 5 Ide dari Ide Saya</button>
     </div>
     <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
     <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
@@ -1698,7 +1700,9 @@ async function channelGenIdeas(btn){
   btn.disabled=true; btn.textContent='AI berpikir...';
   try{
     const hist=channelHistory(channelState.tab).map(h=>h.title).join('; ');
-    const out=await callGeminiText({system:'Kamu penulis ide konten. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}\n\nRiwayat yang sudah pernah dibuat, jangan diulang: ${hist||'(belum ada)'}\n\nBuat 5 ide cerita baru yang berpeluang viral. Format tiap ide satu baris: Judul — ringkasan satu kalimat. Tanpa penjelasan lain.`});
+    const myIdea=document.getElementById('channelMyIdea')?.value.trim()||'';
+    channelState.myIdea=myIdea;
+    const out=await callGeminiText({system:'Kamu penulis ide konten. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}\n\nRiwayat yang sudah pernah dibuat, jangan diulang: ${hist||'(belum ada)'}\n\n${myIdea?'Ide pemilik channel: '+myIdea+'\nKembangkan ide pemilik itu jadi 5 variasi cerita yang berpeluang viral, tetap setia pada ide aslinya, jangan diganti topik lain.':'Buat 5 ide cerita baru yang berpeluang viral.'} Format tiap ide satu baris: Judul — ringkasan satu kalimat. Tanpa penjelasan lain.`});
     channelState.ideas=String(out).split('\n').map(x=>x.replace(/^\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,5);
     renderChannel();
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 5 Ide'; }
