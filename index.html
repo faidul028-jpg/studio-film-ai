@@ -1730,6 +1730,7 @@ function renderChannel(){
       <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
+    ${channelState.tab==='ping'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button></div>':'')+'</div>':''}
     <button class="btn good mt-12" style="width:100%;font-size:17px;padding:14px" onclick="channelRender(this)">🎬 Generate Video</button>
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
@@ -1773,6 +1774,32 @@ async function channelCheck(btn){
     channelState.check=String(await aiCheckStory(idea, channelChars(), dur, channelRulesNow())).trim();
     renderChannel();
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='🔍 Cek Cerita Dulu'; }
+}
+async function pingLongStory(btn){
+  const idea=document.getElementById('channelIdea')?.value.trim()||document.getElementById('channelMyIdea')?.value.trim();
+  if(!idea) return showToast('Tulis ide petualangannya dulu.','warn');
+  btn.disabled=true; btn.textContent='AI menulis cerita panjang...';
+  try{
+    const hist=channelHistory('ping').map(h=>h.title).join('; ');
+    const out=await callGeminiText({system:'Kamu penulis cerita anak. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}
+
+Ide pemilik channel: ${idea}
+Riwayat episode, jangan diulang: ${hist||'(belum ada)'}
+
+Tulis cerita petualangan Ping dan Oyen 8-10 menit, FULL VIDEO BERDIALOG, tanpa narator. Ping anak laki-laki sekitar 7 tahun, rambut hitam berantakan, jersey biru tua-putih nomor 86, celana pendek biru tua. Oyen kucing oranye belang, mata hijau, kalung biru bandul emas, bisa berbicara. Wajah, rambut, pakaian, dan warna karakter WAJIB sama di semua adegan, memakai character sheet tetap.
+
+Bagi menjadi 16-20 adegan, tiap adegan 30 detik. Format tiap adegan:
+ADEGAN 1 (0:00-0:30) Judul adegan
+Dialog: Ping: "..." Oyen: "..."
+Prompt video (English, 16:9, 3D kids animation, same characters from character sheet): ...
+
+Alur jelas: pembuka langsung masuk dunia petualangan, masalah, perjalanan, makhluk besar, penyelesaian, penutup mengarah ke episode berikutnya. Aman anak, aman monetisasi: cerita asli, tidak berulang, dialog bercerita.
+Di akhir tambahkan: JUDUL YOUTUBE, DESKRIPSI, dan pengingat made for kids.`});
+    channelState.pingStory=String(out).trim();
+    channelSaveHistory('ping', idea.slice(0,80), {idea, check:channelState.pingStory});
+    saveChannelState(); renderChannel();
+    showToast('Cerita panjang selesai, tersimpan di riwayat.','good');
+  }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)'; }
 }
 async function channelRender(btn){
   const idea=document.getElementById('channelIdea')?.value.trim();
@@ -2141,7 +2168,7 @@ function renderStudio() {
   const stages = [
     '01 Konsep & Storyboard',
     '02 Aktor & Lokasi',
-    '03 Character Sheet 4:3',
+    '03 Character Sheet 1:1',
     '04 Adegan Pembuka',
     '05 Studio Prompt Video',
     '06 CapCut & Viral Kit',
@@ -2898,7 +2925,7 @@ function stage2HTML() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-kicker">Tahap 03 · Character Sheet 4:3 (Auto-Terkunci ke Tahap 04 &amp; 05)</div>
+          <div class="card-kicker">Tahap 03 · Character Sheet 1:1 (Auto-Terkunci ke Tahap 04 &amp; 05)</div>
           <h3>Referensi Wajah &amp; Kostum Konsisten</h3>
         </div>
         <button class="btn ai small" onclick="generateAllSheetsAI()" ${busyKeys.has('all-sheets') ? 'disabled' : ''}>
@@ -2932,7 +2959,7 @@ function stage2HTML() {
                 <input id="uploadSheet_${i}" type="file" accept="image/*" class="hidden" onchange="uploadSheetManual(event,${i})" />
               </div>
             </div>
-            <textarea id="sheetPrompt_${i}" class="mono mt-8" placeholder="Prompt Character Sheet 4:3 (English)..." onchange="active.sheets[${i}]=this.value; ensurePromptMeta(active)['sheet_${i}']=promptFingerprint([active.preset, active.characters[${i}]]); saveProject(true);">${esc(prompt)}</textarea>
+            <textarea id="sheetPrompt_${i}" class="mono mt-8" placeholder="Prompt Character Sheet 1:1 (English)..." onchange="active.sheets[${i}]=this.value; ensurePromptMeta(active)['sheet_${i}']=promptFingerprint([active.preset, active.characters[${i}]]); saveProject(true);">${esc(prompt)}</textarea>
             ${img ? `
               <img src="${img}" class="img-preview" onclick="openImageLightbox('${img}','${esc(c.name)}')" />
               <div class="row mt-8">
@@ -2959,15 +2986,15 @@ async function generateSingleSheetPromptAI(idx) {
   try {
     const preset = getPresetObj(active.preset);
     const txt = await callGeminiText({
-      prompt: `Write ONE clean 4:3 Character Reference Sheet prompt in English for ${c.name}.
+      prompt: `Write ONE clean square 1:1 Character Reference Sheet prompt, characters large filling the whole frame with almost no empty space in English for ${c.name}.
 ${styleLockRule(preset, null)}
 Render the character exactly in that genre style and era wardrobe; natural unretouched skin, no glamour retouching, no modern items that break the era.
 Character: ${c.name}, ${c.ageGender}, face & hair: ${c.faceHair}, outfit: ${c.clothing}${c.distinctive ? `, detail: ${c.distinctive}` : ''}.
-Show full-body front, 3/4 view, side profile, and 2 natural facial close-ups on a plain neutral grey studio backdrop with soft even lighting. Concise (55-85 words), NO text labels. OUTPUT ONLY THE PROMPT.`
+Two rows filling the frame: top row front view, side view, back view full body; bottom row happy, surprised, sad face close-ups. Plain white background with thin margins only, no empty space. Concise (55-85 words), NO text labels. OUTPUT ONLY THE PROMPT.`
     });
     const sheetCheck = (t) => checkImagePrompt(t, { minW: 45, maxW: 100, isSeed: false });
     active.sheets[idx] = await repairPromptOnce(txt.trim(), sheetCheck(txt.trim()),
-      `Pertahankan karakter dan gaya genre persisnya. ${styleLockRule(preset, null)} Prompt character sheet 4:3 bahasa Inggris, tanpa label teks.`, sheetCheck);
+      `Pertahankan karakter dan gaya genre persisnya. ${styleLockRule(preset, null)} Prompt character sheet persegi 1:1 bahasa Inggris, tanpa label teks.`, sheetCheck);
     ensurePromptMeta(active)[`sheet_${idx}`] = promptFingerprint([active.preset, c]);
     saveProject(true); showToast(`Character Sheet ${c.name} siap!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
@@ -2987,7 +3014,7 @@ async function renderSheetPreview(idx) {
   if (!prompt) return showToast('Generate prompt Character Sheet dulu.', 'warn');
   busyKeys.add('img_s_' + idx); renderStudio();
   try {
-    const imgUrl = await callGeminiImage({ prompt, aspect: '4:3' });
+    const imgUrl = await callGeminiImage({ prompt, aspect: '1:1' });
     setPreviewImg(`sheet_${active.id}_${idx}`, imgUrl);
     showToast('Pratinjau Character Sheet selesai & otomatis terkunci!', 'good');
   } catch (e) { showToast('Render gambar: ' + e.message, 'error'); }
@@ -3655,7 +3682,7 @@ const CAT_STAGES = [
   ['02', 'Pemeran'],
   ['03', 'Ide Cerita'],
   ['04', 'Naskah & Storyboard'],
-  ['05', 'Character Sheet 4:3'],
+  ['05', 'Character Sheet 1:1'],
   ['06', 'Adegan Pembuka'],
   ['07', 'Prompt Video'],
   ['08', 'Viral Kit & Ekspor']
@@ -3851,7 +3878,7 @@ function updateCatBoard(i, field, val) {
 function catStage4HTML(c) {
   const need = !c.cats.length ? catWarn('Belum ada pemeran.', 2) : '';
   return `
-    ${catStageHead(c, 'Buat prompt Character Sheet 4:3 untuk tiap pemeran, lalu render pratinjau atau unggah gambar sendiri. Gambar ini dikunci sebagai referensi tahap berikutnya.')}
+    ${catStageHead(c, 'Buat prompt Character Sheet 1:1 untuk tiap pemeran, lalu render pratinjau atau unggah gambar sendiri. Gambar ini dikunci sebagai referensi tahap berikutnya.')}
     ${need}
     <button class="btn ai small" onclick="generateCatSheetsAI()" ${busyKeys.has('cat-sheets') || busyKeys.has('cat-full') || !c.cats.length ? 'disabled' : ''}>
       ${busyKeys.has('cat-sheets') ? '<span class="spin"></span> Menulis prompt sheet...' : '✦ Generate Prompt Character Sheet (AI)'}
@@ -3869,7 +3896,7 @@ function catStage4HTML(c) {
             <input id="catUp_${i}" type="file" accept="image/*" class="hidden" onchange="uploadCatSheet(event,${i})" />
           </div>
         </div>
-        <textarea class="mono mt-8" style="min-height:80px" placeholder="Prompt Character Sheet 4:3..." onchange="activeCat.sheets[${i}]=this.value; ensurePromptMeta(activeCat)['sheet_${i}']=promptFingerprint([activeCat.visualStyle, activeCat.cats[${i}]]); saveCatProject(true);">${esc(c.sheets[i] || '')}</textarea>
+        <textarea class="mono mt-8" style="min-height:80px" placeholder="Prompt Character Sheet 1:1..." onchange="activeCat.sheets[${i}]=this.value; ensurePromptMeta(activeCat)['sheet_${i}']=promptFingerprint([activeCat.visualStyle, activeCat.cats[${i}]]); saveCatProject(true);">${esc(c.sheets[i] || '')}</textarea>
         ${hasImg ? `<img src="${previewImages[`cat_sheet_${c.id}_${i}`]}" class="img-preview" onclick="openImageLightbox(previewImages['cat_sheet_${c.id}_${i}'],activeCat.cats[${i}].name)" />` : ''}
       </div>`;
     }).join('')}`;
@@ -4194,7 +4221,7 @@ async function renderCatSheetImg(idx) {
   if (!prompt) return showToast('Generate prompt Sheet Kucing dulu.', 'warn');
   busyKeys.add('cat_img_' + idx); renderCatStudio();
   try {
-    const url = await callGeminiImage({ prompt, aspect: '4:3' });
+    const url = await callGeminiImage({ prompt, aspect: '1:1' });
     setPreviewImg(`cat_sheet_${activeCat.id}_${idx}`, url);
     showToast('Foto Sheet Kucing tersimpan!', 'good');
   } catch (e) { showToast(e.message, 'error'); }
@@ -5074,9 +5101,9 @@ function renderHelp() {
     ['Riwayat dan penyimpanan', 'Ide, hasil cek, prompt, dan video tersimpan di riwayat dan tidak hilang saat refresh. Hapus hanya lewat tombol Hapus Riwayat Saya. Cloud auto-save menyinkronkan pengaturan dan proyek antar perangkat, API key tetap di tiap browser.'],
     ['AI teks dan API key', 'Pilih Gemini, OpenAI (GPT), atau Claude di Pengaturan untuk judul, naskah, storyboard, prompt. Untuk OpenAI atau Claude, isi key pribadi dan ID model yang dapat diakses akunmu. Tes Koneksi AI mengirim satu permintaan singkat. Gambar memakai Gemini. Tool ini menyiapkan prompt dan paket produksi; pembuatan video dilakukan di Muse atau situs video lain.'],
     ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
-    ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 4:3 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
+    ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 1:1 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 4:3 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
+    ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 1:1 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
     ['3. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
     ['4. API Key Gemini & Install di HP', 'Di ⚙ Pengaturan, tempel satu Gemini API Key utama; key cadangan milikmu boleh ditambah per baris. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP bila browser menawarkan pemasangan.']
   ];
