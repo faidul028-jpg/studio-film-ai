@@ -1659,7 +1659,7 @@ const CHANNELS={
 let channelState=(()=>{ try{ const s=JSON.parse(localStorage.getItem('channelState')||'null'); if(s) return {...s, refFiles:[]}; }catch(e){} return {tab:'karwo', ideas:[], check:'', idea:'', myIdea:'', charIds:null, refFiles:[]}; })();
 function saveChannelState(){ try{ const {refFiles, ...rest}=channelState; localStorage.setItem('channelState', JSON.stringify(rest)); }catch(e){} }
 function channelHistory(tab){ try{ return JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); }catch(e){ return []; } }
-function channelSaveHistory(tab,title){ const h=channelHistory(tab); h.unshift({title, at:new Date().toISOString()}); localStorage.setItem('channelHistory_'+tab, JSON.stringify(h.slice(0,50))); }
+function channelSaveHistory(tab,title,extra){ const h=channelHistory(tab); h.unshift({title, at:new Date().toISOString(), ...(extra||{})}); localStorage.setItem('channelHistory_'+tab, JSON.stringify(h.slice(0,50))); }
 function renderChannel(){
   saveChannelState();
   const ch=CHANNELS[channelState.tab];
@@ -1694,7 +1694,11 @@ function renderChannel(){
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
-      ${hist.map((h,i)=>`<div class="card sub mt-8"><b>${esc(h.title)}</b> <span class="status-txt">(${esc(String(h.at).slice(0,10))})</span><div class="row mt-8"><button class="btn small" onclick="channelState.idea=channelHistory(channelState.tab)[${i}].title;saveChannelState();renderChannel();window.scrollTo(0,0)">📂 Buka Ide Ini</button></div></div>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
+      ${hist.map((h,i)=>`<div class="card sub mt-8"><b>${esc(h.title)}</b> <span class="status-txt">(${esc(String(h.at).slice(0,10))})</span>
+        ${h.videoUrl?`<div class="mt-8"><video src="${esc(h.videoUrl)}" controls style="max-width:280px;border-radius:12px"></video></div>`:''}
+        ${h.check?`<details class="mt-8"><summary>🔍 Hasil Cek Cerita</summary><pre style="white-space:pre-wrap;font-size:13px;line-height:1.6">${esc(h.check)}</pre></details>`:''}
+        ${h.prompt?`<details class="mt-8"><summary>📝 Prompt Final</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(h.prompt)}</pre></details>`:''}
+        <div class="row mt-8"><button class="btn small" onclick="channelState.idea=channelHistory(channelState.tab)[${i}].idea||channelHistory(channelState.tab)[${i}].title;channelState.check=channelHistory(channelState.tab)[${i}].check||'';saveChannelState();renderChannel();window.scrollTo(0,0)">📂 Buka Ide Ini</button>${h.videoUrl?`<a class="btn small good" href="${esc(h.videoUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a>`:''}</div></div>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
     </details>
   </section>`;
 }
@@ -1743,7 +1747,7 @@ async function channelRender(btn){
     btn.textContent='Merender video...';
     let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
-    channelSaveHistory(channelState.tab, idea.slice(0,120));
+    channelSaveHistory(channelState.tab, idea.slice(0,120), {idea, check:channelState.check||'', prompt:String(prompt).trim(), videoUrl:out.url, model, dur});
     document.getElementById('channelResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">Sudah masuk riwayat channel. Bang upload sendiri, jangan lupa label AI / tanda made for kids.</p><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
     showToast('Video jadi ✓','good');
   }catch(e){ showToast(e.message,'error'); }
