@@ -1836,10 +1836,18 @@ async function pingLongStory(btn){
   btn.disabled=true; btn.textContent='AI menulis cerita panjang...';
   try{
     const hist=channelHistory('ping').map(h=>h.title).join('; ');
-    const out=await callGeminiText({system:'Kamu penulis cerita anak. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}
+    btn.textContent='Tahap 1: AI membuat kerangka cerita...';
+    const outline=await callGeminiText({system:'Kamu penulis cerita anak. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}
 
 Ide pemilik channel: ${idea}
 Riwayat episode, jangan diulang: ${hist||'(belum ada)'}
+
+Buat KERANGKA cerita Ping dan Oyen 8-10 menit full berdialog tanpa narator, gaya semi-realistic cinematic. Tulis: judul, 1-2 karakter tamu (nama, ciri tetap, sifat, peran), lalu ringkasan 18 adegan, tiap adegan satu kalimat, alur nyambung: pembuka masuk dunia, masalah, perjalanan, makhluk besar, penyelesaian, penutup mengarah episode berikutnya. Aman anak dan monetisasi. Singkat saja.`});
+    btn.textContent='Tahap 2: AI menulis adegan mengikuti kerangka...';
+    const out=await callGeminiText({system:'Kamu penulis cerita anak. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}
+
+Ide pemilik channel: ${idea}
+KERANGKA WAJIB DIIKUTI PERSIS, jangan mengubah alur: ${outline}
 
 Tulis cerita petualangan Ping dan Oyen 8-10 menit, FULL VIDEO BERDIALOG, tanpa narator. Ping anak laki-laki sekitar 7 tahun, rambut hitam berantakan, jersey biru tua-putih nomor 86, celana pendek biru tua. Oyen kucing oranye belang, mata hijau, kalung biru bandul emas, bisa berbicara. Wajah, rambut, pakaian, dan warna karakter WAJIB sama di semua adegan, memakai character sheet tetap.
 
@@ -1848,11 +1856,11 @@ Sebelum adegan, buat 1-2 KARAKTER TAMU episode ini sesuai dunianya (misalnya bay
 Bagi menjadi 16-20 adegan, tiap adegan 30 detik. Format tiap adegan:
 ADEGAN 1 (0:00-0:30) Judul adegan
 Dialog: Ping: "..." Oyen: "..."
-Prompt video (English, 16:9, 3D kids animation, same characters from character sheet): ...
+Prompt video (English, 16:9, semi-realistic cinematic, photorealistic environment, natural sunlight, detailed scales and fur, animated characters in a real-looking world, same characters from character sheet): ...
 
 Alur jelas: pembuka langsung masuk dunia petualangan, masalah, perjalanan, makhluk besar, penyelesaian, penutup mengarah ke episode berikutnya. Aman anak, aman monetisasi: cerita asli, tidak berulang, dialog bercerita.
 Di akhir tambahkan: JUDUL YOUTUBE, DESKRIPSI, dan pengingat made for kids.`});
-    channelState.pingStory=String(out).trim();
+    channelState.pingStory=('KERANGKA:\n'+String(outline).trim()+'\n\n'+String(out).trim());
     channelSaveHistory('ping', idea.slice(0,80), {idea, check:channelState.pingStory});
     saveChannelState(); renderChannel();
     showToast('Cerita panjang selesai, tersimpan di riwayat.','good');
