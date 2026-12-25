@@ -935,7 +935,7 @@ function styleLockRule(preset, loc) {
   return `STYLE LOCK (wajib dipertahankan persis, jangan ganti genre/era/pencahayaan/kualitas gerak): ${styleLockText(preset, loc)}`;
 }
 /* Pemeriksa hasil prompt video: jumlah kata, tag @Image, tag audio, dialog persis. */
-function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
+function checkVideoPrompt(txt, { isSeed, dur, dialog, engine }) {
   const issues = [];
   const text = String(txt || '').trim();
   const words = text ? text.split(/\s+/).length : 0;
@@ -947,7 +947,7 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog }) {
   if (!/\[Audio:[^\]]*\]\s*$/.test(text)) issues.push('prompt harus diakhiri tag [Audio: ...]');
   const spoken = String(dialog || '').trim();
   if (spoken && !text.includes(spoken)) issues.push('dialog harus dikutip persis seperti aslinya');
-  if (dur > 10 && !/Shot\s*1/i.test(text)) issues.push('klip di atas 10 detik wajib format daftar shot (Shot 1 (0-..s): ...)');
+  if (dur > 10 && ['muse','seedance25'].includes(engine||'muse') && !/Shot\s*1/i.test(text)) issues.push('model ini wajib format daftar shot (Shot 1 (0-..s): ...)');
   if (!/(no extra|exactly|only)/i.test(text)) issues.push('tegaskan jumlah karakter persis dan larangan karakter tambahan');
   return issues;
 }
@@ -982,6 +982,23 @@ function engineSyntaxRule(engineId) {
     higgsfield: 'Engine Kling: tekankan kontrol gerakan kamera dan lensa sinematik; gerakan kamera harus disengaja dan konsisten sepanjang klip.',
     sora: 'Engine Sora/Umum: jelaskan fisika, kontinuitas ruang, dan sebab-akibat secara detail; tanpa teks atau watermark di gambar.'
   }[engineId] || '';
+}
+/* Format prompt sesuai keahlian model kie.ai. */
+function kieModelFormatRule(key){
+  const k=String(key||'muse').toLowerCase();
+  if(k.includes('muse')) return 'Format Muse Video 2: daftar shot bernomor dengan rentang waktu berjumlah sama dengan durasi, tiap shot kamera/posisi/satu aksi utama/reaksi/dialog dalam tanda kutip, pose akhir stabil, tag [Audio: ...] di akhir.';
+  if(k.includes('veo')) return 'Format Veo 3.1: SATU shot kontinu tanpa daftar shot, satu adegan mengalir, dialog dikutip persis dalam tanda kutip dengan nama pembicara, sebut kamera/pencahayaan/ambience, suara native, tanpa tag [Audio: ...] terpisah bila dialog sudah disebut.';
+  if(k.includes('omni')) return 'Format Gemini Omni Flash: SATU aksi utama sederhana yang terbaca cepat, tanpa daftar shot panjang, kalimat pendek jelas, satu lokasi, gerakan subjek sederhana, karakter konsisten, pose akhir stabil.';
+  if(k.includes('seedance')) return 'Format Seedance: panggil karakter dengan tag @Image1 (Nama), @Image2 (Nama) sesuai urutan referensi, segmen waktu berurutan untuk durasi panjang, konsistensi wajah/kostum dari referensi.';
+  if(k.includes('kling')&&k.includes('motion')) return 'Format Kling Motion Control: prompt pendek, karakter mengikuti gerakan video referensi persis, tanpa distorsi, tanpa aksi tambahan.';
+  if(k.includes('kling')) return 'Format Kling: tekankan gerakan kamera sinematik dan lensa, aksi fisik jelas satu arah, tanpa daftar shot bernomor kecuali durasi panjang, pose akhir stabil.';
+  if(k.includes('pixverse')) return 'Format PixVerse: adegan mengalir satu lokasi, gerakan halus, transisi lembut, tanpa daftar shot kaku, pose akhir stabil.';
+  if(k.includes('wan')) return 'Format Wan: deskripsi adegan detail, gerakan natural, fisika masuk akal, satu arah gerak jelas, pose akhir stabil.';
+  if(k.includes('minimax')||k.includes('grok')) return 'Format draf cepat: prompt pendek dan jelas, satu aksi utama, satu lokasi, pose akhir stabil.';
+  return 'Format umum: satu adegan jelas, satu aksi utama, pose akhir stabil.';
+}
+function engineFormatRule(engineId){
+  return {muse:kieModelFormatRule('muse'),veo31:kieModelFormatRule('veo'),omniflash:kieModelFormatRule('omni'),seedance25:kieModelFormatRule('seedance'),higgsfield:kieModelFormatRule('kling'),dola:kieModelFormatRule('seedance'),sora:'Format Sora/Umum: fisika, kontinuitas ruang, sebab-akibat detail, tanpa teks/watermark.'}[engineId]||kieModelFormatRule('muse');
 }
 /* Pemeriksa prompt gambar (sheet/frame pembuka). */
 function checkImagePrompt(txt, { minW = 45, maxW = 100, isSeed = false } = {}) {
@@ -1752,7 +1769,7 @@ async function channelRender(btn){
   const chars=channelChars();
   btn.disabled=true; btn.textContent='Agen menulis prompt...';
   try{
-    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio 9:16. Format shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
+    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio 9:16. ${kieModelFormatRule(model)} Jumlah pemeran persis, pose akhir stabil, tanpa teks/subtitle/logo/watermark.`});
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     btn.textContent='Merender video...';
     let refUrls=[]; for(const x of (channelState.refFiles||[])){ try{ refUrls.push(await kieUploadFile(x.file)); }catch(e){} }
@@ -1771,7 +1788,7 @@ async function quickCreate(btn){
   const model=document.getElementById('quickModel')?.value||'muse'; const charIds=[...document.querySelectorAll('.quickCharBox:checked')].map(x=>x.value); const chars=vault.actors.filter(a=>charIds.includes(a.id)); const charDesc=chars.length?`\nPemeran WAJIB tepat ${chars.length} karakter ini, ciri masing-masing dikunci persis dan tidak tertukar: `+chars.map(c=>`${c.name} (${c.ageGender||''}; ciri: ${c.faceHair||''}; pakaian/aksesori: ${c.clothing||''}; sifat: ${c.role||''}; ciri unik: ${c.distinctive||''})`).join(' | ')+'.':'';
   btn.disabled=true; btn.textContent='Agen menulis prompt...';
   try{
-    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`Buat prompt video ${dur} detik rasio 9:16 dari ide ini: ${idea}${charDesc}\nFormat: shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
+    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`Buat prompt video ${dur} detik rasio 9:16 dari ide ini: ${idea}${charDesc}\n${kieModelFormatRule(model)} Jumlah pemeran persis, pose akhir stabil, tanpa teks/subtitle/logo/watermark.`});
     btn.textContent='Render video...';
     if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi yang dipilih.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='⚡ Buat Videonya'; document.getElementById('quickResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{});
@@ -3241,7 +3258,7 @@ async function generateVideoPromptAI(idx) {
 RULES:
 1) WORD BUDGET: ${wordBudget} total (including [Audio: ...]).
 2) STRICT TIME PACING (${dur}s): ${buildDurationPaceRule(dur)}
-3) Explicit spatial blocking, eye-line, and ONE-WAY movement direction so AI never glitches or loops.\n5) SHOT LIST FORMAT: write the prompt as numbered shots with time ranges that add up to the clip duration, e.g. 'Shot 1 (0-5s): ... Shot 2 (5-12s): ...'. Each shot states camera, who does what, and any spoken line in quotes with the speaker named. One main action per shot; shots must connect cause-and-effect (problem, struggle/process, result, emotion). End with a stable final pose.
+3) Explicit spatial blocking, eye-line, and ONE-WAY movement direction so AI never glitches or loops.\n5) MODEL FORMAT: ${engineFormatRule(active.engine)} One main action at a time; cause-and-effect must read clearly (problem, struggle/process, result, emotion). End with a stable final pose.
 4) ${shotPlan.guide}. Strictly NO blood/gore.`,
       prompt: `Write ONE ${active.aspect} video prompt for CLIP ${idx + 1} of ${active.storyboard.length} (EXACTLY ${dur} seconds).
 ${styleLockRule(preset, loc)}
@@ -4064,14 +4081,14 @@ Engine: ${getEngineObj(c.engine).short}. Aspect ${c.aspect}. Each clip ${c.clipD
 Cast look (keep identical in every shot):\n${looks}
 Opening frame: ${c.openingPrompt || '-'}
 Full storyboard in order: ${JSON.stringify(c.storyboard)}
-Write each video prompt as a standalone English shot list (Shot 1 (0-Xs): ... with time ranges adding up to the clip duration), ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} words before the audio tag: aspect and recording type, location, exactly ${(c.cats||[]).length} named cast only with left/right positions, ONE trigger and ONE reaction only (maximum two beats; never chain walking, grabbing, falling and reacting in one clip), specific ears/eyes/body/paw expression, stable ending pose. Use only the corresponding storyboard clip; never import actions, characters, props or background animals/sounds from other clips, and never invent badges, signs, posters or readable text. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
+Write each video prompt as a standalone English prompt following this model format: ${engineFormatRule(c.engine)} ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} words before the audio tag: aspect and recording type, location, exactly ${(c.cats||[]).length} named cast only with left/right positions, ONE trigger and ONE reaction only (maximum two beats; never chain walking, grabbing, falling and reacting in one clip), specific ears/eyes/body/paw expression, stable ending pose. Use only the corresponding storyboard clip; never import actions, characters, props or background animals/sounds from other clips, and never invent badges, signs, posters or readable text. Each clip starts exactly in the previous clip's end pose. Do not describe sound in the prompt (it is appended separately). ${catTagRule(c)}`;
     const raw = await callGeminiText({ jsonMode: true, prompt: single
       ? `${base}\nWrite ONLY the prompt for clip ${only + 1} of ${n}. JSON {"prompt":"..."}`
       : `${base}\nWrite exactly ${n} prompts, one per storyboard clip, in order. JSON {"videoPrompts":["..."]}` });
     const d = extractJSON(raw), ok = (x) => typeof x === 'string' && x.trim();
     const catCheck = (t) => checkCatVideoPrompt(t, c);
     const fixCat = async (t) => repairPromptOnce(t.trim(), catCheck(t.trim()),
-      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris format daftar shot bernomor dengan rentang waktu, ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
+      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris mengikuti format model ini: ${engineFormatRule(c.engine)}, ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
     if (single) {
       if (!ok(d.prompt)) throw Error('Prompt klip belum lengkap. Coba lagi.');
       const fixed = await fixCat(d.prompt);
@@ -4448,7 +4465,7 @@ async function vpCreate(btn){
     const charDesc=chars.length?`\nPemeran WAJIB tepat ${chars.length} karakter ini, ciri dikunci persis: `+chars.map(c=>`${c.name} (${c.ageGender||''}; ciri: ${c.faceHair||''}; pakaian/aksesori: ${c.clothing||''}; sifat: ${c.role||''})`).join(' | '):'';
     let prompt=idea;
     if(vpState.job!=='motion'){
-      prompt=await callGeminiText({prompt:`Tulis HANYA prompt video final bahasa Inggris shot-list untuk model ${m.label}, durasi ${vpState.dur} detik, rasio ${vpState.ratio}, dari ide ini: ${idea}${charDesc}\nFormat: Shot 1 (0-Xs): kamera, posisi, aksi, reaksi. Satu masalah, perjuangan, hasil, emosi. Pemeran tepat, tanpa karakter tambahan, pose akhir stabil, suara sesuai perilaku, tanpa teks/subtitle/logo/watermark. Tanpa penjelasan lain.`});
+      prompt=await callGeminiText({prompt:`Tulis HANYA prompt video final bahasa Inggris untuk model ${m.label}, durasi ${vpState.dur} detik, rasio ${vpState.ratio}, dari ide ini: ${idea}${charDesc}\n${kieModelFormatRule(vpState.model)} Satu masalah, perjuangan, hasil, emosi. Pemeran tepat, tanpa karakter tambahan, pose akhir stabil, suara sesuai perilaku, tanpa teks/subtitle/logo/watermark. Tanpa penjelasan lain.`});
       prompt=String(prompt).trim();
     } else {
       if(!(vpState.imageFiles||[]).length||!(vpState.videoFiles||[]).length) throw new Error('Pilih foto karakter dan video gerakan Bang dulu.');
