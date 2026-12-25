@@ -1719,7 +1719,7 @@ function renderChannel(){
     <label class="mt-12">Ide Bang (satu kalimat saja, AI yang mengembangkan)</label>
     <textarea id="channelMyIdea" style="min-height:56px" placeholder="Contoh: Pakde makan sosis bareng Mochi dan Oyen, sosisnya terakhir">${esc(channelState.myIdea||'')}</textarea>
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
-      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 5 Ide dari Ide Saya</button>
+      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 2 Ide dari Ide Saya</button>
     </div>
     <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
     <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
@@ -1752,10 +1752,10 @@ async function channelGenIdeas(btn){
     const planDur=Number(document.getElementById('channelDur')?.value||20);
     channelState.myIdea=myIdea;
     const chars=channelChars();
-    const out=await callGeminiText({system:'Kamu penulis ide konten. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}\n\nKarakter yang tampil, WAJIB hanya karakter ini dan ciri persis ini:\n${chars.length?charDataText(chars):'(belum ada karakter dipilih)'}\n${(channelState.refFiles||[]).length?'Foto referensi karakter terlampir di halaman: '+channelState.refFiles.map(x=>x.file.name).join(', '):''}\n\nRiwayat yang sudah pernah dibuat, jangan diulang: ${hist||'(belum ada)'}\n\n${myIdea?'Ide pemilik channel: '+myIdea+'\nKembangkan ide pemilik itu jadi 5 variasi cerita yang berpeluang viral, tetap setia pada ide aslinya, jangan diganti topik lain.':'Buat 5 ide cerita baru yang berpeluang viral.'} ${channelState.tab==='ping'?'Ini channel video PANJANG 8-10 menit berdialog Ping dan Oyen, tanpa narator. Tiap ide adalah petualangan makhluk besar atau dunia fantasi yang cukup bahan untuk 16-20 adegan, dengan 1-2 karakter tamu. Bukan ide video pendek.':'Durasi video yang direncanakan pemilik: '+planDur+' detik. Tiap ide WAJIB muat dalam '+planDur+' detik, jangan buat cerita yang butuh lebih lama.'} Format tiap ide satu baris: Judul — ringkasan satu kalimat. Tanpa penjelasan lain.`});
-    channelState.ideas=String(out).split('\n').map(x=>x.replace(/^\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,5);
+    const out=await callGeminiText({system:'Kamu penulis ide konten. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}\n\nKarakter yang tampil, WAJIB hanya karakter ini dan ciri persis ini:\n${chars.length?charDataText(chars):'(belum ada karakter dipilih)'}\n${(channelState.refFiles||[]).length?'Foto referensi karakter terlampir di halaman: '+channelState.refFiles.map(x=>x.file.name).join(', '):''}\n\nRiwayat yang sudah pernah dibuat, jangan diulang: ${hist||'(belum ada)'}\n\n${myIdea?'Ide pemilik channel: '+myIdea+'\nKembangkan ide pemilik itu jadi 2 variasi cerita yang berpeluang viral, tetap setia pada ide aslinya, jangan diganti topik lain.':'Buat 2 ide cerita baru yang berpeluang viral.'} ${channelState.tab==='ping'?'Ini channel video PANJANG 8-10 menit berdialog Ping dan Oyen, tanpa narator. Tiap ide adalah petualangan makhluk besar atau dunia fantasi yang cukup bahan untuk 16-20 adegan, dengan 1-2 karakter tamu. Bukan ide video pendek.':'Durasi video yang direncanakan pemilik: '+planDur+' detik. Tiap ide WAJIB muat dalam '+planDur+' detik, jangan buat cerita yang butuh lebih lama.'} Format tiap ide satu baris: Judul — ringkasan satu kalimat. Tanpa penjelasan lain.`});
+    channelState.ideas=String(out).split('\n').map(x=>x.replace(/^\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,2);
     renderChannel();
-  }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 5 Ide'; }
+  }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 2 Ide'; }
 }
 function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; renderChannel(); }
 function channelChars(){
