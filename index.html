@@ -4880,7 +4880,7 @@ function renderVault() {
             <div class="card sub mt-8">
               <div class="row between">
                 <div>
-                  <strong>${esc(a.name)}</strong> <span class="meta">${esc(a.ageGender || '')}</span>
+                  <strong>${esc(a.name)}</strong> <button class="btn xs" onclick="renameVaultActor(${i})">✏️ Ganti Nama</button> <span class="meta">${esc(a.ageGender || '')}</span>
                   <span class="status-txt">${esc(a.faceHair || '')} · ${esc(a.clothing || '')}</span>
                   ${a.distinctive ? `<span class="status-txt" style="color:#ffd479">⭐ ${esc(a.distinctive)}</span>` : ''}
                   ${a.role ? `<span class="status-txt">${esc(a.role)}</span>` : ''}
