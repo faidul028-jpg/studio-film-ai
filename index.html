@@ -421,6 +421,7 @@
 
       <div class="nav-group">
         <div class="nav-label">Alat Sutradara &amp; Aset</div>
+        <button class="nav-btn" data-view="channel" onclick="switchView('channel')">📺 Studio Channel</button>
         <button class="nav-btn" data-view="videopro" onclick="switchView('videopro')">🎬 Studio Video Pro</button>
         <button class="nav-btn" data-view="genvideo" onclick="switchView('genvideo')">🎥 Buat Video dari Referensi</button>
         <button class="nav-btn" data-view="analyze" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
@@ -1602,6 +1603,7 @@ function renderCurrentView() {
   if (currentView === 'custom') return renderCustomSpaces();
   if (currentView === 'analyze') return renderAnalyzer();
   if (currentView === 'genvideo') return renderGenVideo();
+  if (currentView === 'channel') return renderChannel();
   if (currentView === 'videopro') return renderVideoPro();
   if (currentView === 'vault') return renderVault();
   if (currentView === 'projects') return renderProjects();
@@ -1610,6 +1612,130 @@ function renderCurrentView() {
 }
 
 /* ================= VIEW: BERANDA HUB ================= */
+
+/* ===== CEK CERITA + STUDIO CHANNEL ===== */
+function charDataText(chars){
+  return chars.map((c,i)=>`Karakter ${i+1}: ${c.name} (${c.ageGender||'umur/jenis belum diisi'}; ciri wajah/rambut/bulu: ${c.faceHair||'KOSONG'}; pakaian/aksesori: ${c.clothing||'KOSONG'}; sifat/peran: ${c.role||'KOSONG'}; ciri unik: ${c.distinctive||'KOSONG'})`).join('\n');
+}
+async function aiCheckStory(idea, chars, dur, extraRules){
+  const system='Kamu pemeriksa cerita video AI. Jawab dalam bahasa Indonesia sederhana yang mudah dibaca pemilik channel. Jangan membuat prompt video, tugasmu hanya memeriksa dan menjelaskan.';
+  const prompt=`Ide pemilik: ${idea}\nDurasi: ${dur} detik.\nKarakter yang dipilih dari Bank Aktor:\n${chars.length?charDataText(chars):'(tidak ada karakter dipilih)'}\n${extraRules||''}\nTulis hasil cek persis dengan urutan ini:\n1. KARAKTER: untuk tiap karakter bernomor, sebut nama, ciri yang terbaca, dan perannya dalam cerita ini. Kalau ada data KOSONG, tulis PERINGATAN data kosong itu.\n2. ALUR CERITA PER DETIK: bagi ${dur} detik jadi beberapa bagian, tulis apa yang terjadi di tiap bagian.\n3. SUARA: siapa bersuara apa, siapa diam.\n4. KESIMPULAN: apakah alur sudah jelas dan layak generate, atau apa yang harus diperbaiki dulu.`;
+  return await callGeminiText({system, prompt});
+}
+async function quickCheck(btn){
+  const idea=document.getElementById('quickIdea')?.value.trim();
+  if(!idea) return showToast('Tulis idenya dulu, satu kalimat saja.','warn');
+  const dur=Number(document.getElementById('quickDur')?.value||20);
+  const charIds=[...document.querySelectorAll('.quickCharBox:checked')].map(x=>x.value);
+  const chars=vault.actors.filter(a=>charIds.includes(a.id));
+  const box=document.getElementById('quickCheckResult');
+  btn.disabled=true; btn.textContent='AI memeriksa...';
+  try{
+    const out=await aiCheckStory(idea, chars, dur, '');
+    box.innerHTML='<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (belum generate, kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(String(out).trim())+'</pre><p class="status-txt">Kalau sudah sesuai, klik Buat Videonya. Kalau belum, perbaiki ide atau karakter, lalu cek lagi.</p></div>';
+  }catch(e){ showToast(e.message,'error'); }
+  btn.disabled=false; btn.textContent='🔍 Cek Cerita Dulu';
+}
+
+const CHANNELS={
+  karwo:{label:'👴 Pakde Karwo · Facebook Juragan Karwo', dur:20,
+    rules:`Aturan channel Pakde Karwo:
+- Pemeran tetap hanya Pakde Karwo, Mochi, dan Oyen.
+- Pakde tidak berbicara, hanya ekspresi dan gerakan tangan.
+- Kucing mengeong sesuai gerakan mulut dan perilakunya.
+- Cerita 15-20 detik: masalah di detik pertama, perjuangan lucu, akhir mengharukan.
+- Gaya rekaman HP asli, rumah Indonesia biasa, cahaya alami, sedikit goyang.
+- Pakde tokoh fiktif AI, tidak mengaku manusia asli, tidak menjanjikan pekerjaan atau uang.
+- Caption dibuatkan sekalian, ada pertanyaan untuk penonton dan pengingat label AI.
+- Ide lama yang ditinggalkan tidak diusulkan lagi: Dunia Mini, Renovasi Mustahil, Mesin Waktu Desa.`},
+  ping:{label:'🐣 Ping Adventure · YouTube Anak', dur:20,
+    rules:`Aturan channel Ping Adventure:
+- Penonton anak-anak, isi aman, cerah, sederhana.
+- Format pengulangan kata, warna, angka, atau lagu pendek.
+- Judul dan deskripsi YouTube dibuatkan sekalian.
+- Pengingat tanda made for kids setiap episode.
+- Durasi pendek dan bisa ditonton ulang, akhir kembali ke awal seperti lingkaran.`}
+};
+let channelState={tab:'karwo', ideas:[], check:'', idea:''};
+function channelHistory(tab){ try{ return JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); }catch(e){ return []; } }
+function channelSaveHistory(tab,title){ const h=channelHistory(tab); h.unshift({title, at:new Date().toISOString()}); localStorage.setItem('channelHistory_'+tab, JSON.stringify(h.slice(0,50))); }
+function renderChannel(){
+  const ch=CHANNELS[channelState.tab];
+  const hist=channelHistory(channelState.tab);
+  $('appContent').innerHTML=`
+  <section class="card"><h2>📺 Studio Channel</h2>
+    <p class="status-txt">Otak AI tiap channel sudah berisi aturannya. Generate ide, cek dulu, baru render. Tidak ada upload otomatis, Bang upload sendiri.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:''};renderChannel()">${c.label}</button>`).join('')}</div>
+    <details class="mt-12"><summary>🧠 Otak AI channel ini (bisa Bang baca)</summary>
+      <textarea id="channelRules" style="min-height:180px">${esc(localStorage.getItem('channelRules_'+channelState.tab)||ch.rules)}</textarea>
+      <button class="btn small mt-8" onclick="localStorage.setItem('channelRules_${channelState.tab}',document.getElementById('channelRules').value);showToast('Aturan channel tersimpan','good')">💾 Simpan Aturan</button>
+    </details>
+    <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
+      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 5 Ide</button>
+    </div>
+    <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
+    <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
+    <textarea id="channelIdea" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
+    <div class="grid-3 mt-8">
+      <div><label>Durasi</label><select id="channelDur">${[10,15,20,30].map(d=>`<option value="${d}" ${d===ch.dur?'selected':''}>${d} detik</option>`).join('')}</select></div>
+      <div><label>Model Video</label><select id="channelModel">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
+      <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>
+    </div>
+    <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI (kredit video aman)</h3><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
+    <button class="btn good mt-12" style="width:100%;font-size:17px;padding:14px" onclick="channelRender(this)">🎬 Generate Video</button>
+    <div id="channelResult"></div>
+    <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
+      ${hist.map(h=>`<p class="status-txt">• ${esc(h.title)} <span>(${esc(String(h.at).slice(0,10))})</span></p>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
+    </details>
+  </section>`;
+}
+function channelRulesNow(){ return document.getElementById('channelRules')?.value || localStorage.getItem('channelRules_'+channelState.tab) || CHANNELS[channelState.tab].rules; }
+async function channelGenIdeas(btn){
+  btn.disabled=true; btn.textContent='AI berpikir...';
+  try{
+    const hist=channelHistory(channelState.tab).map(h=>h.title).join('; ');
+    const out=await callGeminiText({system:'Kamu penulis ide konten. Jawab bahasa Indonesia sederhana.',prompt:`${channelRulesNow()}\n\nRiwayat yang sudah pernah dibuat, jangan diulang: ${hist||'(belum ada)'}\n\nBuat 5 ide cerita baru yang berpeluang viral. Format tiap ide satu baris: Judul — ringkasan satu kalimat. Tanpa penjelasan lain.`});
+    channelState.ideas=String(out).split('\n').map(x=>x.replace(/^\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,5);
+    renderChannel();
+  }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 5 Ide'; }
+}
+function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; renderChannel(); }
+function channelChars(){
+  if(channelState.tab!=='karwo') return [];
+  const names=['pakde','mochi','oyen'];
+  return vault.actors.filter(a=>names.some(n=>a.name.toLowerCase().includes(n)));
+}
+async function channelCheck(btn){
+  const idea=document.getElementById('channelIdea')?.value.trim();
+  if(!idea) return showToast('Pilih atau tulis idenya dulu.','warn');
+  channelState.idea=idea;
+  const dur=Number(document.getElementById('channelDur')?.value||20);
+  btn.disabled=true; btn.textContent='AI memeriksa...';
+  try{
+    channelState.check=String(await aiCheckStory(idea, channelChars(), dur, channelRulesNow())).trim();
+    renderChannel();
+  }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='🔍 Cek Cerita Dulu'; }
+}
+async function channelRender(btn){
+  const idea=document.getElementById('channelIdea')?.value.trim();
+  if(!idea) return showToast('Pilih atau tulis idenya dulu.','warn');
+  if(!channelState.check && !confirm('Bang belum Cek Cerita Dulu. Tetap generate video? Kredit akan terpakai.')) return;
+  const dur=Number(document.getElementById('channelDur')?.value||20);
+  const model=document.getElementById('channelModel')?.value||'muse';
+  const chars=channelChars();
+  btn.disabled=true; btn.textContent='Agen menulis prompt...';
+  try{
+    const prompt=await callGeminiText({system:'Kamu sutradara video AI. Balas HANYA satu prompt video final berbahasa Inggris, tanpa penjelasan.',prompt:`${channelRulesNow()}\n\nIde: ${idea}\n${chars.length?'Karakter wajib tepat '+chars.length+':\n'+charDataText(chars):''}\n${channelState.check?'Hasil cek yang sudah disetujui pemilik:\n'+channelState.check:''}\nBuat prompt video ${dur} detik rasio 9:16. Format shot list bernomor rentang waktu berjumlah ${dur} detik, tiap shot kamera/posisi/satu aksi utama/reaksi, jumlah pemeran persis, pose akhir stabil, tag [Audio: ...], tanpa teks/subtitle/logo/watermark.`});
+    if(!confirm('Prompt sudah dibuat. Render sekarang? Biaya sesuai model dan durasi.\n\n'+String(prompt).trim().slice(0,600))){ btn.disabled=false; btn.textContent='🎬 Generate Video'; document.getElementById('channelResult').innerHTML='<details class="mt-8" open><summary>Prompt (belum dirender, kredit aman)</summary><pre style="white-space:pre-wrap;font-size:12.5px">'+esc(String(prompt).trim())+'</pre></details>'; return; }
+    btn.textContent='Merender video...';
+    const out=await kieCreateAndPoll(String(prompt).trim(),dur,'9:16',model,()=>{});
+    channelSaveHistory(channelState.tab, idea.slice(0,120));
+    document.getElementById('channelResult').innerHTML=`<div class="mt-12"><video src="${esc(out.url)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(out.url)}" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">Sudah masuk riwayat channel. Bang upload sendiri, jangan lupa label AI / tanda made for kids.</p><details class="mt-8"><summary>Lihat prompt</summary><pre style="white-space:pre-wrap;font-size:12.5px">${esc(String(prompt).trim())}</pre></details></div>`;
+    showToast('Video jadi ✓','good');
+  }catch(e){ showToast(e.message,'error'); }
+  btn.disabled=false; btn.textContent='🎬 Generate Video';
+}
+
 async function quickCreate(btn){
   const idea=document.getElementById('quickIdea')?.value.trim();
   if(!idea) return showToast('Tulis idenya dulu, satu kalimat saja.','warn');
@@ -1672,9 +1798,9 @@ function renderHome() {
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><select id="quickDur">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${d===20?'selected':''}>${d} detik</option>`).join('')}</select></div>
         <div><label>Model Video</label><select id="quickModel">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
-        <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button></div>
+        <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="quickCheck(this)">🔍 Cek Cerita Dulu</button></div>
       </div>
-      <div id="quickResult"></div></section>
+      <div id="quickCheckResult"></div><button class="btn good mt-8" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button><div id="quickResult"></div></section>
     </div>
   <section class="card sub mt-12"><h3>🤖 Ngobrol dengan Agen</h3>
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
