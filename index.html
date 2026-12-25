@@ -1684,12 +1684,17 @@ const CHANNELS={
 - Caption dibuatkan sekalian, ada pertanyaan untuk penonton dan pengingat label AI.
 - Ide lama yang ditinggalkan tidak diusulkan lagi: Dunia Mini, Renovasi Mustahil, Mesin Waktu Desa.`},
   ping:{label:'🐣 Ping Adventure · YouTube Anak', dur:20,
-    rules:`Aturan channel Ping Adventure:
+    rules:`Aturan channel Ping Adventure (dari data vidIQ channel ini):
 - Penonton anak-anak, isi aman, cerah, sederhana.
-- Format pengulangan kata, warna, angka, atau lagu pendek.
+- UTAMA: video panjang 8-10 menit petualangan makhluk besar dan dunia fantasi (burung raksasa, dinosaurus, lembah ajaib), karena format ini yang menghasilkan subscriber.
+- Lagu hanya selingan, bukan utama: lagu ditonton lama tetapi subscribernya sedikit.
+- Shorts bukan mesin pertumbuhan channel ini.
+- Judul menyebut makhluk dan dunianya, mengikuti pola video yang ramai.
+- Awal video langsung masuk dunia petualangannya, tanpa pembukaan lama.
+- Akhir video mengarahkan ke petualangan berikutnya, karena penonton banyak datang dari video terkait.
+- Pengulangan kata, warna, angka di dalam petualangan.
 - Judul dan deskripsi YouTube dibuatkan sekalian.
-- Pengingat tanda made for kids setiap episode.
-- Durasi pendek dan bisa ditonton ulang, akhir kembali ke awal seperti lingkaran.`}
+- Pengingat tanda made for kids setiap episode.`}
 };
 let channelState=(()=>{ try{ const s=JSON.parse(localStorage.getItem('channelState')||'null'); if(s) return {...s, refFiles:[]}; }catch(e){} return {tab:'karwo', ideas:[], check:'', idea:'', myIdea:'', charIds:null, refFiles:[]}; })();
 function saveChannelState(){ try{ const {refFiles, ...rest}=channelState; localStorage.setItem('channelState', JSON.stringify(rest)); }catch(e){} }
