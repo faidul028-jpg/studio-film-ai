@@ -1694,7 +1694,7 @@ function renderChannel(){
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
-      ${hist.map(h=>`<p class="status-txt">• ${esc(h.title)} <span>(${esc(String(h.at).slice(0,10))})</span></p>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
+      ${hist.map((h,i)=>`<div class="card sub mt-8"><b>${esc(h.title)}</b> <span class="status-txt">(${esc(String(h.at).slice(0,10))})</span><div class="row mt-8"><button class="btn small" onclick="channelState.idea=channelHistory(channelState.tab)[${i}].title;saveChannelState();renderChannel();window.scrollTo(0,0)">📂 Buka Ide Ini</button></div></div>`).join('')||'<p class="status-txt">Belum ada riwayat.</p>'}
     </details>
   </section>`;
 }
