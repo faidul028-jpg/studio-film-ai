@@ -1248,7 +1248,9 @@ async function cloudSave(silent=false){
   if(cloudSaving) return; cloudSaving=true;
   try{
     const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey;
-    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault});
+    const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
+    Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
+    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData});
     const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload}}};
     const url=settings.cloudGistId?`https://api.github.com/gists/${settings.cloudGistId}`:'https://api.github.com/gists';
     const res=await fetch(url,{method:settings.cloudGistId?'PATCH':'POST',headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1275,6 +1277,11 @@ async function cloudLoad(){
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
     if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
     if(d.vault) vault=d.vault;
+    if(d.channelData){
+      Object.entries(d.channelData.rules||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelRules_'+id,v); });
+      Object.entries(d.channelData.history||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelHistory_'+id,v); });
+      if(d.channelData.state) localStorage.setItem('channelState',d.channelData.state);
+    }
     active=projects[0]||active; activeCat=catProjects[0]||null; activeCustom=customSpaces[0]||null;
     localStorage.setItem(STORE_KEY,JSON.stringify({...legacyExtras,settings,projects,catProjects,customSpaces,vault}));
     renderCurrentView(); showToast('Data awan dimuat ✓','good');
@@ -1720,7 +1727,7 @@ function renderChannel(){
     <p class="status-txt mt-8">${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'Alur video panjang: 1) Generate 2 ide 2) Pilih ide 3) Buat Cerita Panjang 4) Render adegan satu per satu 30 detik 16:9, menyambung dari frame akhir.':'Alur video pendek: 1) Generate 2 ide 2) Pilih ide 3) Cek Cerita Dulu 4) Generate Video 9:16.'}</p>
     <details class="mt-12"><summary>🧠 Otak AI channel ini (bisa Bang baca)</summary>
       <textarea id="channelRules" style="min-height:180px">${esc(localStorage.getItem('channelRules_'+channelState.tab)||ch.rules)}</textarea>
-      <button class="btn small mt-8" onclick="localStorage.setItem('channelRules_${channelState.tab}',document.getElementById('channelRules').value);showToast('Aturan channel tersimpan','good')">💾 Simpan Aturan</button>
+      <button class="btn small mt-8" onclick="localStorage.setItem('channelRules_${channelState.tab}',document.getElementById('channelRules').value);scheduleCloudSave();showToast('Aturan channel tersimpan dan dikirim ke awan','good')">💾 Simpan Aturan</button>
     </details>
     <label class="mt-12">Karakter yang tampil (dari Bank Aktor, centang yang dipakai)</label>
     <div class="row" style="flex-wrap:wrap;gap:8px">${vault.actors.map(a=>`<label style="display:flex;gap:6px;align-items:center;background:var(--surface,#1f2937);padding:8px 12px;border-radius:999px;cursor:pointer"><input type="checkbox" class="channelCharBox" value="${a.id}" ${(channelState.charIds?channelState.charIds.includes(a.id):channelChars().some(c=>c.id===a.id))?'checked':''} onchange="channelState.charIds=[...document.querySelectorAll('.channelCharBox:checked')].map(x=>x.value)"> ${esc(a.name)}</label>`).join('') || '<span class="status-txt">Belum ada karakter. Tambahkan dulu di menu Bank Aktor &amp; Lokasi.</span>'}</div>
