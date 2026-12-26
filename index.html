@@ -1767,7 +1767,7 @@ function renderChannel(){
     <div class="grid-3 mt-8">
       <div><label>⏱ Durasi</label><select id="channelDur" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.dur=Number(this.value);saveChannelState();renderChannel()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
       <div><label>📐 Rasio</label><select id="channelRatio" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.ratio=this.value;saveChannelState();renderChannel()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
-      <div><label>🤖 Model</label><select id="channelModel" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.model=this.value;saveChannelState();renderChannel()"><optgroup label="APIMart — lebih murah">${Object.entries(KIE_MODELS).filter(([id,c])=>c.provider==='apimart').sort((a,b)=>(a[1].costPerSec||0)-(b[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)} · ±US$${c.costPerSec}/dtk</option>`).join('')}</optgroup><optgroup label="kie.ai">${Object.entries(KIE_MODELS).filter(([id,c])=>c.provider!=='apimart').sort((a,b)=>(a[1].costPerSec||0)-(b[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)} · ±US$${c.costPerSec}/dtk</option>`).join('')}</optgroup></select></div>
+      <div><label>🤖 Model</label><select id="channelModel" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.model=this.value;saveChannelState();renderChannel()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
       ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>':''}
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI Klip Pendek (kredit video aman)</h3><button class="btn small danger mt-8" onclick="channelState.check=\'\';saveChannelState();renderChannel()">🗑 Hapus Hasil Video Pendek</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
@@ -3542,17 +3542,14 @@ function directorSuffix() {
 }
 function pickKieModel(duration, defaultId){
   return new Promise((resolve)=>{
-    const group=(title,filter)=>{const items=Object.entries(KIE_MODELS).filter(([id,c])=>filter(c)).sort((a,b)=>(a[1].costPerSec||0)-(b[1].costPerSec||0));
-      if(!items.length) return '';
-      return '<h4 style="margin:14px 0 4px;color:#7dd3fc">'+title+'</h4>'+items.map(([id,c])=>{
+    const rows=Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>{
       const dur=Math.max(4,Math.min(c.maxDur,Math.round(Number(duration)||10)));
-      const cost=c.costPerSec?`±US$${(dur*c.costPerSec).toFixed(2)}`:'';
-      return `<button class="btn" style="display:flex;justify-content:space-between;width:100%;margin:6px 0;border-radius:999px;${id===defaultId?'outline:2px solid #38bdf8':''}" onclick="window.__kiePick('${id}')"><span>${esc(c.label)}${id===defaultId?' ⭐':''}</span><span>${dur} dtk · ${cost}</span></button>`;
-    }).join('');};
-    const rows=group('🎬 APIMart — lebih murah',c=>c.provider==='apimart')+group('🎬 kie.ai',c=>c.provider!=='apimart');
+      const cost=c.costPerSec?`±US$${(dur*c.costPerSec).toFixed(2)} (${Math.round(dur*c.costPerSec/0.005)} kredit)`:'harga di kie.ai';
+      return `<button class="btn" style="display:flex;justify-content:space-between;width:100%;margin:6px 0;${id===defaultId?'outline:2px solid #fff':''}" onclick="window.__kiePick('${id}')"><span>${esc(c.label)}${id===defaultId?' ⭐':''}</span><span>${dur} dtk · ${cost}</span></button>`;
+    }).join('');
     const wrap=document.createElement('div');
     wrap.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-    wrap.innerHTML=`<div style="background:#0d2138;color:#eaf4ff;border:1px solid #2b527a;max-height:90vh;overflow:auto;border-radius:16px;padding:20px;max-width:460px;width:100%"><h3 style="margin:0 0 4px">Pilih Penyedia dan Model</h3><p style="color:#9db8d2;margin:0 0 12px">APIMart atau kie.ai, harga per durasi ini. ⭐ = pilihan terakhir.</p>${rows}<button class="btn" style="width:100%;margin-top:8px" onclick="window.__kiePick(null)">Batal</button></div>`;
+    wrap.innerHTML=`<div style="background:#0d2138;color:#eaf4ff;border:1px solid #2b527a;max-height:90vh;overflow:auto;border-radius:16px;padding:20px;max-width:460px;width:100%"><h3 style="margin:0 0 4px">Pilih Model AI</h3><p style="color:#9db8d2;margin:0 0 12px">Biaya perkiraan untuk durasi ini. ⭐ = pilihan Pengaturan.</p>${rows}<button class="btn" style="width:100%;margin-top:8px" onclick="window.__kiePick(null)">Batal</button></div>`;
     document.body.appendChild(wrap);
     window.__kiePick=(id)=>{wrap.remove();delete window.__kiePick;resolve(id);};
   });
