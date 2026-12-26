@@ -1543,10 +1543,10 @@ async function callKieImage(model, prompt, aspect) {
 }
 async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
   const imgChoice = settings.imageProvider || 'gemini';
-  if (imgChoice.startsWith('kie:') && !refDataUrls.length) {
+  if (imgChoice.startsWith('kie:')) {
     return callKieImage(imgChoice.slice(4), prompt, aspect);
   }
-  if (imgChoice.startsWith('apimart:') && !refDataUrls.length) {
+  if (imgChoice.startsWith('apimart:')) {
     const ak=(settings.apimartApiKey||'').trim();
     if(!ak) throw new Error('Isi APIMart API Key di Pengaturan dulu.');
     const r=await fetch('https://api.apimart.ai/v1/images/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify({model:imgChoice.slice(8),prompt:prompt+' Aspect ratio '+aspect,size:aspect==='1:1'?'1024x1024':aspect==='16:9'?'1536x864':'864x1536'})});
@@ -1791,9 +1791,9 @@ function renderChannel(){
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
   <div class="card sub mt-12"><b>Biaya render ini:</b> ${esc((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).label||'')} · ${channelState.dur||ch.dur} detik · ${channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16')} · <b>${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</b>. Kredit baru terpakai sesudah Bang menekan Generate dan menyetujui promptnya.</div>
-    <button class="btn mt-12" style="width:100%;font-size:16px;padding:13px;border-radius:999px" onclick="channelPhotoTest(this)">🖼 Tes Foto Dulu (opsional, cek karakter sebelum render video)</button>
+    <button class="btn mt-12" style="width:100%;max-width:100%;box-sizing:border-box;white-space:normal;font-size:16px;padding:13px;border-radius:999px" onclick="channelPhotoTest(this)">🖼 Tes Foto Dulu (opsional)</button>
     <div id="channelPhotoResult"></div>
-    <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="channelRender(this)">🎬 Generate Video · ${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</button>
+    <button class="btn good mt-12" style="width:100%;max-width:100%;box-sizing:border-box;white-space:normal;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="channelRender(this)">🎬 Generate Video · ${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</button>
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
@@ -1956,8 +1956,8 @@ async function channelPhotoTest(btn){
     channelState.photoTest=url; saveChannelState();
     document.getElementById('channelPhotoResult').innerHTML='<div class="card sub mt-12"><b>Hasil Tes Foto</b><p class="status-txt">Periksa karakternya: wajah, pakaian, dan jumlah pemeran sudah benar? Kalau benar, foto ini otomatis ikut jadi referensi saat Generate Video. Kalau meleset, perbaiki ide atau ciri karakter dulu, kredit video aman.</p><img src="'+esc(url)+'" style="max-width:320px;border-radius:14px"><div class="row mt-8"><button class="btn small danger" onclick="channelState.photoTest=\'\';saveChannelState();document.getElementById(\'channelPhotoResult\').innerHTML=\'\';showToast(\'Foto tes dibuang, tidak ikut referensi render\',\'good\')">🗑 Buang Foto Tes</button></div></div>';
     showToast('Foto tes jadi. Periksa karakternya sebelum render video.','good');
-  }catch(e){ showToast(e.message,'error'); }
-  btn.disabled=false; btn.textContent='🖼 Tes Foto Dulu (opsional, cek karakter sebelum render video)';
+  }catch(e){ showToast('Tes foto gagal: '+e.message+' Periksa model gambar dan API key di Pengaturan.','error'); }
+  btn.disabled=false; btn.textContent='🖼 Tes Foto Dulu (opsional)';
 }
 async function channelRender(btn){
   const idea=document.getElementById('channelIdea')?.value.trim();
