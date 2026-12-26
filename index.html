@@ -4535,7 +4535,8 @@ function deleteCustomSpace(id) {
 
 /* ================= VIEW: BEDAH VIDEO AI (UPLOAD VIDEO MP4/MOV + SCREENSHOT -> STUDIO) ================= */
 
-let renderState={tab:'video',prompt:'',model:'muse_apimart',dur:15,ratio:'9:16',imgRatio:'9:16',status:'',result:'',kind:''};
+let renderState={tab:'video',prompt:'',model:'muse_apimart',dur:15,ratio:'9:16',imgRatio:'9:16',status:'',result:'',kind:'',refs:[],imgModel:''};
+function renderAddRefs(files){ [...files].forEach(f=>{ const r=new FileReader(); r.onload=()=>{ renderState.refs.push({name:f.name,type:f.type,data:r.result}); renderRenderPage(); }; r.readAsDataURL(f); }); }
 function renderRenderPage(){
   const models=Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0));
   const cfg=KIE_MODELS[renderState.model]||{};
@@ -4547,6 +4548,10 @@ function renderRenderPage(){
     <button class="btn ${renderState.tab==='video'?'good':''}" style="border-radius:999px" onclick="renderState.tab='video';renderRenderPage()">🎬 Render Video</button>
   </div>
   <label>Prompt</label>
+  <div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap">
+    <label class="btn" style="border-radius:999px;cursor:pointer">➕ Tambah Foto/Video Referensi<input type="file" accept="image/*,video/*" multiple style="display:none" onchange="renderAddRefs(this.files)"></label>
+    ${(renderState.refs||[]).map((r,i)=>`<span class="pill">${esc(r.name)} <button type="button" onclick="renderState.refs.splice(${i},1);renderRenderPage()" style="background:none;border:none;color:inherit;cursor:pointer">✕</button></span>`).join('')}
+  </div>
   <textarea id="renderPrompt" style="min-height:110px" placeholder="Tulis prompt foto atau video di sini..." oninput="renderState.prompt=this.value">${esc(renderState.prompt)}</textarea>
   ${renderState.tab==='video'?`
   <div class="grid2 mt-12">
@@ -4558,7 +4563,7 @@ function renderRenderPage(){
   <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderVideo(this)">🎬 Generate Video · ${modelCostText(cfg,renderState.dur)}</button>
   `:`
   <div class="grid2 mt-12"><div><label>📐 Rasio Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgRatio=this.value;renderRenderPage()">${['9:16','16:9','1:1'].map(r=>`<option ${renderState.imgRatio===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
-  <p class="status-txt mt-8">Model gambar mengikuti Pengaturan bagian Model Gambar. Biaya tampil di sana, misalnya GPT Image 2 APIMart US$0,0085 per gambar.</p>
+  <div class="mt-12"><label>🤖 Model Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgModel=this.value;renderRenderPage()">${[['gemini','Gemini (key Gemini)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar']].map(([id,label])=>`<option value="${id}" ${(renderState.imgModel||settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}</select></div>
   <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderFoto(this)">🖼 Generate Foto</button>
   `}
   <p class="status-txt mt-12" id="renderStatus">${esc(renderState.status)}</p>
@@ -4579,7 +4584,7 @@ async function doRenderFoto(btn){
   if(!confirm('Render foto memakai model gambar di Pengaturan dan bisa memakai kredit. Lanjut?')) return;
   btn.disabled=true; renderState.status='Membuat foto...'; renderRenderPage();
   try{
-    const url=await callGeminiImage({prompt:p,aspect:renderState.imgRatio});
+    if(renderState.imgModel) settings.imageProvider=renderState.imgModel; const url=await callGeminiImage({prompt:p,aspect:renderState.imgRatio,refDataUrls:(renderState.refs||[]).filter(r=>r.type.startsWith('image')).map(r=>r.data)});
     renderState.result=url; renderState.kind='foto'; renderState.status='Selesai. Foto siap diunduh.';
   }catch(e){ renderState.status='Gagal: '+e.message; }
   renderRenderPage();
