@@ -1788,8 +1788,8 @@ function renderChannel(){
     <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
-    <div class="card sub mt-12"><b>Biaya render ini:</b> ${esc((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).label||'')} · ${channelState.dur||ch.dur} detik · ${channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16')} · <b>±${Math.round(((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).costPerSec||0)/0.005*(channelState.dur||ch.dur))} kredit</b>. Kredit baru terpakai sesudah Bang menekan Generate dan menyetujui promptnya.</div>
-    <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="channelRender(this)">🎬 Generate Video · ±${Math.round(((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).costPerSec||0)/0.005*(channelState.dur||ch.dur))} kredit</button>
+    <div class="card sub mt-12"><b>Biaya render ini:</b> ${esc((KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse']||{}).label||'')} · ${channelState.dur||ch.dur} detik · ${channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16')} · <b>${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</b>. Kredit baru terpakai sesudah Bang menekan Generate dan menyetujui promptnya.</div>
+    <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="channelRender(this)">🎬 Generate Video · ${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</button>
     <div id="channelResult"></div>
     <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
@@ -3527,6 +3527,7 @@ function kieVerdict(kind, idx, verdict) {
   if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
   try{learnLesson((verdict==='layak'?'Video LAYAK upload, pertahankan pola ini: ':'Video BELUM layak, hindari pola ini: ')+String((proj.videoPrompts&&proj.videoPrompts[idx])||'').slice(0,300));}catch{} showToast(verdict === 'layak' ? 'Dicatat + dipelajari ✓' : 'Dicatat + dipelajari', 'good');
 }
+function modelCostText(c,dur){ if(!c||!c.costPerSec) return ''; const usd=c.costPerSec*dur; if(c.provider==='apimart') return '±US$'+usd.toFixed(2)+' ('+(usd/0.10).toFixed(1)+' Credits APIMart)'; return '±'+Math.round(usd/0.005)+' kredit kie.ai (US$'+usd.toFixed(2)+')'; }
 const KIE_MODELS = {
   muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2 · APIMart (termurah)', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
