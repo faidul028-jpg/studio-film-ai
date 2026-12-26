@@ -3492,6 +3492,10 @@ function kieVerdict(kind, idx, verdict) {
   try{learnLesson((verdict==='layak'?'Video LAYAK upload, pertahankan pola ini: ':'Video BELUM layak, hindari pola ini: ')+String((proj.videoPrompts&&proj.videoPrompts[idx])||'').slice(0,300));}catch{} showToast(verdict === 'layak' ? 'Dicatat + dipelajari ✓' : 'Dicatat + dipelajari', 'good');
 }
 const KIE_MODELS = {
+  muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2 · APIMart (termurah)', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
+  omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
+  veo_apimart:{ model:'veo-3.1-lite-ext', label:'Veo 3.1 Lite · APIMart · belum dites', costPerSec:0.009, maxDur:8, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:8,aspect_ratio:ratio}) },
+  wan_apimart:{ model:'wan-3.0', label:'Wan 3.0 · APIMart · belum dites', costPerSec:0.066, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2', costPerSec: 0.03, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
   seedance25: { model: 'bytedance/seedance-2-6-flash', label: 'Seedance 2.6 Flash 720p', costPerSec: 0.0825, maxDur: 30,
@@ -3549,6 +3553,32 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
   engineId = picked; }
   const cfg = KIE_MODELS[engineId] || KIE_MODELS.muse;
   const dur = Math.max(4, Math.min(cfg.maxDur, Math.round(Number(duration) || 10)));
+  if(cfg.provider==='apimart'){
+    const ak=(settings.apimartApiKey||'').trim();
+    if(!ak) throw new Error('Isi APIMart API Key di Pengaturan dulu, lalu Simpan.');
+    const est=Math.round(dur*cfg.costPerSec/0.005);
+    if(!confirm('Render APIMart: '+cfg.label+', '+dur+' detik, ±US$'+(dur*cfg.costPerSec).toFixed(2)+'. Lanjut?')) throw new Error('Dibatalkan, kredit aman.');
+    const body={model:cfg.model,prompt,duration:dur,aspect_ratio:ratio};
+    const refs=opts?.extra?.imageUrls||[];
+    if(refs.length) body.image_urls=refs;
+    const r=await fetch('https://api.apimart.ai/v1/videos/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('APIMart '+r.status+': '+(await r.text()).slice(0,200));
+    const d=await r.json(); const tid=d.id||d.task_id||d.data?.id||d.data?.task_id;
+    if(!tid) throw new Error('APIMart tidak memberi ID tugas.');
+    for(let i=0;i<90;i++){
+      await new Promise(res=>setTimeout(res,10000));
+      const q=await fetch('https://api.apimart.ai/v1/tasks/'+tid,{headers:{Authorization:'Bearer '+ak}});
+      const qd=await q.json(); const st=qd.status||qd.data?.status;
+      if(onState) onState(st||'processing');
+      if(['completed','succeeded','success'].includes(st)){
+        const url=qd.result?.video_url||qd.data?.result?.video_url||qd.video_url||qd.data?.video_url||qd.output?.[0];
+        if(url) return {url};
+        throw new Error('APIMart selesai tapi URL video tidak ditemukan.');
+      }
+      if(['failed','error'].includes(st)) throw new Error('Render APIMart gagal.');
+    }
+    throw new Error('Render APIMart terlalu lama, cek lagi nanti.');
+  }
   const estCredits = cfg.costPerSec ? Math.round(dur * cfg.costPerSec / 0.005) : 0;
   if (estCredits > 200 && !confirm('⚠️ Render ini mahal: ±' + estCredits + ' kredit (' + cfg.label + ', ' + dur + ' detik).\n\nLanjut render?')) throw new Error('Dibatalkan, kredit aman.');
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
