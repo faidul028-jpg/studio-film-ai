@@ -3562,7 +3562,7 @@ const KIE_MODELS = {
 };
 Object.values(KIE_MODELS).forEach(m=>{ m.jobs=m.jobs||['cerita','foto','draf']; m.res=m.res||['720p','1080p']; });
 function directorSuffix() {
-  const parts = [settings.dirCamera, settings.dirGenre, settings.dirLight, settings.dirColor, settings.dirEmotion, settings.dirSpeed].filter(Boolean);
+  const parts = [];
   return parts.length ? '\nDirector settings (apply to every shot): ' + parts.join('; ') + '.' : '';
 }
 function pickKieModel(duration, defaultId){
@@ -5619,18 +5619,6 @@ function textSettingsHTML() {
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
   <section class="card sub mt-12"><h4>🤖 4 · Agen Chat</h4><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></section>
-  <section class="card sub mt-12"><h4>🎥 5 · Sutradara (ala Cinema Studio)</h4>
-    <p class="status-txt">Pilih gaya kamera &amp; rasa film sekali di sini, otomatis dipakai di semua render video. Kosongkan (Otomatis) kalau mau agen yang menentukan dari cerita.</p>
-    <div class="grid-2">
-      <div><label for="dirCamera">Gerakan Kamera</label><select id="dirCamera">${[['','Otomatis dari cerita'],['static locked-off camera, no movement','Diam (Static)'],['slow dolly-in toward the subject','Dolly In — mendekat perlahan'],['slow dolly-out revealing the scene','Dolly Out — menjauh'],['smooth tracking shot following the subject','Tracking — mengikuti subjek'],['handheld smartphone camera, natural slight shake','Handheld HP — goyang alami'],['crash zoom into the subject face','Crash Zoom — zoom cepat ke wajah'],['360 orbit rotation around the subject','Orbit 360° mengelilingi subjek'],['FPV drone shot sweeping through the scene','FPV Drone'],['bullet-time slow orbit around frozen action','Bullet Time'],['whip pan transition between moments','Whip Pan'],['crane shot rising up revealing the location','Crane Naik — memperlihatkan lokasi'],['POV first-person camera','POV orang pertama'],['low-angle hero shot looking up at the subject','Low Angle — subjek terlihat gagah']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirCamera||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="dirGenre">Genre / Rasa</label><select id="dirGenre">${[['','Otomatis dari cerita'],['warm family drama pacing','Drama Keluarga Hangat'],['comedy timing, playful pacing','Komedi'],['suspenseful horror pacing, tense silence','Horor / Tegang'],['fast action pacing, energetic cuts','Aksi Cepat'],['epic cinematic pacing, grand scale','Epik Sinematik'],['melancholic emotional pacing','Melankolis / Menyentuh']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirGenre||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="dirLight">Pencahayaan</label><select id="dirLight">${[['','Otomatis dari cerita'],['soft natural window light','Cahaya Jendela Lembut'],['golden hour warm sunlight','Golden Hour'],['bright daylight, clear and cheerful','Siang Cerah'],['moody low-key lighting with deep shadows','Moody Gelap'],['warm practical lamp light at night','Lampu Malam Hangat'],['silhouette backlight','Siluet Backlight']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirLight||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="dirColor">Warna Film</label><select id="dirColor">${[['','Otomatis dari cerita'],['natural true-to-life colors','Natural Apa Adanya'],['warm nostalgic film colors','Nostalgia Hangat'],['vivid saturated social-media colors','Vivid Medsos'],['soft pastel palette','Pastel Lembut'],['dark cinematic teal and orange grade','Sinematik Teal-Orange']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirColor||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="dirEmotion">Emosi Karakter</label><select id="dirEmotion">${[['','Otomatis dari cerita'],['subtle natural expressions','Halus Alami'],['strong readable facial expressions','Ekspresi Kuat Terbaca'],['exaggerated comedic expressions','Lebay Komedi'],['deeply emotional, teary eyes','Sangat Emosional']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirEmotion||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="dirSpeed">Tempo / Speed Ramp</label><select id="dirSpeed">${[['','Otomatis dari cerita'],['real-time natural speed throughout','Normal Real-Time'],['slow motion at the emotional peak, then back to normal','Slow-Mo di Puncak Emosi'],['speed ramp: fast build-up, slow impact moment','Speed Ramp Aksi'],['gentle slow motion throughout, dreamy','Slow-Mo Lembut Sepanjang Video']].map(([v,l])=>`<option value="${esc(v)}" ${(settings.dirSpeed||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
-    </div></section>`;
-}
-let agentChatHistory = (()=>{ try{ return JSON.parse(localStorage.getItem('agentChatHistory')||'[]'); }catch(e){ return []; } })();
 function saveAgentChat(){ try{ localStorage.setItem('agentChatHistory', JSON.stringify(agentChatHistory.slice(-100))); }catch(e){} }
 let agentFiles = [];
 function agentAddFiles(fileList){ [...fileList].forEach(f=>agentFiles.push({file:f,url:URL.createObjectURL(f)})); renderCurrentView(); }
