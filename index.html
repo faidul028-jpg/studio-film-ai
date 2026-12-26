@@ -3530,7 +3530,7 @@ function kieVerdict(kind, idx, verdict) {
 const KIE_MODELS = {
   muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2 · APIMart (termurah)', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
-  veo_apimart:{ model:'veo-3.1-lite-ext', label:'Veo 3.1 Lite · APIMart · belum dites', costPerSec:0.009, maxDur:8, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:8,aspect_ratio:ratio}) },
+  veo_apimart:{ model:'veo-3.1-lite-ext', label:'Veo 3.1 Lite · APIMart · sudah dites gagal, jangan pakai', costPerSec:0.009, maxDur:8, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:8,aspect_ratio:ratio}) },
   wan_apimart:{ model:'wan-3.0', label:'Wan 3.0 · APIMart · belum dites', costPerSec:0.066, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2 · kie.ai', costPerSec: 0.03, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
@@ -5570,16 +5570,7 @@ const TEXT_MODEL_OPTIONS = {
     ['deepseek-v3','DeepSeek · DeepSeek V3 — murah, belum dites'],
     ['claude-haiku-5-5','Claude · Haiku 5.5 — paling murah & tercepat']
   ],
-  apimart: [
-    ['claude-opus-5-5','Claude · Opus 5.5 — input US$3,8/1M, output US$19/1M'],
-    ['claude-fable-5','Claude · Fable 5 — kelas tertinggi'],
-    ['gpt-5.5','GPT · GPT-5.5 — belum dites'],
-    ['claude-sonnet-5-5','Claude · Sonnet 5.5 — separuh harga Opus'],
-    ['gemini-3-pro','Gemini · Gemini 3 Pro — belum dites'],
-    ['qwen3-max','Qwen Alibaba · Qwen3 Max — belum dites'],
-    ['deepseek-v3','DeepSeek · DeepSeek V3 — murah, belum dites'],
-    ['claude-haiku-4-5','Claude · Haiku 4.5 — paling murah & tercepat']
-  ],
+  apimart: [['claude-sonnet-5-5','APIMart teks tidak jalan, jangan pakai']],
   claude: [['claude-fable-5','Claude Fable 5 — paling mahal'],['claude-opus-5-6','Claude Opus 5.6'],['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah']],
   openai: [['gpt-4.1','GPT-4.1 — lebih pintar'],['gpt-4.1-mini','GPT-4.1 Mini — murah & cepat']]
 };
@@ -5610,7 +5601,7 @@ function textSettingsHTML() {
     <div id="textPanel-apimart" ${provider==='apimart'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.apimartApiKey ? '✓ Memakai APIMart API Key yang tersimpan di bawah.' : '⚠ Isi dulu APIMart API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
       <div><label for="textModel-apimart">Perusahaan &amp; model (mahal ke murah)</label>${modelSelectHTML('apimart')}</div></div>
-      <p class="status-txt">Biaya token dipotong dari saldo APIMart. Model berlabel belum dites mungkin belum jalan, coba yang Claude dulu.</p></div>
+      <p class="status-txt">⚠ Claude teks APIMart pernah memotong kredit tanpa hasil. Untuk otak cerita pakai kie.ai atau Gemini gratis. APIMart aman untuk render video Muse.</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
       <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
       <input id="textKey-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${sessionTextKeys.has(id)?'Key aktif di tab ini. Isi untuk mengganti.':'Tempel API key dari akun penyedia'}">
