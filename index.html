@@ -1261,7 +1261,7 @@ async function cloudSave(silent=false){
   try{
     if(settings.cloudGistId && settings.cloudLoadedAt){
       const chk=await fetch('https://api.github.com/gists/'+settings.cloudGistId,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
-      if(chk.ok){ const cd=await chk.json(); const cc=cd.files?.['studio-data.json']?.content; if(cc){ const remote=JSON.parse(cc); if(remote.savedAt && remote.savedAt>settings.cloudLoadedAt+5000){ cloudSaving=false; return showToast('Awan lebih baru dari perangkat ini. Muat dari Awan dulu supaya karakter tidak tertumpuk.','warn'); } } }
+      if(chk.ok){ const cd=await chk.json(); let cc=cd.files?.['studio-data.json']?.content; if(cd.files?.['studio-data.json']?.truncated && cd.files['studio-data.json'].raw_url){ const rr=await fetch(cd.files['studio-data.json'].raw_url); cc=await rr.text(); } if(cc){ const remote=JSON.parse(cc); if(remote.savedAt && remote.savedAt>settings.cloudLoadedAt+5000){ cloudSaving=false; return showToast('Awan lebih baru dari perangkat ini. Muat dari Awan dulu supaya karakter tidak tertumpuk.','warn'); } } }
     }
     const vaultImages={};
     for(const a of (vault.actors||[])){ const im=previewImages['vault_actor_'+a.id]; if(im){ const small=await shrinkImage(im); if(small) vaultImages[a.id]=small; } }
@@ -1286,7 +1286,7 @@ async function cloudLoad(){
     const res=await fetch(`https://api.github.com/gists/${settings.cloudGistId}`,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
     if(!res.ok) throw new Error('GitHub '+res.status);
     const data=await res.json();
-    const content=data.files?.['studio-data.json']?.content;
+    let content=data.files?.['studio-data.json']?.content; if(data.files?.['studio-data.json']?.truncated && data.files['studio-data.json'].raw_url){ const rr=await fetch(data.files['studio-data.json'].raw_url); content=await rr.text(); }
     if(!content) throw new Error('Data awan kosong');
     const d=JSON.parse(content);
     const token=settings.cloudToken, gid=settings.cloudGistId;
