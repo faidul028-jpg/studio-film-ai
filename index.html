@@ -1551,7 +1551,7 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
     const r=await fetch('https://api.apimart.ai/v1/images/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify({model:imgChoice.slice(8),prompt:prompt+' Aspect ratio '+aspect,size:aspect==='1:1'?'1024x1024':aspect==='16:9'?'1536x864':'864x1536'})});
     if(!r.ok) throw new Error('APIMart gambar '+r.status);
     const d=await r.json();
-    const url=d.data?.[0]?.url||d.url||d.data?.url;
+    let url=d.data?.[0]?.url||d.url||d.data?.url; const tid=d.data?.[0]?.task_id; if(!url&&tid){ for(let i=0;i<36;i++){ await new Promise(r=>setTimeout(r,5000)); const pr=await fetch('https://api.apimart.ai/v1/tasks/'+tid,{headers:{Authorization:'Bearer '+ak}}); const pd=await pr.json().catch(()=>({})); url=pd.data?.result?.images?.[0]?.url?.[0]||pd.data?.result?.images?.[0]?.url; if(url) break; if(pd.data?.status==='failed') break; } }
     if(!url) throw new Error('APIMart tidak memberi URL gambar.');
     return url;
   }
@@ -5615,7 +5615,7 @@ function textSettingsHTML() {
   <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
     <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
     <select id="imageProviderChoice">
-      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gemini-2.5-flash-image-preview','Nano Banana · APIMart — US$0,008/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],['apimart:gemini-3.1-flash-image-preview','Nano Banana 2 · APIMart — US$0,015/gambar'],['apimart:gemini-3-pro-image-preview','Nano Banana Pro · APIMart — US$0,02/gambar']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
   <section class="card sub mt-12"><h4>🤖 4 · Agen Chat</h4><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></section>
