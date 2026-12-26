@@ -1820,7 +1820,7 @@ async function channelGenIdeas(btn){
     renderChannel();
   }catch(e){ showToast(e.message,'error'); btn.disabled=false; btn.textContent='💡 Generate 2 Ide'; }
 }
-function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; channelState.pingStory=''; saveChannelState(); renderChannel(); }
+function channelPick(i){ channelState.idea=channelState.ideas[i]||''; channelState.check=''; channelState.pingStory=''; channelState.photoTest=''; saveChannelState(); renderChannel(); }
 function renameVaultActor(i){
   const a=vault.actors[i]; if(!a) return;
   const name=prompt('Nama karakter ini:', a.name);
@@ -1953,7 +1953,8 @@ async function channelPhotoTest(btn){
     const gaya=channelState.tab==='karwo'?'Real smartphone photo, ordinary Indonesian home, natural daylight, slight handheld feel, dull ordinary colors, no cinematic grading.':'Semi-realistic cinematic still, photorealistic environment, natural sunlight, detailed scales and fur.';
     const prompt=gaya+' Scene: '+idea+(chars.length?' Characters exactly '+chars.length+': '+charDataText(chars):'')+' No text, no subtitle, no logo, no watermark.';
     const url=await callGeminiImage({prompt, refDataUrls:refs, aspect:document.getElementById('channelRatio')?.value||'9:16'});
-    document.getElementById('channelPhotoResult').innerHTML='<div class="card sub mt-12"><b>Hasil Tes Foto</b><p class="status-txt">Periksa karakternya: wajah, pakaian, dan jumlah pemeran sudah benar? Kalau benar, lanjut Generate Video. Kalau meleset, perbaiki ide atau ciri karakter dulu, kredit video aman.</p><img src="'+esc(url)+'" style="max-width:320px;border-radius:14px"></div>';
+    channelState.photoTest=url; saveChannelState();
+    document.getElementById('channelPhotoResult').innerHTML='<div class="card sub mt-12"><b>Hasil Tes Foto</b><p class="status-txt">Periksa karakternya: wajah, pakaian, dan jumlah pemeran sudah benar? Kalau benar, foto ini otomatis ikut jadi referensi saat Generate Video. Kalau meleset, perbaiki ide atau ciri karakter dulu, kredit video aman.</p><img src="'+esc(url)+'" style="max-width:320px;border-radius:14px"><div class="row mt-8"><button class="btn small danger" onclick="channelState.photoTest=\'\';saveChannelState();document.getElementById(\'channelPhotoResult\').innerHTML=\'\';showToast(\'Foto tes dibuang, tidak ikut referensi render\',\'good\')">🗑 Buang Foto Tes</button></div></div>';
     showToast('Foto tes jadi. Periksa karakternya sebelum render video.','good');
   }catch(e){ showToast(e.message,'error'); }
   btn.disabled=false; btn.textContent='🖼 Tes Foto Dulu (opsional, cek karakter sebelum render video)';
@@ -1985,6 +1986,15 @@ async function channelRender(btn){
       } else if(img && img.startsWith('http')) refUrls.push(img);
     }
     if(chars.length) showToast('Character sheet '+chars.map(a=>a.name).join(', ')+' ikut dikirim sebagai referensi','good');
+    if(channelState.photoTest){
+      try{
+        if(channelState.photoTest.startsWith('data:')){
+          const blob=await (await fetch(channelState.photoTest)).blob();
+          refUrls.unshift(await kieUploadFile(new File([blob],'foto-tes-adegan.png',{type:blob.type||'image/png'})));
+        } else if(channelState.photoTest.startsWith('http')) refUrls.unshift(channelState.photoTest);
+        showToast('Foto tes ikut dikirim sebagai referensi adegan','good');
+      }catch(e){}
+    }
     const lastFrameUrl=localStorage.getItem('channelLastFrame_'+channelState.tab);
     if(lastFrameUrl && document.getElementById('channelUseLastFrame')?.checked){ refUrls.unshift(lastFrameUrl); showToast('Memakai frame akhir klip sebelumnya sebagai awal klip ini','good'); }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,document.getElementById('channelRatio')?.value||'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
