@@ -1263,6 +1263,7 @@ async function cloudSave(silent=false){
       const chk=await fetch('https://api.github.com/gists/'+settings.cloudGistId,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
       if(chk.ok){ const cd=await chk.json(); let cc=cd.files?.['studio-data.json']?.content; if(cd.files?.['studio-data.json']?.truncated && cd.files['studio-data.json'].raw_url){ const rr=await fetch(cd.files['studio-data.json'].raw_url); cc=await rr.text(); } if(cc){ const remote=JSON.parse(cc); if(remote.savedAt && remote.savedAt>settings.cloudLoadedAt+5000){ cloudSaving=false; return showToast('Awan lebih baru dari perangkat ini. Muat dari Awan dulu supaya karakter tidak tertumpuk.','warn'); } } }
     }
+    await ImageStore.loadAll();
     const vaultImages={};
     await Promise.all((vault.actors||[]).map(async a=>{ const im=previewImages['vault_actor_'+a.id]; if(im){ if(im.length<180000) vaultImages[a.id]=im; else { const small=await shrinkImage(im); if(small) vaultImages[a.id]=small; } } }));
     const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
