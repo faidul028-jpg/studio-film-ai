@@ -443,6 +443,7 @@ video{border-radius:16px;max-width:100%} .card video{width:100%;max-width:480px}
         <button class="nav-btn" data-view="channel" onclick="switchView('channel')">📺 Studio Channel</button>
         <button class="nav-btn" data-view="genvideo" onclick="switchView('genvideo')">🎥 Buat Video dari Referensi</button>
         <button class="nav-btn" data-view="analyze" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
+        <button class="nav-btn" data-view="render" onclick="switchView('render')">✨ Render Foto &amp; Video</button>
         <button class="nav-btn" data-view="vault" onclick="switchView('vault')">🎭 Bank Aktor &amp; Lokasi</button>
       </div>
 
@@ -1653,7 +1654,7 @@ function switchView(view) {
     studio: '🎬 Studio Drama Manusia',
     cat: '🐈 Studio Drama Kucing',
     custom: '🧩 Ruang Konten Lain',
-    analyze: '🔍 Bedah Video AI',
+    analyze: '🔍 Bedah Video AI', render: '✨ Render Foto & Video',
     genvideo: '🎥 Buat Video dari Referensi',
     videopro: '🎬 Studio Video Pro',
     vault: '🎭 Bank Aktor & Lokasi',
@@ -1675,6 +1676,7 @@ function renderCurrentView() {
   if (currentView === 'cat') return renderCatStudio();
   if (currentView === 'custom') return renderCustomSpaces();
   if (currentView === 'analyze') return renderAnalyzer();
+  if (currentView === 'render') return renderRenderPage();
   if (currentView === 'genvideo') return renderGenVideo();
   if (currentView === 'channel') return renderChannel();
   if (currentView === 'videopro') return renderVideoPro();
@@ -4532,6 +4534,57 @@ function deleteCustomSpace(id) {
 }
 
 /* ================= VIEW: BEDAH VIDEO AI (UPLOAD VIDEO MP4/MOV + SCREENSHOT -> STUDIO) ================= */
+
+let renderState={tab:'video',prompt:'',model:'muse_apimart',dur:15,ratio:'9:16',imgRatio:'9:16',status:'',result:'',kind:''};
+function renderRenderPage(){
+  const models=Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0));
+  const cfg=KIE_MODELS[renderState.model]||{};
+  $('appContent').innerHTML=`
+  <section class="card"><h3>✨ Render Foto & Video</h3>
+  <p class="status-txt">Tulis prompt, pilih model, lihat biayanya, lalu render. Hasil tampil besar dan bisa diunduh.</p>
+  <div class="row" style="gap:8px;margin:10px 0">
+    <button class="btn ${renderState.tab==='foto'?'good':''}" style="border-radius:999px" onclick="renderState.tab='foto';renderRenderPage()">🖼 Render Foto</button>
+    <button class="btn ${renderState.tab==='video'?'good':''}" style="border-radius:999px" onclick="renderState.tab='video';renderRenderPage()">🎬 Render Video</button>
+  </div>
+  <label>Prompt</label>
+  <textarea id="renderPrompt" style="min-height:110px" placeholder="Tulis prompt foto atau video di sini..." oninput="renderState.prompt=this.value">${esc(renderState.prompt)}</textarea>
+  ${renderState.tab==='video'?`
+  <div class="grid2 mt-12">
+    <div><label>🤖 Model Video</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.model=this.value;renderRenderPage()">${models.map(([id,c])=>`<option value="${id}" ${renderState.model===id?'selected':''}>${esc(c.label)}${c.costPerSec?' · US$'+c.costPerSec+'/dtk':''}</option>`).join('')}</select></div>
+    <div><label>⏱ Durasi (detik)</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.dur=Number(this.value);renderRenderPage()">${[5,10,15,20,30].map(d=>`<option ${renderState.dur===d?'selected':''}>${d}</option>`).join('')}</select></div>
+    <div><label>📐 Rasio</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.ratio=this.value;renderRenderPage()">${['9:16','16:9','1:1'].map(r=>`<option ${renderState.ratio===r?'selected':''}>${r}</option>`).join('')}</select></div>
+  </div>
+  <div class="card sub mt-12"><b>Biaya render ini:</b> ${esc(cfg.label||'')} · ${renderState.dur} detik · ${renderState.ratio} · <b>${modelCostText(cfg,renderState.dur)}</b></div>
+  <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderVideo(this)">🎬 Generate Video · ${modelCostText(cfg,renderState.dur)}</button>
+  `:`
+  <div class="grid2 mt-12"><div><label>📐 Rasio Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgRatio=this.value;renderRenderPage()">${['9:16','16:9','1:1'].map(r=>`<option ${renderState.imgRatio===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
+  <p class="status-txt mt-8">Model gambar mengikuti Pengaturan bagian Model Gambar. Biaya tampil di sana, misalnya GPT Image 2 APIMart US$0,0085 per gambar.</p>
+  <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderFoto(this)">🖼 Generate Foto</button>
+  `}
+  <p class="status-txt mt-12" id="renderStatus">${esc(renderState.status)}</p>
+  ${renderState.result?`<div class="card sub mt-12" style="text-align:center"><b>✅ Hasil Render</b><div class="mt-8">${renderState.kind==='video'?`<video src="${esc(renderState.result)}" controls style="max-width:100%;width:420px;border-radius:16px"></video>`:`<img src="${esc(renderState.result)}" style="max-width:100%;width:420px;border-radius:16px">`}</div><div class="row mt-8" style="justify-content:center"><a class="btn good" style="border-radius:999px" href="${esc(renderState.result)}" target="_blank" rel="noopener">⬇ Unduh Hasil</a></div></div>`:''}
+  </section>`;
+}
+async function doRenderVideo(btn){
+  const p=(renderState.prompt||'').trim(); if(!p) return showToast('Tulis prompt dulu.','warn');
+  btn.disabled=true; renderState.status='Mengirim tugas render...'; renderRenderPage();
+  try{
+    const out=await kieCreateAndPoll(p,renderState.dur,renderState.ratio,renderState.model,(st)=>{renderState.status='Status: '+st; const el=document.getElementById('renderStatus'); if(el) el.textContent=renderState.status;});
+    renderState.result=out.url; renderState.kind='video'; renderState.status='Selesai. Video siap diunduh.';
+  }catch(e){ renderState.status='Gagal: '+e.message; }
+  renderRenderPage();
+}
+async function doRenderFoto(btn){
+  const p=(renderState.prompt||'').trim(); if(!p) return showToast('Tulis prompt dulu.','warn');
+  if(!confirm('Render foto memakai model gambar di Pengaturan dan bisa memakai kredit. Lanjut?')) return;
+  btn.disabled=true; renderState.status='Membuat foto...'; renderRenderPage();
+  try{
+    const url=await callGeminiImage({prompt:p,aspect:renderState.imgRatio});
+    renderState.result=url; renderState.kind='foto'; renderState.status='Selesai. Foto siap diunduh.';
+  }catch(e){ renderState.status='Gagal: '+e.message; }
+  renderRenderPage();
+}
+
 function renderAnalyzer() {
   const r = v2pState.result;
   $('appContent').innerHTML = `
