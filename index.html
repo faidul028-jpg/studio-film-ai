@@ -1264,7 +1264,7 @@ async function cloudSave(silent=false){
       if(chk.ok){ const cd=await chk.json(); const cc=cd.files?.['studio-data.json']?.content; if(cc){ const remote=JSON.parse(cc); if(remote.savedAt && remote.savedAt>settings.cloudLoadedAt+5000){ cloudSaving=false; return showToast('Awan lebih baru dari perangkat ini. Muat dari Awan dulu supaya karakter tidak tertumpuk.','warn'); } } }
     }
     const vaultImages={};
-    for(const a of (vault.actors||[])){ const im=previewImages['vault_actor_'+a.id]; if(im && im.startsWith('data:')){ const small=await shrinkImage(im); if(small) vaultImages[a.id]=small; } }
+    for(const a of (vault.actors||[])){ const im=previewImages['vault_actor_'+a.id]; if(im){ const small=await shrinkImage(im); if(small) vaultImages[a.id]=small; } }
     const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
     const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
     Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
@@ -1295,7 +1295,7 @@ async function cloudLoad(){
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
     if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
     if(d.vault){ const mergeById=(a,b)=>{ const m=new Map((a||[]).map(x=>[x.id,x])); for(const x of (b||[])) if(!m.has(x.id)) m.set(x.id,x); return [...m.values()]; }; vault={...vault,...d.vault,actors:mergeById(vault.actors,d.vault.actors),locations:mergeById(vault.locations,d.vault.locations)}; }
-    if(d.vaultImages){ for(const [id,im] of Object.entries(d.vaultImages)){ if(!previewImages['vault_actor_'+id]){ previewImages['vault_actor_'+id]=im; try{ setPreviewImg('vault_actor_'+id,im); }catch{} } } }
+    if(d.vaultImages){ for(const [id,im] of Object.entries(d.vaultImages)){ previewImages['vault_actor_'+id]=im; try{ setPreviewImg('vault_actor_'+id,im); }catch{} } }
     settings.cloudLoadedAt=d.savedAt||Date.now();
     if(d.channelData){
       Object.entries(d.channelData.rules||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelRules_'+id,v); });
