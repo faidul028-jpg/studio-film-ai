@@ -5565,7 +5565,14 @@ function modelSelectHTML(id) {
 }
 function textSettingsHTML() {
   const provider = textService();
-  return `<section class="card sub mt-12"><h4>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</h4>
+  return `<section class="card sub mt-12"><h4>🔌 Penyedia API Utama</h4>
+    <p class="status-txt">Pilih sekali di sini. AI teks, gambar, dan video mengikuti penyedia ini. Gemini gratis tetap tersedia di pilihan AI teks dan gambar.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <button class="btn" style="border-radius:999px;padding:12px 18px;${(settings.apiProvider||'kie')==='kie'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='kie';settings.textService='kieclaude';persistAll();renderSettings()">🎬 kie.ai</button>
+      <button class="btn" style="border-radius:999px;padding:12px 18px;${settings.apiProvider==='apimart'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='apimart';settings.textService='apimart';persistAll();renderSettings()">🎬 APIMart — lebih murah</button>
+    </div>
+    <p class="status-txt mt-8">Sekarang memakai: <b>${settings.apiProvider==='apimart'?'APIMart':'kie.ai'}</b>. Model teks, gambar, video dipilih di bagian 1, 2, 3 di bawah.</p></section>
+  <section class="card sub mt-12"><h4>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</h4>
     <label for="textServiceChoice">Pilih AI penulis untuk ide, judul, naskah, storyboard, dan prompt</label>
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
     <div id="textPanel-gemini" ${provider==='gemini'?'':'hidden'}>
