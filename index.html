@@ -417,6 +417,7 @@ select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px
   .nav-btn .pill{display:none}
   body{padding-bottom:76px}
 }
+video{border-radius:16px;max-width:100%} .card video{width:100%;max-width:480px} select{border-radius:999px} .btn{border-radius:999px}
 </style>
 </head>
 <body>
@@ -1668,7 +1669,7 @@ function switchView(view) {
 
 function renderCurrentView() {
   updateNavCounts();
-  if (currentView === 'home') return renderHome();
+  if (currentView === 'home'){ renderHome(); fillHomeLastVideo(); refreshKieBalance(); refreshApimartBalance(); return; }
   if (currentView === 'studio') return renderStudio();
   if (currentView === 'cat') return renderCatStudio();
   if (currentView === 'custom') return renderCustomSpaces();
@@ -2005,6 +2006,7 @@ async function refreshApimartBalance(){
     el.textContent=bal!==null?('💰 Kredit APIMart: '+bal+' Credits (±US$'+(Number(bal)*0.10).toFixed(2)+')'):'💰 Kredit APIMart: tidak terbaca, cek di situs APIMart';
   }catch{ el.textContent='💰 Kredit APIMart: gagal memeriksa'; }
 }
+function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
 function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
@@ -2026,6 +2028,7 @@ function renderHome() {
           <p class="status-txt">Upload video viral, dibuatkan versi orisinalnya</p>
         </div>
       </div>
+      <div id="homeLastVideo" class="mt-18"></div>
       <div class="row mt-18" style="justify-content:center;gap:10px;flex-wrap:wrap">
         <button class="btn" onclick="switchView('vault')">🧑‍🎨 Buat Karakter Sendiri</button>
         <button class="btn" onclick="document.getElementById('agentChatInput')?.focus();document.getElementById('agentChatInput')?.scrollIntoView({behavior:'smooth',block:'center'})">🤖 Ngobrol dengan Agen</button>
