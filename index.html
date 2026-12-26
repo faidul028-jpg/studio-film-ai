@@ -1269,7 +1269,7 @@ async function cloudSave(silent=false){
     const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
     Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
     const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData,vaultImages});
-    const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload}}};
+    const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload},'studio-images.json':{content:JSON.stringify(vaultImages)}}};
     const url=settings.cloudGistId?`https://api.github.com/gists/${settings.cloudGistId}`:'https://api.github.com/gists';
     const res=await fetch(url,{method:settings.cloudGistId?'PATCH':'POST',headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok) throw new Error('GitHub '+res.status);
@@ -1295,7 +1295,7 @@ async function cloudLoad(){
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
     if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
     if(d.vault){ const mergeById=(a,b)=>{ const m=new Map((a||[]).map(x=>[x.id,x])); for(const x of (b||[])) if(!m.has(x.id)) m.set(x.id,x); return [...m.values()]; }; vault={...vault,...d.vault,actors:mergeById(vault.actors,d.vault.actors),locations:mergeById(vault.locations,d.vault.locations)}; }
-    if(d.vaultImages){ for(const [id,im] of Object.entries(d.vaultImages)){ previewImages['vault_actor_'+id]=im; try{ setPreviewImg('vault_actor_'+id,im); }catch{} } }
+    let imgs=d.vaultImages||{}; const imgFile=data.files?.['studio-images.json']; if(imgFile){ let ic=imgFile.content; if(imgFile.truncated && imgFile.raw_url){ const rr=await fetch(imgFile.raw_url); ic=await rr.text(); } try{ imgs={...imgs,...JSON.parse(ic)}; }catch{} } for(const [id,im] of Object.entries(imgs)){ previewImages['vault_actor_'+id]=im; try{ setPreviewImg('vault_actor_'+id,im); }catch{} }
     settings.cloudLoadedAt=d.savedAt||Date.now();
     if(d.channelData){
       Object.entries(d.channelData.rules||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelRules_'+id,v); });
