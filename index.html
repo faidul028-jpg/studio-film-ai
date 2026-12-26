@@ -1944,6 +1944,9 @@ async function channelRender(btn){
   if(!idea) return showToast('Pilih atau tulis idenya dulu.','warn');
   if(!channelState.check && !confirm('Bang belum Cek Cerita Dulu. Tetap generate video? Kredit akan terpakai.')) return;
   if(channelState.check && /BELUM LAYAK/i.test(channelState.check) && !confirm('Hasil Cek Cerita: BELUM LAYAK. Baca dulu alasannya di hasil cek. Tetap generate video? Kredit akan terpakai dan hasil bisa meleset.')) return;
+  const samaDiRiwayat=channelHistory(channelState.tab).filter(h=>h.videoUrl && (h.idea||'').trim()===idea);
+  if(samaDiRiwayat.length>=2 && !confirm('Ide yang sama persis sudah dirender '+samaDiRiwayat.length+' kali di channel ini. Render ulang tanpa mengubah ide biasanya hasil mirip dan kredit terbuang. Tetap generate?')) return;
+  else if(samaDiRiwayat.length===1 && !confirm('Ide yang sama persis sudah pernah dirender 1 kali di channel ini. Tetap generate lagi? Kredit akan terpakai.')) return;
   const dur=Number(document.getElementById('channelDur')?.value||20);
   const model=document.getElementById('channelModel')?.value||'muse';
   const chars=channelChars();
