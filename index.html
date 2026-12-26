@@ -1251,21 +1251,30 @@ function scheduleCloudSave(){
   clearTimeout(cloudSaveTimer);
   cloudSaveTimer=setTimeout(()=>cloudSave(true),4000);
 }
+async function shrinkImage(dataUrl,max=768){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{ const sc=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.82)); }; img.onerror=()=>res(null); img.src=dataUrl; });
+}
 async function cloudSave(silent=false){
   if(!settings.cloudToken) return showToast('Isi token GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
   if(cloudSaving) return; cloudSaving=true;
   try{
+    if(settings.cloudGistId && settings.cloudLoadedAt){
+      const chk=await fetch('https://api.github.com/gists/'+settings.cloudGistId,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
+      if(chk.ok){ const cd=await chk.json(); const cc=cd.files?.['studio-data.json']?.content; if(cc){ const remote=JSON.parse(cc); if(remote.savedAt && remote.savedAt>settings.cloudLoadedAt+5000){ cloudSaving=false; return showToast('Awan lebih baru dari perangkat ini. Muat dari Awan dulu supaya karakter tidak tertumpuk.','warn'); } } }
+    }
+    const vaultImages={};
+    for(const a of (vault.actors||[])){ const im=previewImages['vault_actor_'+a.id]; if(im && im.startsWith('data:')){ const small=await shrinkImage(im); if(small) vaultImages[a.id]=small; } }
     const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
     const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
     Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
-    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData});
+    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData,vaultImages});
     const body={description:'AI Content Studio Pro - data Bang (jangan dihapus)',public:false,files:{'studio-data.json':{content:payload}}};
     const url=settings.cloudGistId?`https://api.github.com/gists/${settings.cloudGistId}`:'https://api.github.com/gists';
     const res=await fetch(url,{method:settings.cloudGistId?'PATCH':'POST',headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok) throw new Error('GitHub '+res.status);
     const data=await res.json();
     if(data.id && data.id!==settings.cloudGistId){settings.cloudGistId=data.id;localStorage.setItem(STORE_KEY,JSON.stringify({...legacyExtras,settings,projects,catProjects,customSpaces,vault}));}
-    settings.cloudSavedAt=Date.now();
+    settings.cloudSavedAt=Date.now(); settings.cloudLoadedAt=settings.cloudSavedAt;
     if(!silent) showToast('Tersimpan ke awan ✓','good');
   }catch(e){ if(!silent) showToast('Auto-save awan gagal: '+e.message,'error'); }
   finally{cloudSaving=false;}
@@ -1285,6 +1294,8 @@ async function cloudLoad(){
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
     if(Array.isArray(d.customSpaces)) customSpaces=d.customSpaces;
     if(d.vault) vault=d.vault;
+    if(d.vaultImages){ for(const [id,im] of Object.entries(d.vaultImages)){ if(!previewImages['vault_actor_'+id]){ previewImages['vault_actor_'+id]=im; try{ setPreviewImg('vault_actor_'+id,im); }catch{} } } }
+    settings.cloudLoadedAt=d.savedAt||Date.now();
     if(d.channelData){
       Object.entries(d.channelData.rules||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelRules_'+id,v); });
       Object.entries(d.channelData.history||{}).forEach(([id,v])=>{ if(v) localStorage.setItem('channelHistory_'+id,v); });
