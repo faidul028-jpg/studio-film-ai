@@ -4568,12 +4568,12 @@ function renderAnalyzer() {
         </div>
       ` : ''}
 
-      <label>🔁 Ganti Pemerannya Jadi Karakter Saya (ala Genjutsu)</label>
-      <select onchange="v2pState.replaceCharId=this.value">
-        <option value="">Tidak diganti — pemeran seperti video contoh</option>
-        ${vault.actors.map(a => `<option value="${a.id}" ${v2pState.replaceCharId === a.id ? 'selected' : ''}>${esc(a.name)} — ${esc(a.ageGender || '')}</option>`).join('')}
-      </select>
-      <span class="status-txt">Pilih karakter dari Bank Aktor. Gerakan, adegan, timing, dan kamera video contoh ditiru, pemerannya diganti karakter Bang dengan ciri terkunci.${vault.actors.length ? '' : ' Bank Aktor masih kosong, buat karakter dulu di menu Bank Aktor.'}</span>
+      <label>🔁 Ganti Pemerannya Jadi Karakter Saya</label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0">
+        <button type="button" onclick="v2pState.replaceIds=[];renderAnalyzer()" style="border:2px solid ${!(v2pState.replaceIds||[]).length?'#38bdf8':'var(--border)'};border-radius:14px;padding:10px;background:var(--card);color:var(--text);cursor:pointer">Tidak diganti</button>
+        ${vault.actors.map(a=>{const on=(v2pState.replaceIds||[]).includes(a.id);const img=previewImages['vault_actor_'+a.id];return `<button type="button" onclick="v2pState.replaceIds=v2pState.replaceIds||[];const i=v2pState.replaceIds.indexOf('${a.id}');if(i>=0)v2pState.replaceIds.splice(i,1);else v2pState.replaceIds.push('${a.id}');renderAnalyzer()" style="border:2px solid ${on?'#38bdf8':'var(--border)'};border-radius:14px;padding:6px;background:var(--card);color:var(--text);cursor:pointer;width:92px">${img?`<img src="${img}" style="width:100%;height:72px;object-fit:cover;border-radius:10px">`:'<div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:28px">🎭</div>'}<div style="font-size:13px;margin-top:4px">${on?'✅ ':''}${esc(a.name)}</div></button>`}).join('')}
+      </div>
+      <span class="status-txt">Centang karakter dari Bank Aktor. Gerakan, adegan, timing, dan kamera video contoh ditiru, pemerannya diganti karakter Anda dengan ciri terkunci.${vault.actors.length ? '' : ' Bank Aktor masih kosong, buat karakter dulu di menu Bank Aktor.'}</span>
 
       <label>Catatan Tambahan (Opsional — misal hal yang ingin ditiru atau diubah)</label>
       <textarea style="min-height:68px" placeholder="Opsional: ubah lokasinya jadi di Indonesia, buat ending lebih mengejutkan..." onchange="v2pState.notes=this.value">${esc(v2pState.notes)}</textarea>
@@ -4877,8 +4877,8 @@ async function analyzeUploadedMediaAI() {
         mediaParts = await extractVideoKeyframes(v2pState.file, 12);
       }
     }
-    const replaceChar = vault.actors.find(a => a.id === v2pState.replaceCharId);
-    const replaceInstr = replaceChar ? `\nGANTI PEMERAN (WAJIB): Tiru gerakan, adegan, urutan, timing, dan kamera video contoh, tetapi pemeran utamanya DIGANTI menjadi karakter pengguna: ${replaceChar.name} (${replaceChar.ageGender || ''}; ciri: ${replaceChar.faceHair || ''}; pakaian/aksesori tetap: ${replaceChar.clothing || ''}; sifat: ${replaceChar.role || ''}; ciri unik: ${replaceChar.distinctive || ''}). Karakter ini harus muncul dengan ciri persis sama di storyboard dan finalPrompt, menggantikan pemeran asli video contoh. Jangan menyebut pemeran asli.` : '';
+    const replaceChars = vault.actors.filter(a => (v2pState.replaceIds||[]).includes(a.id)); const replaceChar = replaceChars[0];
+    const replaceInstr = replaceChar ? `\nGANTI PEMERAN (WAJIB): Tiru gerakan, adegan, urutan, timing, dan kamera video contoh, tetapi pemerannya DIGANTI menjadi karakter pengguna: ${replaceChars.map(c=>c.name+' ('+(c.ageGender||'')+'; ciri: '+(c.faceHair||'')+'; pakaian tetap: '+(c.clothing||'')+'; sifat: '+(c.role||'')+'; ciri unik: '+(c.distinctive||'')+')').join('; ')}. Karakter ini harus muncul dengan ciri persis sama di storyboard dan finalPrompt, menggantikan pemeran asli video contoh. Jangan menyebut pemeran asli.` : '';
     const modeInstr = v2pState.mode === 'atm'
       ? 'MODE ATM ORISINAL: Amati pola hook, tempo kamera, & ketegangan video ini, lalu MODIFIKASI tokoh, lokasi, & detail ceritanya agar 100% ORISINAL & aman monetisasi.'
       : 'MODE REMAKE AKURAT: Bedah adegan, sudut kamera, karakter, & aksi video ini secara presisi untuk dibuat ulang.';
