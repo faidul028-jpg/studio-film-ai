@@ -1520,7 +1520,7 @@ async function callKieImage(model, prompt, aspect) {
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: aspect } })
+    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}) } })
   });
   const data = await res.json().catch(() => ({}));
   const taskId = data?.data?.taskId;
