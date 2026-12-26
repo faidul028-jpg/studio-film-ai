@@ -410,7 +410,7 @@
 select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px solid var(--border-strong)}select option{background:#0d2138;color:#eaf4ff;padding:10px}
 
 @media (max-width:880px){
-  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;height:auto;z-index:50;background:rgba(6,18,31,.97);border-top:1px solid var(--border-strong);padding:6px 4px}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;height:auto;z-index:50;background:rgba(6,18,31,.97);border-top:1px solid var(--border-strong);padding:6px 4px;transition:transform .35s ease}.sidebar.nav-hide{transform:translateY(110%)}
   .brand,.nav-label,.sidebar-foot{display:none}
   .nav-group{display:flex;flex-direction:row;justify-content:space-around;gap:2px;margin:0}
   .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;border-radius:12px;text-align:center}
@@ -6162,6 +6162,7 @@ function roomSound(room,b){
     .then(() => { try { renderCurrentView(); } catch {} })
     .catch(() => {});
 })();
+(function(){ let lastY=window.scrollY,timer; window.addEventListener('scroll',()=>{ const sb=document.getElementById('sidebar'); if(!sb||window.innerWidth>880) return; const y=window.scrollY; if(y>lastY+8&&y>120) sb.classList.add('nav-hide'); else if(y<lastY-8) sb.classList.remove('nav-hide'); lastY=y; clearTimeout(timer); timer=setTimeout(()=>sb.classList.remove('nav-hide'),2500); },{passive:true}); })();
   </script>
 </body>
 </html>
