@@ -412,10 +412,10 @@ select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px
 @media (max-width:880px){
   .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;height:auto;z-index:50;background:rgba(6,18,31,.97);border-top:1px solid var(--border-strong);padding:6px 4px;transition:transform .35s ease}.sidebar.nav-hide{transform:translateY(110%)}
   .brand,.nav-label,.sidebar-foot{display:none}
-  .nav-group{display:flex;flex-direction:row;justify-content:space-around;gap:2px;margin:0}
-  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;border-radius:12px;text-align:center}
+  .nav-group{display:flex;flex-direction:row;justify-content:space-around;gap:2px;margin:0;overflow-x:auto;scrollbar-width:none}.nav-group::-webkit-scrollbar{display:none}
+  .nav-btn{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;border-radius:12px;text-align:center;white-space:nowrap;overflow:hidden}
   .nav-btn .pill{display:none}
-  body{padding-bottom:76px}
+  body{padding-bottom:92px}
 }
 video{border-radius:16px;max-width:100%} .card video{width:100%;max-width:480px} select{border-radius:999px} .btn{border-radius:999px}
 </style>
