@@ -3599,15 +3599,15 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
     if(refs.length) body.image_urls=refs;
     const r=await fetch('https://api.apimart.ai/v1/videos/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok) throw new Error('APIMart '+r.status+': '+(await r.text()).slice(0,200));
-    const d=await r.json(); const tid=d.id||d.task_id||d.data?.id||d.data?.task_id;
+    const d=await r.json(); const tid=d.id||d.task_id||d.data?.id||d.data?.task_id||d.data?.[0]?.task_id||d.data?.[0]?.id;
     if(!tid) throw new Error('APIMart tidak memberi ID tugas.');
     for(let i=0;i<90;i++){
       await new Promise(res=>setTimeout(res,10000));
       const q=await fetch('https://api.apimart.ai/v1/tasks/'+tid,{headers:{Authorization:'Bearer '+ak}});
       const qd=await q.json(); const st=qd.status||qd.data?.status;
-      if(onState) onState(st||'processing');
+      if(onState) onState('APIMart: '+(st||'sedang dibuat')+(qd.data?.progress?' '+qd.data.progress+'%':''));
       if(['completed','succeeded','success'].includes(st)){
-        const url=qd.result?.video_url||qd.data?.result?.video_url||qd.video_url||qd.data?.video_url||qd.output?.[0];
+        const url=qd.result?.video_url||qd.data?.result?.video_url||qd.video_url||qd.data?.video_url||qd.output?.[0]||qd.data?.result?.videos?.[0]?.url?.[0]||qd.data?.result?.videos?.[0]?.url||qd.data?.result?.video?.url;
         if(url) return {url};
         throw new Error('APIMart selesai tapi URL video tidak ditemukan.');
       }
