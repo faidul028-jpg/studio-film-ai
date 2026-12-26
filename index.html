@@ -5522,8 +5522,8 @@ const TEXT_SERVICES = {
   gemini: { name: 'Gemini (Google)' },
   openai: { name: 'OpenAI (GPT)', model: 'gpt-4.1-mini', url: 'https://api.openai.com/v1/chat/completions' },
   claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' },
-  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/claude/v1/messages' },
-  apimart: { name: 'Claude via APIMart (key APIMart di Pengaturan)', model: 'claude-sonnet-5-5', url: 'https://api.apimart.ai/v1/chat/completions' }
+  kieclaude: { name: 'kie.ai', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/claude/v1/messages' },
+  apimart: { name: 'APIMart', model: 'claude-sonnet-5-5', url: 'https://api.apimart.ai/v1/chat/completions' }
 };
 const sessionTextKeys = new Map();
 function textService() {
@@ -5533,9 +5533,29 @@ function serviceModel(id) {
   return id === 'gemini' ? settings.preferredModel : settings.textModels?.[id] || TEXT_SERVICES[id].model;
 }
 const TEXT_MODEL_OPTIONS = {
-  kieclaude: [['claude-sonnet-5-6','Claude Sonnet 5.6 — cepat & murah (harian)'],['claude-opus-5-6','Claude Opus 5.6 — sangat pintar (andalan)'],['claude-fable-5','Claude Fable 5 — kelas tertinggi, paling mahal'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah & tercepat']],
-  claude: [['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-opus-5-6','Claude Opus 5.6'],['claude-fable-5','Claude Fable 5'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5']],
-  openai: [['gpt-4.1-mini','GPT-4.1 Mini — murah & cepat'],['gpt-4.1','GPT-4.1 — lebih pintar']]
+  kieclaude: [
+    ['claude-fable-5','Claude · Fable 5 — kelas tertinggi, paling mahal'],
+    ['claude-opus-5-6','Claude · Opus 5.6 — sangat pintar'],
+    ['gpt-5.5','GPT · GPT-5.5 — belum dites'],
+    ['claude-sonnet-5-6','Claude · Sonnet 5.6 — harian, cepat'],
+    ['gemini-3-pro','Gemini · Gemini 3 Pro — belum dites'],
+    ['claude-sonnet-5-5','Claude · Sonnet 5.5'],
+    ['qwen3-max','Qwen Alibaba · Qwen3 Max — belum dites'],
+    ['deepseek-v3','DeepSeek · DeepSeek V3 — murah, belum dites'],
+    ['claude-haiku-5-5','Claude · Haiku 5.5 — paling murah & tercepat']
+  ],
+  apimart: [
+    ['claude-opus-5-5','Claude · Opus 5.5 — input US$3,8/1M, output US$19/1M'],
+    ['claude-fable-5','Claude · Fable 5 — kelas tertinggi'],
+    ['gpt-5.5','GPT · GPT-5.5 — belum dites'],
+    ['claude-sonnet-5-5','Claude · Sonnet 5.5 — separuh harga Opus'],
+    ['gemini-3-pro','Gemini · Gemini 3 Pro — belum dites'],
+    ['qwen3-max','Qwen Alibaba · Qwen3 Max — belum dites'],
+    ['deepseek-v3','DeepSeek · DeepSeek V3 — murah, belum dites'],
+    ['claude-haiku-4-5','Claude · Haiku 4.5 — paling murah & tercepat']
+  ],
+  claude: [['claude-fable-5','Claude Fable 5 — paling mahal'],['claude-opus-5-6','Claude Opus 5.6'],['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah']],
+  openai: [['gpt-4.1','GPT-4.1 — lebih pintar'],['gpt-4.1-mini','GPT-4.1 Mini — murah & cepat']]
 };
 function modelSelectHTML(id) {
   const cur = serviceModel(id);
@@ -5552,8 +5572,12 @@ function textSettingsHTML() {
       <p class="status-txt">Gemini menulis cerita &amp; prompt memakai Gemini API Key di bawah. Model Gemini dipilih di kolom "Model Gemini Pilihan" di bawah.</p></div>
     <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
-      <div><label for="textModel-kieclaude">Model Claude (tinggal pilih)</label>${modelSelectHTML('kieclaude')}</div></div>
+      <div><label for="textModel-kieclaude">Perusahaan &amp; model (mahal ke murah)</label>${modelSelectHTML('kieclaude')}</div></div>
       <p class="status-txt">Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt (Fable lebih mahal).</p></div>
+    <div id="textPanel-apimart" ${provider==='apimart'?'':'hidden'}>
+      <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.apimartApiKey ? '✓ Memakai APIMart API Key yang tersimpan di bawah.' : '⚠ Isi dulu APIMart API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
+      <div><label for="textModel-apimart">Perusahaan &amp; model (mahal ke murah)</label>${modelSelectHTML('apimart')}</div></div>
+      <p class="status-txt">Biaya token dipotong dari saldo APIMart. Model berlabel belum dites mungkin belum jalan, coba yang Claude dulu.</p></div>
     ${['openai','claude'].map(id=>`<div id="textPanel-${id}" ${id===provider?'':'hidden'}>
       <div class="grid-2"><div><label for="textKey-${id}">API key pribadi ${TEXT_SERVICES[id].name}</label>
       <input id="textKey-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="${sessionTextKeys.has(id)?'Key aktif di tab ini. Isi untuk mengganti.':'Tempel API key dari akun penyedia'}">
