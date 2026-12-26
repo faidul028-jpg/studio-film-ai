@@ -2003,7 +2003,7 @@ async function refreshApimartBalance(){
   try{
     const r=await fetch('https://api.apimart.ai/v1/user/balance',{headers:{Authorization:'Bearer '+settings.apimartApiKey}});
     const j=await r.json();
-    const bal=j.data?.balance??j.balance??j.data?.credits??j.credits??null;
+    const bal=j.remain_credits??j.data?.remain_credits??j.data?.balance??j.balance??j.data?.credits??j.credits??null;
     el.textContent=bal!==null?('💰 Kredit APIMart: '+bal+' Credits (±US$'+(Number(bal)*0.10).toFixed(2)+')'):'💰 Kredit APIMart: tidak terbaca, cek di situs APIMart';
   }catch{ el.textContent='💰 Kredit APIMart: gagal memeriksa'; }
 }
