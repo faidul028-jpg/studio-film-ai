@@ -4556,12 +4556,7 @@ function renderAnalyzer() {
             <option value="remake" ${v2pState.mode === 'remake' ? 'selected' : ''}>🎯 Remake Akurat (Reverse Prompt Kamera)</option>
           </select>
         </div>
-        <div>
-          <label>Pecah Jadi Berapa Klip?</label>
-          <select onchange="v2pState.clipCount=Number(this.value)">
-            ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${v2pState.clipCount === n ? 'selected' : ''}>${n} Klip</option>`).join('')}
-          </select>
-        </div>
+        <div class="card sub"><b>🔍 Cara kerja Bedah Video</b><p class="status-txt">1. Upload video referensi. 2. Tool membedah total: hook, alur, emosi, kamera, suara, resep viral. 3. Buat ulang: video pendek jadi 1 klip, video panjang dibagi otomatis per 30 detik. Pemeran bisa diganti karakter Anda dari Bank Aktor.</p></div>
       </div>
 
       ${v2pState.previewUrl ? `
@@ -4891,7 +4886,7 @@ async function analyzeUploadedMediaAI() {
     const raw = await callGeminiText({
       inlineParts: mediaParts,
       jsonMode: true,
-      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}${replaceInstr}\nBedah video ini seperti sutradara viral: (1) hook 3 detik pertama, (2) kenapa viral/menahan penonton, (3) momen emosi dan titik balik, (4) dialog/suara yang terdengar, (5) gerakan kamera dan tempo potongan. Cuplikan gambar berlabel detik, pakai untuk urutan dan timing. Tentukan sendiri jumlah klip dan durasi total (target 15-30 detik). Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.\nBalas JSON ketat: {"title":"","idea":"","filmPreset":"karma","hookAnalysis":"","whyViral":"","emotionBeats":"","dialogHeard":"","viralRecipe":"resep viral: pola hook, konflik, timing kejutan, akhir yang membuat ditonton ulang, cara meniru pola ini dengan karakter pengguna tanpa menyalin isi","captionIdea":"caption biasa bercerita tanpa pertanyaan paksa","targetDuration":20,"location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"timeRange":"0-5s","role":"","camera":"","action":"","reaction":"","dialog":"","endFrame":""}],"finalPrompt":"English shot-list video prompt, numbered shots with time ranges summing to targetDuration, each shot camera/positions/one main action/reaction/quoted dialogue with speaker, exact cast no extra characters, identical character traits every shot, stable final pose, [Audio: ...] tag, no text/subtitle/logo/watermark"}`
+      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}${replaceInstr}\nBEDAH TOTAL video ini sangat detail seperti sutradara viral, supaya hasil buat ulangnya jelas: (1) hook detik pertama sampai 3 detik persis apa yang terlihat dan terdengar, (2) alur lengkap masalah-perjuangan-titik balik-akhir dengan timing detik, (3) kenapa viral dan menahan penonton, (4) momen emosi dan ekspresi tiap karakter, (5) dialog dan suara persis yang terdengar, (6) gerakan kamera, sudut, jarak, tempo potongan, cahaya, warna, (7) posisi dan gerakan tiap karakter tiap adegan, (8) benda penting dan latar. Cuplikan gambar berlabel detik, pakai untuk urutan dan timing. Video pendek sampai 30 detik jadikan 1 klip utuh, video lebih panjang bagi otomatis per 30 detik. Durasi total ikuti video aslinya. Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.\nBalas JSON ketat: {"title":"","idea":"","filmPreset":"karma","hookAnalysis":"","whyViral":"","emotionBeats":"","dialogHeard":"","viralRecipe":"resep viral: pola hook, konflik, timing kejutan, akhir yang membuat ditonton ulang, cara meniru pola ini dengan karakter pengguna tanpa menyalin isi","captionIdea":"caption biasa bercerita tanpa pertanyaan paksa","targetDuration":20,"location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"timeRange":"0-5s","role":"","camera":"","action":"","reaction":"","dialog":"","endFrame":""}],"finalPrompt":"English shot-list video prompt, numbered shots with time ranges summing to targetDuration, each shot camera/positions/one main action/reaction/quoted dialogue with speaker, exact cast no extra characters, identical character traits every shot, stable final pose, [Audio: ...] tag, no text/subtitle/logo/watermark"}`
     });
     const d = extractJSON(raw);
     d.storyText = [
