@@ -1532,6 +1532,16 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
   if (imgChoice.startsWith('kie:') && !refDataUrls.length) {
     return callKieImage(imgChoice.slice(4), prompt, aspect);
   }
+  if (imgChoice.startsWith('apimart:') && !refDataUrls.length) {
+    const ak=(settings.apimartApiKey||'').trim();
+    if(!ak) throw new Error('Isi APIMart API Key di Pengaturan dulu.');
+    const r=await fetch('https://api.apimart.ai/v1/images/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify({model:imgChoice.slice(8),prompt:prompt+' Aspect ratio '+aspect,size:aspect==='1:1'?'1024x1024':aspect==='16:9'?'1536x864':'864x1536'})});
+    if(!r.ok) throw new Error('APIMart gambar '+r.status);
+    const d=await r.json();
+    const url=d.data?.[0]?.url||d.url||d.data?.url;
+    if(!url) throw new Error('APIMart tidak memberi URL gambar.');
+    return url;
+  }
   const keys = getApiKeysList();
   const hasCustomKey = keys.length > 0;
   const keyPool = hasCustomKey ? keys : [''];
@@ -5512,7 +5522,8 @@ const TEXT_SERVICES = {
   gemini: { name: 'Gemini (Google)' },
   openai: { name: 'OpenAI (GPT)', model: 'gpt-4.1-mini', url: 'https://api.openai.com/v1/chat/completions' },
   claude: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', url: 'https://api.anthropic.com/v1/messages' },
-  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/claude/v1/messages' }
+  kieclaude: { name: 'Claude Sonnet via kie.ai (key yang sama dengan render video)', model: 'claude-sonnet-5-6', url: 'https://api.kie.ai/claude/v1/messages' },
+  apimart: { name: 'Claude via APIMart (key APIMart di Pengaturan)', model: 'claude-sonnet-5-5', url: 'https://api.apimart.ai/v1/chat/completions' }
 };
 const sessionTextKeys = new Map();
 function textService() {
@@ -5559,7 +5570,7 @@ function textSettingsHTML() {
   <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
     <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
     <select id="imageProviderChoice">
-      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 via kie.ai — terbaru'],['kie:nano-banana-2-1','Nano Banana 2.1 via kie.ai — murah'],['kie:nano-banana-pro','Nano Banana Pro via kie.ai'],['kie:gpt-image-2-text-to-image','GPT Image 2 via kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro via kie.ai']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 via kie.ai — terbaru'],['kie:nano-banana-2-1','Nano Banana 2.1 via kie.ai — murah'],['kie:nano-banana-pro','Nano Banana Pro via kie.ai'],['kie:gpt-image-2-text-to-image','GPT Image 2 via kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro via kie.ai'],['apimart:nano-banana','Nano Banana via APIMart'],['apimart:gpt-image-2','GPT Image 2 via APIMart']].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
   <section class="card sub mt-12"><h4>🤖 4 · Agen Chat</h4><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></section>
@@ -5647,7 +5658,7 @@ async function agentRenderVideo(btn) {
 }
 function showTextKeyFields() {
   const selected = $('textServiceChoice').value;
-  for (const id of ['gemini','openai','claude','kieclaude']) { const el = $('textPanel-'+id); if (el) el.hidden = id !== selected; }
+  for (const id of ['gemini','openai','claude','kieclaude','apimart']) { const el = $('textPanel-'+id); if (el) el.hidden = id !== selected; }
 }
 function forgetTextKey(id,button) {
   sessionTextKeys.delete(id);
@@ -5665,15 +5676,16 @@ function saveTextFields() {
     settings.textModels[id] = $('textModel-'+id).value.trim() || TEXT_SERVICES[id].model;
   }
   settings.textModels.kieclaude = $('textModel-kieclaude')?.value.trim() || TEXT_SERVICES.kieclaude.model;
+  settings.textModels.apimart = $('textModel-apimart')?.value.trim() || TEXT_SERVICES.apimart.model;
   if ($('kieVideoEngineChoice')) settings.kieVideoEngine = $('kieVideoEngineChoice').value;
   if ($('imageProviderChoice')) settings.imageProvider = $('imageProviderChoice').value;
   for (const k of ['dirCamera','dirGenre','dirLight','dirColor','dirEmotion','dirSpeed']) { const el = $(k); if (el) settings[k] = el.value; }
 }
 async function callExternalText(id,{prompt,system='',inlineParts=[],jsonMode=false}) {
-  const service = TEXT_SERVICES[id], model = serviceModel(id), key = id === 'kieclaude' ? (settings.kieApiKey || '').trim() : sessionTextKeys.get(id);
+  const service = TEXT_SERVICES[id], model = serviceModel(id), key = id === 'kieclaude' ? (settings.kieApiKey || '').trim() : id === 'apimart' ? (settings.apimartApiKey || '').trim() : sessionTextKeys.get(id);
   try {
     if (!key) throw new Error(id === 'kieclaude' ? 'Isi kie.ai API Key di Pengaturan, lalu Simpan.' : `Isi API key ${service.name} di Pengaturan, lalu simpan.`);
-    const isOpenAI = id === 'openai';
+    const isOpenAI = id === 'openai' || id === 'apimart';
     const rules = [getSystemSafetyAndBrain(),system,jsonMode?'Return exactly one valid JSON object. Do not wrap it in Markdown.':''].filter(Boolean).join('\n\n');
     const content = inlineParts.filter(Boolean).map(part=>{
       if (part.text) return {type:'text',text:part.text};
