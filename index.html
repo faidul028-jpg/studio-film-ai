@@ -1983,13 +1983,24 @@ async function refreshKieBalance(){
     el.textContent=bal!==null?('💰 Kredit kie.ai: '+bal.toLocaleString('id-ID')+' kredit (±US$'+(bal*0.005).toFixed(2)+')'):'Kredit kie.ai: tidak terbaca';
   }catch{ el.textContent='Kredit kie.ai: gagal memeriksa'; }
 }
+async function refreshApimartBalance(){
+  const el=document.getElementById('apimartBalance'); if(!el) return;
+  if(!settings.apimartApiKey){ el.textContent='💰 Kredit APIMart: isi API key di Pengaturan'; return; }
+  el.textContent='💰 Kredit APIMart: memeriksa...';
+  try{
+    const r=await fetch('https://api.apimart.ai/v1/user/balance',{headers:{Authorization:'Bearer '+settings.apimartApiKey}});
+    const j=await r.json();
+    const bal=j.data?.balance??j.balance??j.data?.credits??j.credits??null;
+    el.textContent=bal!==null?('💰 Kredit APIMart: '+bal+' Credits (±US$'+(Number(bal)*0.10).toFixed(2)+')'):'💰 Kredit APIMart: tidak terbaca, cek di situs APIMart';
+  }catch{ el.textContent='💰 Kredit APIMart: gagal memeriksa'; }
+}
 function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Kredit kie.ai: ...</p><button class="btn small" onclick="refreshKieBalance()">↻ Perbarui Kredit</button>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Kredit kie.ai: ...</p><p class="status-txt" id="apimartBalance">💰 Kredit APIMart: ...</p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Kredit</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Kucing</h3>
