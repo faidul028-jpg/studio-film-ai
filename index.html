@@ -1785,7 +1785,7 @@ function renderChannel(){
       ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>':''}
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI Klip Pendek (kredit video aman)</h3><button class="btn small danger mt-8" onclick="channelState.check=\'\';saveChannelState();renderChannel()">🗑 Hapus Hasil Video Pendek</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
-    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>'<button class="btn small" onclick="pingSceneToIdea('+i+')">🎬 Adegan '+(i+1)+'</button>').join('')+'</div><p class="status-txt mt-8">Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas. Lalu klik Generate Video di bawah. Biaya tampil sebelum render.</p></div></div>':'')+'</div>':''}
+    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>{const st=(channelState.pingStatus||{})[i];const label=st==='acc'?'✅ Adegan '+(i+1)+' disetujui':st==='rendered'?'🎞 Adegan '+(i+1)+' sudah dirender':'🎬 Adegan '+(i+1);return '<span style="display:inline-flex;gap:4px;align-items:center"><button class="btn small" onclick="pingSceneToIdea('+i+')">'+label+'</button><button class="btn small" title="Tandai adegan ini disetujui" onclick="pingSceneMark('+i+',\'acc\')">✅</button></span>'}).join('')+'</div><p class="status-txt mt-8">Peta Film: kerangka di atas terkunci, adegan dirender berurutan satu per satu. Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas, lalu Generate Video di bawah. Biaya tampil sebelum render. Sesudah hasil adegan bagus, tekan tombol ✅ di samping adegan itu supaya adegan berikutnya menyambung dengan benar.</p></div></div>':'')+'</div>':''}
     <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
@@ -1856,9 +1856,18 @@ function pingScenes(){
     return (m?m[1]:p).replace(/^>\s?/gm,'').trim();
   }).filter(Boolean);
 }
+function pingSceneStatus(){ return channelState.pingStatus||{}; }
+function pingSceneMark(i,st){
+  channelState.pingStatus=channelState.pingStatus||{};
+  if(st) channelState.pingStatus[i]=st; else delete channelState.pingStatus[i];
+  saveChannelState(); renderChannel();
+  showToast(st==='acc'?'Adegan '+(i+1)+' ditandai disetujui. Adegan berikutnya siap dirender menyambung frame akhir.':st==='rendered'?'Adegan '+(i+1)+' ditandai sudah dirender. Periksa hasilnya, lalu tandai disetujui kalau bagus.':'Status Adegan '+(i+1)+' dibersihkan.','good');
+}
 function pingSceneToIdea(i){
   const sc=pingScenes()[i]; if(!sc) return;
-  channelState.idea=sc; channelState.dur=30; channelState.ratio='16:9';
+  const st=pingSceneStatus();
+  if(i>0 && st[i-1]!=='acc' && !confirm('Adegan '+i+' belum ditandai disetujui. Film panjang lebih nyambung kalau adegan dirender berurutan dan disetujui satu per satu. Tetap ambil Adegan '+(i+1)+'?')) return;
+  channelState.idea=sc; channelState.dur=30; channelState.ratio='16:9'; channelState.pingScene=i;
   saveChannelState(); renderChannel(); window.scrollTo(0,0);
   showToast('Prompt Adegan '+(i+1)+' siap. Periksa biaya di bawah, lalu Generate Video.','good');
 }
@@ -1894,6 +1903,7 @@ Prompt video (English, 16:9, semi-realistic cinematic, photorealistic environmen
 Alur jelas: pembuka langsung masuk dunia petualangan, masalah, perjalanan, makhluk besar, penyelesaian, penutup mengarah ke episode berikutnya. Aman anak, aman monetisasi: cerita asli, tidak berulang, dialog bercerita.
 Di akhir tambahkan: JUDUL YOUTUBE, DESKRIPSI, dan pengingat made for kids.`});
     channelState.pingStory=('KERANGKA:\n'+String(outline).trim()+'\n\n'+String(out).trim());
+    channelState.pingStatus={}; channelState.pingScene=null;
     channelSaveHistory('ping', idea.slice(0,80), {idea, check:channelState.pingStory});
     saveChannelState(); renderChannel();
     showToast('Cerita panjang selesai, tersimpan di riwayat.','good');
@@ -1957,6 +1967,7 @@ async function channelRender(btn){
     if(lastFrameUrl && document.getElementById('channelUseLastFrame')?.checked){ refUrls.unshift(lastFrameUrl); showToast('Memakai frame akhir klip sebelumnya sebagai awal klip ini','good'); }
     const out=await kieCreateAndPoll(String(prompt).trim(),dur,document.getElementById('channelRatio')?.value||'9:16',model,()=>{}, refUrls.length?{extra:{imageUrls:refUrls}}:{});
     channelSaveHistory(channelState.tab, idea.slice(0,120), {idea, check:channelState.check||'', prompt:String(prompt).trim(), videoUrl:out.url, model, dur});
+    if(channelState.tab==='ping' && channelState.pingScene!=null){ channelState.pingStatus=channelState.pingStatus||{}; if(channelState.pingStatus[channelState.pingScene]!=='acc') channelState.pingStatus[channelState.pingScene]='rendered'; saveChannelState(); }
     try{
       const frameBlob=await captureLastFrame(out.url);
       if(frameBlob){
