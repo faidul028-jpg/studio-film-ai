@@ -6216,7 +6216,7 @@ function roomSound(room,b){
     .then(() => { try { renderCurrentView(); } catch {} })
     .catch(() => {});
 })();
-(function(){ let lastY=window.scrollY,timer; window.addEventListener('scroll',()=>{ const sb=document.getElementById('sidebar'); if(!sb||window.innerWidth>880) return; const y=window.scrollY; if(y>lastY+8&&y>120) sb.classList.add('nav-hide'); else if(y<lastY-8) sb.classList.remove('nav-hide'); lastY=y; clearTimeout(timer); timer=setTimeout(()=>sb.classList.remove('nav-hide'),2500); },{passive:true}); })();
+(function(){ let lastY=window.scrollY; window.addEventListener('scroll',()=>{ const sb=document.getElementById('sidebar'); if(!sb||window.innerWidth>880) return; const y=window.scrollY; if(y>lastY+8&&y>80) sb.classList.add('nav-hide'); else if(y<lastY-8) sb.classList.remove('nav-hide'); lastY=y; },{passive:true}); })();
   </script>
 </body>
 </html>
