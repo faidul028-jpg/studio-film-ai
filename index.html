@@ -1689,8 +1689,9 @@ function renderCurrentView() {
 /* ================= VIEW: BERANDA HUB ================= */
 
 /* ===== CEK CERITA + STUDIO CHANNEL ===== */
+function actorCode(c){ const idx=(vault.actors||[]).findIndex(a=>a.id===c.id); return 'AKT-'+String(idx>=0?idx+1:0).padStart(3,'0'); }
 function charDataText(chars){
-  return chars.map((c,i)=>`Karakter ${i+1}: ${c.name} (${c.ageGender||'umur/jenis belum diisi'}; ciri wajah/rambut/bulu: ${c.faceHair||'KOSONG'}; pakaian/aksesori: ${c.clothing||'KOSONG'}; sifat/peran: ${c.role||'KOSONG'}; ciri unik: ${c.distinctive||'KOSONG'})`).join('\n');
+  return chars.map((c,i)=>`Karakter ${i+1} [${actorCode(c)}]: ${c.name} (${c.ageGender||'umur/jenis belum diisi'}; ciri wajah/rambut/bulu: ${c.faceHair||'KOSONG'}; pakaian/aksesori: ${c.clothing||'KOSONG'}; sifat/peran: ${c.role||'KOSONG'}; ciri unik: ${c.distinctive||'KOSONG'}; ciri karakter ini terkunci, jangan diubah antar adegan)`).join('\n');
 }
 async function aiCheckStory(idea, chars, dur, extraRules){
   const system='Kamu pemeriksa cerita video AI. Jawab dalam bahasa Indonesia sederhana yang mudah dibaca pemilik channel. Jangan membuat prompt video, tugasmu hanya memeriksa dan menjelaskan.';
