@@ -5634,14 +5634,14 @@ function modelSelectHTML(id) {
 }
 function textSettingsHTML() {
   const provider = textService();
-  return `<section class="card sub mt-12"><h4>🔌 Penyedia API Utama</h4>
+  return `<details class="card sub mt-12" open><summary>🔌 Penyedia API Utama</summary>
     <p class="status-txt">Pilih sekali di sini. AI teks, gambar, dan video mengikuti penyedia ini. Gemini gratis tetap tersedia di pilihan AI teks dan gambar.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <button class="btn" style="border-radius:999px;padding:12px 18px;${(settings.apiProvider||'kie')==='kie'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='kie';settings.textService='kieclaude';persistAll();renderSettings()">🎬 kie.ai</button>
       <button class="btn" style="border-radius:999px;padding:12px 18px;${settings.apiProvider==='apimart'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='apimart';settings.textService='apimart';persistAll();renderSettings()">🎬 APIMart — lebih murah</button>
     </div>
-    <p class="status-txt mt-8">Sekarang memakai: <b>${settings.apiProvider==='apimart'?'APIMart':'kie.ai'}</b>. Model teks, gambar, video dipilih di bagian 1, 2, 3 di bawah.</p></section>
-  <section class="card sub mt-12"><h4>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</h4>
+    <p class="status-txt mt-8">Sekarang memakai: <b>${settings.apiProvider==='apimart'?'APIMart':'kie.ai'}</b>. Model teks, gambar, video dipilih di bagian 1, 2, 3 di bawah.</p></details>
+  <details class="card sub mt-12" open><summary>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</summary>
     <label for="textServiceChoice">Pilih AI penulis untuk ide, judul, naskah, storyboard, dan prompt</label>
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
     <div id="textPanel-gemini" ${provider==='gemini'?'':'hidden'}>
@@ -5660,20 +5660,20 @@ function textSettingsHTML() {
       ${sessionTextKeys.has(id)?`<button class="btn xs ghost mt-8" onclick="forgetTextKey('${id}',this)">Lupakan key di tab ini</button>`:''}</div>
       <div><label for="textModel-${id}">Model (tinggal pilih)</label>${modelSelectHTML(id)}</div></div>
       <p class="status-txt">Key dikirim langsung ke ${TEXT_SERVICES[id].name}. Key hanya disimpan di memori tab, masukkan lagi setelah memuat ulang halaman.</p></div>`).join('')}
-    <p class="status-txt">Semua AI penulis di atas mengikuti Otak Cerita &amp; Prompt yang sudah terpasang di tool. Gambar tetap memakai Gemini.</p></section>
-  <section class="card sub mt-12"><h4>🎬 2 · Model Video (Render via kie.ai)</h4>
+    <p class="status-txt">Semua AI penulis di atas mengikuti Otak Cerita &amp; Prompt yang sudah terpasang di tool. Gambar tetap memakai Gemini.</p></details>
+  <details class="card sub mt-12" open><summary>🎬 2 · Model Video (Render via kie.ai)</summary>
     <label for="kieVideoEngineChoice">Model video untuk tombol Render Video di semua klip</label>
     <select id="kieVideoEngineChoice">
       ${[['seedance26','Seedance 2.6 Penuh 720p — mahal US$0,333/detik'],['higgsfield','Kling V3 Turbo — ±US$0,101/detik'],['veo31','Veo 3.1 (Google) — ±US$0,10/detik, ±8 detik'],['seedance25','Seedance 2.6 Flash — ±US$0,0825/detik'],['kling45','Kling 4.5 Preview terbaru — ±US$0,059/detik, s.d. 45 detik'],['kling40f','Kling 4.0 Flash — ±US$0,0565/detik'],['muse','Muse Video 2 (Meta) — US$0,03/detik, 4–30 detik, ada suara'],['grok','Grok Imagine — draf murah ±US$0,0225/detik'],['minimax','MiniMax H3 — draf paling murah ±US$0,017/detik'],['wan','Wan 3.0 — draf murah']].map(([id,label])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${label}</option>`).join('')}
     </select>
-    <p class="status-txt">Pilihan ini berlaku untuk semua render, tidak perlu memilih lagi saat membuat judul/proyek. Biaya selalu dikonfirmasi sebelum render, dipotong dari saldo kie.ai yang sama.</p></section>
-  <section class="card sub mt-12"><h4>🖼 3 · Model Gambar</h4>
+    <p class="status-txt">Pilihan ini berlaku untuk semua render, tidak perlu memilih lagi saat membuat judul/proyek. Biaya selalu dikonfirmasi sebelum render, dipotong dari saldo kie.ai yang sama.</p></details>
+  <details class="card sub mt-12" open><summary>🖼 3 · Model Gambar</summary>
     <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
     <select id="imageProviderChoice">
       ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
-    <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></section>
-  <section class="card sub mt-12"><h4>🤖 4 · Agen Chat</h4><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></section>`;
+    <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></details>
+  <details class="card sub mt-12" open><summary>🤖 4 · Agen Chat</summary><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></details>`;
 }
 let agentChatHistory = (()=>{ try{ return JSON.parse(localStorage.getItem('agentChatHistory')||'[]'); }catch(e){ return []; } })();
 function saveAgentChat(){ try{ localStorage.setItem('agentChatHistory', JSON.stringify(agentChatHistory.slice(-100))); }catch(e){} }
