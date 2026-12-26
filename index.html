@@ -4575,7 +4575,8 @@ async function doRenderVideo(btn){
   const p=(renderState.prompt||'').trim(); if(!p) return showToast('Tulis prompt dulu.','warn');
   btn.disabled=true; renderState.status='Mengirim tugas render...'; renderRenderPage();
   try{
-    const out=await kieCreateAndPoll(p,renderState.dur,renderState.ratio,renderState.model,(st)=>{renderState.status='Status: '+st; const el=document.getElementById('renderStatus'); if(el) el.textContent=renderState.status;});
+    let refUrls=[]; for(const r of (renderState.refs||[]).filter(x=>x.type.startsWith('image'))){ try{ const blob=await (await fetch(r.data)).blob(); refUrls.push(await kieUploadFile(new File([blob],r.name,{type:r.type}))); }catch(e){} }
+    const out=await kieCreateAndPoll(p,renderState.dur,renderState.ratio,renderState.model,(st)=>{renderState.status='Status: '+st; const el=document.getElementById('renderStatus'); if(el) el.textContent=renderState.status;},{skipPicker:true,extra:{imageUrls:refUrls}});
     renderState.result=out.url; renderState.kind='video'; renderState.status='Selesai. Video siap diunduh.';
   }catch(e){ renderState.status='Gagal: '+e.message; }
   renderRenderPage();
