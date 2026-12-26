@@ -426,17 +426,14 @@ select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px
         <button class="nav-btn active" data-view="home" onclick="switchView('home')">🏠 Beranda Hub</button>
         <button class="nav-btn" data-view="studio" onclick="switchView('studio')">🎬 Drama Manusia <span id="navHumanCount" class="pill">0</span></button>
         <button class="nav-btn" data-view="cat" onclick="switchView('cat')">🐈 Drama Kucing <span id="navCatCount" class="pill">0</span></button>
-        <button class="nav-btn" data-view="custom" onclick="switchView('custom')">🧩 Ruang Konten Lain <span id="navCustomCount" class="pill">0</span></button>
       </div>
 
       <div class="nav-group">
         <div class="nav-label">Alat Sutradara &amp; Aset</div>
         <button class="nav-btn" data-view="channel" onclick="switchView('channel')">📺 Studio Channel</button>
-        <button class="nav-btn" data-view="videopro" onclick="switchView('videopro')">🎬 Studio Video Pro</button>
         <button class="nav-btn" data-view="genvideo" onclick="switchView('genvideo')">🎥 Buat Video dari Referensi</button>
         <button class="nav-btn" data-view="analyze" onclick="switchView('analyze')">🎞 Bedah Video AI</button>
         <button class="nav-btn" data-view="vault" onclick="switchView('vault')">🎭 Bank Aktor &amp; Lokasi</button>
-        <button class="nav-btn" data-view="projects" onclick="switchView('projects')">📁 Proyek Saya</button>
       </div>
 
       <div class="nav-group">
@@ -4819,7 +4816,7 @@ async function analyzeUploadedMediaAI() {
     const raw = await callGeminiText({
       inlineParts: mediaParts,
       jsonMode: true,
-      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}${replaceInstr}\nBedah video ini seperti sutradara viral: (1) hook 3 detik pertama, (2) kenapa viral/menahan penonton, (3) momen emosi dan titik balik, (4) dialog/suara yang terdengar, (5) gerakan kamera dan tempo potongan. Cuplikan gambar berlabel detik, pakai untuk urutan dan timing. Tentukan sendiri jumlah klip dan durasi total (target 15-30 detik). Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.\nBalas JSON ketat: {"title":"","idea":"","filmPreset":"karma","hookAnalysis":"","whyViral":"","emotionBeats":"","dialogHeard":"","targetDuration":20,"location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"timeRange":"0-5s","role":"","camera":"","action":"","reaction":"","dialog":"","endFrame":""}],"finalPrompt":"English shot-list video prompt, numbered shots with time ranges summing to targetDuration, each shot camera/positions/one main action/reaction/quoted dialogue with speaker, exact cast no extra characters, identical character traits every shot, stable final pose, [Audio: ...] tag, no text/subtitle/logo/watermark"}`
+      prompt: `${modeInstr}\nCatatan pengguna: ${v2pState.notes || '-'}${replaceInstr}\nBedah video ini seperti sutradara viral: (1) hook 3 detik pertama, (2) kenapa viral/menahan penonton, (3) momen emosi dan titik balik, (4) dialog/suara yang terdengar, (5) gerakan kamera dan tempo potongan. Cuplikan gambar berlabel detik, pakai untuk urutan dan timing. Tentukan sendiri jumlah klip dan durasi total (target 15-30 detik). Untuk filmPreset pilih salah satu id: ${FILM_PRESETS.map((f) => f.id).join(', ')}.\nBalas JSON ketat: {"title":"","idea":"","filmPreset":"karma","hookAnalysis":"","whyViral":"","emotionBeats":"","dialogHeard":"","viralRecipe":"resep viral: pola hook, konflik, timing kejutan, akhir yang membuat ditonton ulang, cara meniru pola ini dengan karakter pengguna tanpa menyalin isi","captionIdea":"caption biasa bercerita tanpa pertanyaan paksa","targetDuration":20,"location":{"name":"","timeWeather":"","lighting":"","details":""},"characters":[{"name":"","ageGender":"","faceHair":"","clothing":"","role":"","distinctive":""}],"storyboard":[{"clipNumber":1,"timeRange":"0-5s","role":"","camera":"","action":"","reaction":"","dialog":"","endFrame":""}],"finalPrompt":"English shot-list video prompt, numbered shots with time ranges summing to targetDuration, each shot camera/positions/one main action/reaction/quoted dialogue with speaker, exact cast no extra characters, identical character traits every shot, stable final pose, [Audio: ...] tag, no text/subtitle/logo/watermark"}`
     });
     const d = extractJSON(raw);
     d.storyText = [
@@ -4830,6 +4827,8 @@ async function analyzeUploadedMediaAI() {
       `🔥 KENAPA VIRAL: ${d.whyViral || '-'}`,
       `💛 MOMEN EMOSI: ${d.emotionBeats || '-'}`,
       `🗣 DIALOG TERDENGAR: ${d.dialogHeard || '-'}`,
+      `🧪 RESEP VIRAL (tiru polanya, bukan isinya): ${d.viralRecipe || '-'}`,
+      `✍ CAPTION: ${d.captionIdea || '-'}`,
       `⏱ DURASI TARGET: ${d.targetDuration || 20} detik`,
       `\n=== STORYBOARD (${(d.storyboard || []).length} KLIP) ===`,
       ...(d.storyboard || []).map((b, i) => `KLIP ${String(i + 1).padStart(2, '0')} [${b.timeRange || ''}] (${b.role || ''}):\n- Kamera: ${b.camera || '-'}\n- Aksi: ${b.action}\n- Reaksi/Akhir: ${b.reaction || b.endFrame || ''}\n- Dialog: ${b.dialog || '-'}`),
