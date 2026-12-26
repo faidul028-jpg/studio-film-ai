@@ -5344,9 +5344,9 @@ function renderSettings() {
       </div>
       <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Tempel Gemini API Key dari Google AI Studio untuk GitHub Pages / HP. Di Canvas, kosongkan hanya bila autentikasi Canvas tersedia...">${esc(settings.apiKeysText)}</textarea>
       <label>🎬 kie.ai API Key (Render Video Muse Video 2 langsung di tool · tersimpan hanya di browser ini)</label>
-      <input id="setKieKey" type="password" class="mono" placeholder="Tempel API key dari kie.ai (menu API Keys)" value="${esc(settings.kieApiKey || '')}" />
+      <input id="setKieKey" type="password" class="mono" placeholder="Tempel API key dari kie.ai (menu API Keys)" value="${esc(settings.kieApiKey || '')}" /><div class="row" style="gap:8px;margin-top:6px"><button class="btn small ghost" onclick="toggleKeyView('setKieKey')">👁 Lihat</button><button class="btn small ghost" onclick="copyKeyField('setKieKey')">📋 Salin Key</button></div>
       <label>🎬 APIMart API Key (model lebih murah: Muse ±US$0,012/dtk, Omni ±US$0,024/dtk, Veo Lite ±US$0,009/dtk · tersimpan hanya di browser ini)</label>
-      <input id="setApimartKey" type="password" class="mono" placeholder="Tempel API key dari APIMart" value="${esc(settings.apimartApiKey || '')}" />
+      <input id="setApimartKey" type="password" class="mono" placeholder="Tempel API key dari APIMart" value="${esc(settings.apimartApiKey || '')}" /><div class="row" style="gap:8px;margin-top:6px"><button class="btn small ghost" onclick="toggleKeyView('setApimartKey')">👁 Lihat</button><button class="btn small ghost" onclick="copyKeyField('setApimartKey')">📋 Salin Key</button></div>
       <div class="notice info mt-8">Biaya render Muse Video 2 di kie.ai ±US$0,03/detik (20 dtk ≈ Rp10 ribu), dipotong dari saldo kie.ai kamu. Key tidak dikirim ke mana pun selain api.kie.ai. Jangan bagikan key ini; bila tool dijual, pembeli wajib memakai key mereka sendiri.</div>
 
       <div class="grid-2 mt-12">
@@ -5416,6 +5416,8 @@ function toggleKeyMaskUI() {
   btn.textContent = masked ? '👁 Tampilkan' : '🙈 Sembunyikan';
 }
 
+function toggleKeyView(id){ const el=$(id); if(el) el.type=el.type==='password'?'text':'password'; }
+async function copyKeyField(id){ const el=$(id); if(!el||!el.value) return showToast('Key kosong.','warn'); try{ await navigator.clipboard.writeText(el.value); showToast('Key tersalin ✓','good'); }catch{ el.type='text'; el.select(); document.execCommand('copy'); showToast('Key tersalin ✓','good'); } }
 function saveSettingsUI() {
   saveTextFields();
   settings.apiKeysText = $('setApiKeys')?.value || '';
