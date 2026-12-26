@@ -908,6 +908,7 @@ let legacyExtras = {};
 let settings = {
   apiKeysText: '',
   kieApiKey: '',
+  apimartApiKey: '',
   activeKeyIndex: 0,
   preferredModel: 'gemini-3-flash-preview',
   defaultEngine: 'muse',
@@ -1254,7 +1255,7 @@ async function cloudSave(silent=false){
   if(!settings.cloudToken) return showToast('Isi token GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
   if(cloudSaving) return; cloudSaving=true;
   try{
-    const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey;
+    const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
     const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
     Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
     const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData});
@@ -5279,6 +5280,8 @@ function renderSettings() {
       <textarea id="setApiKeys" class="mono key-masked mt-8" placeholder="Tempel Gemini API Key dari Google AI Studio untuk GitHub Pages / HP. Di Canvas, kosongkan hanya bila autentikasi Canvas tersedia...">${esc(settings.apiKeysText)}</textarea>
       <label>🎬 kie.ai API Key (Render Video Muse Video 2 langsung di tool · tersimpan hanya di browser ini)</label>
       <input id="setKieKey" type="password" class="mono" placeholder="Tempel API key dari kie.ai (menu API Keys)" value="${esc(settings.kieApiKey || '')}" />
+      <label>🎬 APIMart API Key (model lebih murah: Muse ±US$0,012/dtk, Omni ±US$0,024/dtk, Veo Lite ±US$0,009/dtk · tersimpan hanya di browser ini)</label>
+      <input id="setApimartKey" type="password" class="mono" placeholder="Tempel API key dari APIMart" value="${esc(settings.apimartApiKey || '')}" />
       <div class="notice info mt-8">Biaya render Muse Video 2 di kie.ai ±US$0,03/detik (20 dtk ≈ Rp10 ribu), dipotong dari saldo kie.ai kamu. Key tidak dikirim ke mana pun selain api.kie.ai. Jangan bagikan key ini; bila tool dijual, pembeli wajib memakai key mereka sendiri.</div>
 
       <div class="grid-2 mt-12">
@@ -5352,6 +5355,7 @@ function saveSettingsUI() {
   saveTextFields();
   settings.apiKeysText = $('setApiKeys')?.value || '';
   settings.kieApiKey = ($('setKieKey')?.value || '').trim();
+  settings.apimartApiKey = ($('setApimartKey')?.value || '').trim();
   settings.preferredModel = $('setModel')?.value || 'gemini-3-flash-preview';
   settings.monetizationSafe = $('setMonet')?.value === '1';
   settings.defaultEngine = $('setDefEng')?.value || 'muse';
