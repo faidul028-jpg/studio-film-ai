@@ -3530,7 +3530,6 @@ function kieVerdict(kind, idx, verdict) {
 const KIE_MODELS = {
   muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2 · APIMart (termurah)', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
-  veo_apimart:{ model:'veo-3.1-lite-ext', label:'Veo 3.1 Lite · APIMart · sudah dites gagal, jangan pakai', costPerSec:0.009, maxDur:8, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:8,aspect_ratio:ratio}) },
   wan_apimart:{ model:'wan-3.0', label:'Wan 3.0 · APIMart · belum dites', costPerSec:0.066, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2 · kie.ai', costPerSec: 0.03, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
