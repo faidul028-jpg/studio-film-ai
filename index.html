@@ -348,7 +348,7 @@
     details.card summary:after { content: "+"; color: #ffb020; font-size: 18px; font-weight: 800; }
     details.card[open] summary:after { content: "−"; }
 
-    @media (max-width: 880px) {
+    @media (max-width: 880px){body{padding-bottom:190px!important}} @media (max-width: 880px) {
       .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .menu-toggle { display: inline-flex; }
@@ -4555,7 +4555,7 @@ function renderRenderPage(){
   <textarea id="renderPrompt" style="min-height:110px" placeholder="Tulis prompt foto atau video di sini..." oninput="renderState.prompt=this.value">${esc(renderState.prompt)}</textarea>
   ${renderState.tab==='video'?`
   <div style="display:flex;gap:8px;overflow-x:auto;padding:10px 0">
-    <div style="flex:2;min-width:0"><label>🤖 Model</label><button type="button" class="btn" style="width:100%;border-radius:999px;padding:14px" onclick="renderState.showModels=!renderState.showModels;renderRenderPage()">${esc((KIE_MODELS[renderState.model]||{}).label||'Pilih model')} ▾</button></div>
+    <div style="flex:2;min-width:0"><label>🤖 Model</label><button type="button" class="btn" style="width:100%;border-radius:999px;padding:14px" onclick="renderState.showModels=!renderState.showModels;renderRenderPage()">${esc(((KIE_MODELS[renderState.model]||{}).label||'Pilih model').replace(/\s*\([^)]*\)/g,''))} ▾</button></div>
     <div style="flex:1;min-width:0"><label>⏱ Durasi</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.dur=Number(this.value);renderRenderPage()">${[5,10,15,20,30].map(d=>`<option ${renderState.dur===d?'selected':''}>${d}</option>`).join('')}</select></div>
     <div><label>📐 Rasio</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.ratio=this.value;renderRenderPage()">${['9:16','16:9','1:1'].map(r=>`<option ${renderState.ratio===r?'selected':''}>${r}</option>`).join('')}</select></div>
   </div>
