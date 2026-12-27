@@ -2091,6 +2091,12 @@ async function refreshApimartBalance(){
   }catch{ el.textContent='💰 Saldo cadangan: gagal memeriksa'; }
 }
 function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
+
+function saveGallery(kind,url,prompt){ try{ const g=JSON.parse(localStorage.getItem('studioGallery')||'[]'); g.unshift({t:Date.now(),kind,url,prompt:String(prompt||'').slice(0,200)}); localStorage.setItem('studioGallery',JSON.stringify(g.slice(0,60))); }catch{} }
+function galleryHtml(){ let g=[]; try{ g=JSON.parse(localStorage.getItem('studioGallery')||'[]'); }catch{}
+  if(!g.length) return '<p class="status-txt">Belum ada hasil render tersimpan. Hasil berikutnya otomatis masuk galeri ini.</p>';
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">'+g.map(x=>'<div class="card sub" style="padding:8px">'+(x.kind==='video'?'<video src="'+esc(x.url)+'" controls playsinline style="width:100%;border-radius:12px"></video>':'<img src="'+esc(x.url)+'" style="width:100%;border-radius:12px">')+'<small>'+esc(new Date(x.t).toLocaleString('id-ID'))+'</small><br><small>'+esc(x.prompt||'')+'</small><br><button class="btn small good mt-8" onclick="downloadDataUrl(\'hasil.'+(x.kind==='video'?'mp4':'png')+'\',\''+esc(x.url)+'\')">⬇ Unduh</button></div>').join('')+'</div>'; }
+
 function renderHistory(){ $('appContent').innerHTML='<div class="card"><h3>🧾 Riwayat Pemakaian</h3><p class="status-txt">Semua generate chat, foto, dan video di perangkat ini, lengkap dengan model dan biaya.</p><div class="mt-8">'+usageHistoryHtml()+'</div><button class="btn mt-12" style="border-radius:999px" onclick="if(confirm(\'Hapus semua riwayat?\')){localStorage.removeItem(\'usageLog\');renderHistory()}">🗑 Hapus Riwayat</button></div>'; }
 function renderHome() {
   const keyCount = getApiKeysList().length;
@@ -4690,7 +4696,7 @@ async function doRenderVideo(btn){
   try{
     let refUrls=[]; for(const r of (renderState.refs||[]).filter(x=>x.type.startsWith('image'))){ try{ const blob=await (await fetch(r.data)).blob(); refUrls.push(await kieUploadFile(new File([blob],r.name,{type:r.type}))); }catch(e){} }
     const out=await kieCreateAndPoll(p,renderState.dur,renderState.ratio,renderState.model,(st)=>{renderState.status='Status: '+st; const el=document.getElementById('renderStatus'); if(el) el.textContent=renderState.status;},{skipPicker:true,extra:{imageUrls:refUrls}});
-    renderState.result=out.url; renderState.kind='video'; renderState.status='Selesai. Video siap diunduh.';
+    renderState.result=out.url; renderState.kind='video'; saveGallery('video',out.url,renderState.prompt); renderState.status='Selesai. Video siap diunduh.';
   }catch(e){ renderState.status='Gagal: '+e.message; }
   renderRenderPage();
 }
@@ -4700,7 +4706,7 @@ async function doRenderFoto(btn){
   btn.disabled=true; renderState.status='Membuat foto...'; renderRenderPage();
   try{
     if(renderState.imgModel) settings.imageProvider=renderState.imgModel; const url=await callGeminiImage({prompt:p,aspect:renderState.imgRatio,refDataUrls:(renderState.refs||[]).filter(r=>r.type.startsWith('image')).map(r=>r.data)});
-    renderState.result=url; renderState.kind='foto'; renderState.status='Selesai. Foto siap diunduh.';
+    renderState.result=url; renderState.kind='foto'; saveGallery('foto',url,renderState.prompt); renderState.status='Selesai. Foto siap diunduh.';
   }catch(e){ renderState.status='Gagal: '+e.message; }
   renderRenderPage();
 }
@@ -4994,7 +5000,7 @@ async function generateRefVideo(btn) {
     genState.finalPrompt = String(finalPrompt).trim(); saveGenHistory();
     renderGenVideo();
     const out = await kieCreateAndPoll(genState.finalPrompt, genState.duration, genState.ratio, genState.model || settings.kieVideoEngine || 'muse', () => {});
-    genState.resultUrl = out.url; saveGenHistory();
+    genState.resultUrl = out.url; saveGallery('video',out.url,genState.prompt); saveGenHistory();
     showToast('Video jadi! 🎬', 'good');
   } catch (e) {
     if (e.message !== 'Dibatalkan.') showToast('Gagal: ' + e.message, 'error');
