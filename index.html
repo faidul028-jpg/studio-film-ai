@@ -1800,7 +1800,7 @@ function renderChannel(){
     <div id="channelPhotoResult"></div>
     <button class="btn good mt-12" style="width:100%;max-width:100%;box-sizing:border-box;white-space:normal;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" ${((channelState.idea||channelState.myIdea||'').trim() && channelChars().length)?'':'disabled style="opacity:.45"'} onclick="channelRender(this)">🎬 Generate Video · ${modelCostText(KIE_MODELS[channelState.model||settings.kieVideoEngine||'muse'],channelState.dur||ch.dur)}</button>
     <div id="channelResult"></div>
-    <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary>
+    <details class="mt-12"><summary>📜 Riwayat channel ini (${hist.length})</summary><div class="mt-8">${galleryHtml()}</div>
       <button class="btn small danger mt-8" onclick="if(confirm('Hapus riwayat dan ide tersimpan channel ini?')){localStorage.removeItem('channelHistory_${channelState.tab}');channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';saveChannelState();renderChannel();}">🗑 Hapus Riwayat Saya</button>
       ${hist.map((h,i)=>`<div class="card sub mt-8"><b>${esc(h.title)}</b> <span class="status-txt">(${esc(String(h.at).slice(0,10))})</span>
         ${h.videoUrl?`<div class="mt-8"><video src="${esc(h.videoUrl)}" controls style="max-width:280px;border-radius:12px"></video></div>`:''}
