@@ -449,6 +449,7 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 
       <div class="nav-group">
         <div class="nav-label">Sistem &amp; Panduan</div>
+        <button class="nav-btn" data-view="account" onclick="switchView('account')">👤 Akun &amp; Token</button>
         <button class="nav-btn" data-view="help" onclick="switchView('help')">📖 Pusat Bantuan</button>
         <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙ Pengaturan</button>
       </div>
@@ -1659,6 +1660,7 @@ function switchView(view) {
     videopro: '🎬 Studio Video Pro',
     vault: '🎭 Bank Aktor & Lokasi',
     projects: '📁 Proyek Saya',
+    account: '👤 Akun & Token',
     help: '📖 Pusat Bantuan',
     settings: '⚙ Pengaturan'
   };
@@ -1682,6 +1684,7 @@ function renderCurrentView() {
   if (currentView === 'videopro') return renderVideoPro();
   if (currentView === 'vault') return renderVault();
   if (currentView === 'projects') return renderProjects();
+  if (currentView === 'account') return renderAccount();
   if (currentView === 'help') return renderHelp();
   if (currentView === 'settings') return renderSettings();
 }
@@ -5403,6 +5406,84 @@ async function recheckPendingKieTask() {
     }
   } catch {}
 }
+
+/* ================= VIEW: AKUN & TOKEN ================= */
+function serverBase(){ return (localStorage.getItem('studioServer')||'').replace(/\/$/,''); }
+function accountSession(){ try{ return JSON.parse(localStorage.getItem('studioAccount')||'null'); }catch{ return null; } }
+async function serverCall(path, body){
+  const base=serverBase();
+  if(!base) throw new Error('Alamat server belum diisi.');
+  const sess=accountSession();
+  const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(sess?{Authorization:'Bearer '+sess.token}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.ok===false) throw new Error(j.error||'Server tidak menjawab.');
+  return j;
+}
+async function accountAuth(mode){
+  try{
+    localStorage.setItem('studioServer',document.getElementById('accServer').value.trim());
+    const email=document.getElementById('accEmail').value.trim();
+    const password=document.getElementById('accPass').value;
+    const j=await serverCall(mode==='register'?'/api/register':'/api/login',{email,password});
+    localStorage.setItem('studioAccount',JSON.stringify({token:j.token,user:j.user}));
+    showToast(mode==='register'?'Akun dibuat, selamat datang!':'Selamat datang kembali!','good');
+    renderAccount();
+  }catch(e){ showToast(e.message,'warn'); }
+}
+function accountLogout(){ localStorage.removeItem('studioAccount'); showToast('Sudah keluar.','good'); renderAccount(); }
+async function accountRefresh(){
+  try{ const j=await serverCall('/api/me'); const sess=accountSession(); sess.user=j.user; localStorage.setItem('studioAccount',JSON.stringify(sess)); renderAccount(); }
+  catch(e){ showToast(e.message,'warn'); }
+}
+async function adminAddTokens(){
+  try{
+    const email=document.getElementById('admEmail').value.trim();
+    const tokens=Number(document.getElementById('admTokens').value)||0;
+    await serverCall('/api/admin/add-tokens',{email,tokens});
+    showToast('Token ditambah ke '+email,'good');
+  }catch(e){ showToast(e.message,'warn'); }
+}
+function renderAccount(){
+  const sess=accountSession();
+  const u=sess&&sess.user;
+  $('appContent').innerHTML = `
+    <div class="card">
+      <div class="card-kicker">Masuk, saldo token, dan pembelian</div>
+      <h3>👤 Akun &amp; Token</h3>
+      ${u ? `
+        <p class="status-txt" style="font-size:15px">Masuk sebagai <b>${esc(u.email)}</b>${u.role==='owner'?' (pemilik)':''}</p>
+        <p style="font-size:26px;font-weight:800;margin:8px 0">🪙 ${Number(u.tokens||0).toLocaleString('id-ID')} token</p>
+        <p class="status-txt">Video 10 detik = 60 token · 15 detik = 90 token · 30 detik = 180 token. Render gagal dari sistem, token kembali otomatis.</p>
+        <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
+          <button class="btn small" onclick="accountRefresh()">↻ Perbarui Saldo</button>
+          <button class="btn small" onclick="accountLogout()">Keluar</button>
+        </div>
+        ${u.role==='owner' ? `
+        <hr style="margin:16px 0;opacity:.25">
+        <h4>Khusus Pemilik: Aktifkan Token Pembeli</h4>
+        <p class="status-txt">Sesudah pembeli membayar manual, isi email dan jumlah tokennya.</p>
+        <input id="admEmail" class="mt-8" placeholder="Email pembeli" style="width:100%">
+        <input id="admTokens" class="mt-8" type="number" placeholder="Jumlah token, contoh 450" style="width:100%">
+        <button class="btn primary mt-8" onclick="adminAddTokens()">Aktifkan Token</button>` : `
+        <hr style="margin:16px 0;opacity:.25">
+        <h4>Beli Token</h4>
+        <p class="status-txt">Hubungi admin lewat WhatsApp untuk membeli token. Token aktif sesudah pembayaran terkonfirmasi.</p>`}
+      ` : `
+        <p class="status-txt">Masuk untuk melihat saldo token dan membuat video. Belum punya akun? Daftar gratis, token dibeli sesudahnya.</p>
+        <label class="mt-8">Alamat server</label>
+        <input id="accServer" class="mt-8" placeholder="https://server-kamu.workers.dev" value="${esc(serverBase())}" style="width:100%">
+        <label class="mt-8">Email</label>
+        <input id="accEmail" class="mt-8" type="email" placeholder="email@kamu.com" style="width:100%">
+        <label class="mt-8">Kata sandi (minimal 8 huruf/angka)</label>
+        <input id="accPass" class="mt-8" type="password" placeholder="Kata sandi" style="width:100%">
+        <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="accountAuth('login')">Masuk</button>
+          <button class="btn" onclick="accountAuth('register')">Daftar Akun Baru</button>
+        </div>
+      `}
+    </div>`;
+}
+
 function renderHelp() {
   const guides = [
     ['Mulai di sini: video pertamamu', '1) Buka Beranda, pilih Buat Video Hewan, Drama Manusia, atau Studio Channel Saya. 2) Tulis ide satu kalimat, contoh: anjing kecil merebut kerupuk terakhir tuannya. 3) Centang karakter yang tampil. 4) Klik Cek Cerita Dulu, baca sarannya. 5) Pilih durasi, biaya token tampil sebelum render. 6) Klik Generate Video, tunggu hasilnya, lalu unduh.'],
