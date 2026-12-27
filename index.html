@@ -3692,8 +3692,9 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
     if(!ak) throw new Error('Isi APIMart API Key di Pengaturan dulu, lalu Simpan.');
     const est=Math.round(dur*cfg.costPerSec/0.005);
     if(!confirm('Render APIMart: '+cfg.label+', '+dur+' detik, ±US$'+(dur*cfg.costPerSec).toFixed(2)+'. Lanjut?')) throw new Error('Dibatalkan, kredit aman.');
-    const body={model:cfg.model,prompt,duration:dur,aspect_ratio:ratio};
     const refs=opts?.extra?.imageUrls||[];
+    if(refs.length) prompt=prompt+' Reference characters: '+refs.map((u,i)=>'@Image'+(i+1)+' is character '+(i+1)+', keep the exact same face, clothes, body and fur as @Image'+(i+1)).join('. ')+'. Exactly '+refs.length+' characters, no extra or duplicated character.';
+    const body={model:cfg.model,prompt,duration:dur,aspect_ratio:ratio};
     if(refs.length) body.image_urls=refs;
     const r=await fetch('https://api.apimart.ai/v1/videos/generations',{method:'POST',headers:{Authorization:'Bearer '+ak,'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok) throw new Error('APIMart '+r.status+': '+(await r.text()).slice(0,200));
@@ -3713,6 +3714,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
     }
     throw new Error('Render APIMart terlalu lama, cek lagi nanti.');
   }
+  const kieRefs=opts?.extra?.imageUrls||[]; if(kieRefs.length && !prompt.includes('@Image1')) prompt=prompt+' Reference characters: '+kieRefs.map((u,i)=>'@Image'+(i+1)+' is character '+(i+1)+', keep the exact same face, clothes, body and fur as @Image'+(i+1)).join('. ')+'. Exactly '+kieRefs.length+' characters, no extra or duplicated character.';
   const estCredits = cfg.costPerSec ? Math.round(dur * cfg.costPerSec / 0.005) : 0;
   if (estCredits > 200 && !confirm('⚠️ Render ini mahal: ±' + estCredits + ' kredit (' + cfg.label + ', ' + dur + ' detik).\n\nLanjut render?')) throw new Error('Dibatalkan, kredit aman.');
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
