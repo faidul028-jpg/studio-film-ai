@@ -112,7 +112,7 @@ export default {
       if (!taskId) {
         // Gagal dari sistem: token dikembalikan.
         if (me.role !== 'owner') await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(biaya, me.id).run();
-        return err('Render gagal dimulai, token dikembalikan. Coba lagi sebentar lagi.', 502);
+        return err('Render gagal dimulai, credit dikembalikan. ' + (res?.msg || res?.message || ''), 502);
       }
       await env.DB.prepare('INSERT INTO renders (user_id, task_id, biaya, durasi, status) VALUES (?, ?, ?, ?, ?)')
         .bind(me.id, taskId, me.role === 'owner' ? 0 : biaya, durasi, 'processing').run();
@@ -173,7 +173,7 @@ export default {
       const taskId = res?.data?.taskId;
       if (!taskId) {
         if (me.role !== 'owner') await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(biaya, me.id).run();
-        return err('Foto gagal dimulai, token dikembalikan.', 502);
+        return err('Foto gagal dimulai, credit dikembalikan. ' + (res?.msg || res?.message || ''), 502);
       }
       await env.DB.prepare('INSERT INTO renders (user_id, task_id, biaya, durasi, status) VALUES (?, ?, ?, 0, ?)')
         .bind(me.id, taskId, me.role === 'owner' ? 0 : biaya, 'processing').run();
