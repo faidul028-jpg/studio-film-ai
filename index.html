@@ -469,7 +469,7 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
         </div>
         <div class="topbar-right">
           <span id="modelTopBadge" class="meta pink">⚡ Gemini 3 Flash</span>
-          <span id="monetBadge" class="meta good">🛡 Panduan Ramah Iklan</span>
+          <span id="monetBadge" class="meta good">🛡 Aman untuk Iklan</span>
           <button id="pwaInstallBtn" class="btn xs good" onclick="triggerPWAInstall()">📲 Install</button>
         </div>
       </header>
@@ -1635,7 +1635,7 @@ function updateNavCounts() {
   const mBadge = $('monetBadge');
   if (mBadge) {
     mBadge.className = settings.monetizationSafe ? 'meta good' : 'meta warn';
-    mBadge.textContent = settings.monetizationSafe ? '🛡 Panduan Ramah Iklan' : '⚠ Mode Bebas';
+    mBadge.textContent = settings.monetizationSafe ? '🛡 Aman untuk Iklan' : '⚠ Mode Bebas';
   }
   const kStat = $('sidebarKeyStatus');
   if (kStat) {
@@ -2033,25 +2033,25 @@ async function quickCreate(btn){
 }
 async function refreshKieBalance(){
   const el=document.getElementById('kieBalance'); if(!el) return;
-  if(!settings.kieApiKey){ el.textContent='Kredit kie.ai: isi API key di Pengaturan'; return; }
-  el.textContent='Kredit kie.ai: memeriksa...';
+  if(!settings.kieApiKey){ el.textContent='Saldo render: belum aktif'; return; }
+  el.textContent='Saldo render: memeriksa...';
   try{
     const r=await fetch('https://api.kie.ai/api/v1/chat/credit',{headers:{Authorization:'Bearer '+settings.kieApiKey}});
     const j=await r.json();
     const bal=(j&&typeof j.data==='number')?j.data:(j&&j.data&&typeof j.data.credit==='number'?j.data.credit:null);
-    el.textContent=bal!==null?('💰 Kredit kie.ai: '+bal.toLocaleString('id-ID')+' kredit (±US$'+(bal*0.005).toFixed(2)+')'):'Kredit kie.ai: tidak terbaca';
-  }catch{ el.textContent='Kredit kie.ai: gagal memeriksa'; }
+    el.textContent=bal!==null?('💰 Saldo render: '+bal.toLocaleString('id-ID')+' kredit'):'Saldo render: tidak terbaca';
+  }catch{ el.textContent='Saldo render: gagal memeriksa'; }
 }
 async function refreshApimartBalance(){
   const el=document.getElementById('apimartBalance'); if(!el) return;
-  if(!settings.apimartApiKey){ el.textContent='💰 Kredit APIMart: isi API key di Pengaturan'; return; }
-  el.textContent='💰 Kredit APIMart: memeriksa...';
+  if(!settings.apimartApiKey){ el.textContent=''; return; }
+  el.textContent='💰 Saldo cadangan: memeriksa...';
   try{
     const r=await fetch('https://api.apimart.ai/v1/user/balance',{headers:{Authorization:'Bearer '+settings.apimartApiKey}});
     const j=await r.json();
     const bal=j.remain_credits??j.data?.remain_credits??j.data?.balance??j.balance??j.data?.credits??j.credits??null;
-    el.textContent=bal!==null?('💰 Kredit APIMart: '+bal+' Credits (±US$'+(Number(bal)*0.10).toFixed(2)+')'):'💰 Kredit APIMart: tidak terbaca, cek di situs APIMart';
-  }catch{ el.textContent='💰 Kredit APIMart: gagal memeriksa'; }
+    el.textContent=bal!==null?('💰 Saldo cadangan: '+bal+' kredit'):'💰 Saldo cadangan: tidak terbaca';
+  }catch{ el.textContent='💰 Saldo cadangan: gagal memeriksa'; }
 }
 function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
 function renderHome() {
@@ -2060,7 +2060,7 @@ function renderHome() {
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Kredit kie.ai: ...</p><p class="status-txt" id="apimartBalance">💰 Kredit APIMart: ...</p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Kredit</button>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
@@ -2372,7 +2372,7 @@ function renderStudio() {
   ensureStoryboardLength(active);
   const eng = getEngineObj(active.engine);
   const stages = [
-    '01 Konsep & Storyboard',
+    '01 Konsep & Urutan Adegan',
     '02 Aktor & Lokasi',
     '03 Character Sheet 1:1',
     '04 Adegan Pembuka',
@@ -2582,10 +2582,10 @@ function stage0HTML() {
 
       <div class="row mt-12">
         <button class="btn ai" onclick="generateStoryAI()" ${busyKeys.has('story') ? 'disabled' : ''}>
-          ${busyKeys.has('story') ? '<span class="spin"></span> Merakit Naskah...' : '✦ Generate Naskah & Storyboard (AI)'}
+          ${busyKeys.has('story') ? '<span class="spin"></span> Merakit Naskah...' : '✦ Buat Naskah & Urutan Adegan (AI)'}
         </button>
         <button class="btn" onclick="syncScriptToStoryboardAI()" ${busyKeys.has('sync-sb') ? 'disabled' : ''}>
-          ${busyKeys.has('sync-sb') ? '<span class="spin"></span>' : '🔄'} Sinkronkan Naskah → Storyboard
+          ${busyKeys.has('sync-sb') ? '<span class="spin"></span>' : '🔄'} Samakan Naskah → Urutan Adegan
         </button>
         <button class="btn purple" onclick="auditScriptAI()" ${busyKeys.has('audit') ? 'disabled' : ''}>
           ${busyKeys.has('audit') ? '<span class="spin"></span> Menilai...' : '🔍 Audit Naskah Sutradara (AI)'}
@@ -2609,7 +2609,7 @@ function stage0HTML() {
     <div class="card mt-12">
       <div class="card-head">
         <div>
-          <div class="card-kicker">Storyboard Terkunci · 1 Klip = 1 Aksi Visual Sebab → Akibat + 1 Reaksi</div>
+          <div class="card-kicker">Urutan Adegan Terkunci · 1 Klip = 1 Aksi Jelas + 1 Reaksi</div>
           <h3>Kontrol Per Klip (${sb.length} Klip · Total ${totalSec} Detik)</h3>
         </div>
         <button class="btn small good" onclick="addStoryboardClip()">+ Tambah Klip</button>
@@ -2914,7 +2914,7 @@ Balas JSON ketat:
     }));
     active.clipCount = active.storyboard.length || count;
     saveProject(true);
-    showToast(`Naskah & ${active.storyboard.length} Storyboard Anti-Aneh siap!`, 'good');
+    showToast(`Naskah & ${active.storyboard.length} urutan adegan siap!`, 'good');
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('story'); renderStudio(); }
 }
@@ -2936,7 +2936,7 @@ async function syncScriptToStoryboardAI() {
     if (Array.isArray(res.storyboard) && res.storyboard.length) {
       active.storyboard = res.storyboard.map((c, i) => ({ ...defaultClipItem(i, dur), ...c, clipNumber: i + 1 }));
       active.clipCount = active.storyboard.length;
-      saveProject(true); showToast('Storyboard disinkronkan!', 'good');
+      saveProject(true); showToast('Urutan adegan disamakan!', 'good');
     }
   } catch (e) { showToast(e.message, 'error'); }
   finally { busyKeys.delete('sync-sb'); renderStudio(); }
@@ -3544,7 +3544,7 @@ OUTPUT ONLY THE FINAL ENGLISH PROMPT with a short [Audio: ...] tag at the end.`
 }
 
 async function generateAllVideosAI() {
-  if (!active.storyboard.length) return showToast('Storyboard masih kosong.', 'warn');
+  if (!active.storyboard.length) return showToast('Urutan adegan masih kosong.', 'warn');
   busyKeys.add('all-vid'); renderStudio();
   try {
     for (let i = 0; i < active.storyboard.length; i++) await generateVideoPromptAI(i);
@@ -3916,7 +3916,7 @@ const CAT_STAGES = [
   ['01', 'Judul & Setelan'],
   ['02', 'Pemeran'],
   ['03', 'Ide Cerita'],
-  ['04', 'Naskah & Storyboard'],
+  ['04', 'Naskah & Urutan Adegan'],
   ['05', 'Character Sheet 1:1'],
   ['06', 'Adegan Pembuka'],
   ['07', 'Prompt Video'],
@@ -3989,7 +3989,7 @@ function catStage0HTML(c) {
     <div class="grid-4">
       <div><label for="catTitle">Judul Drama Hewan</label><input id="catTitle" value="${esc(c.title)}" onchange="saveCatStageInputs(); saveCatProject(true);" /></div>
       <div>
-        <label for="catEngine">Engine AI Video</label>
+        <label for="catEngine">Model Video</label>
         <select id="catEngine" onchange="saveCatStageInputs(); saveCatProject(true);">
           ${ENGINES.map((e) => `<option value="${e.id}" ${c.engine === e.id ? 'selected' : ''}>${esc(e.short)}</option>`).join('')}
         </select>
@@ -4083,9 +4083,9 @@ function catStage3HTML(c) {
   return `
     ${catStageHead(c, 'AI membuat naskah dan storyboard per klip (aksi, reaksi, suara, pose akhir). Semua kolom bisa kamu edit sebelum lanjut.')}
     ${need}
-    ${mismatch ? `<p class="status-txt" style="color:var(--warn)">Storyboard saat ini ${c.storyboard.length} klip, sedangkan setelan ${c.clipCount} klip. Generate ulang agar sama.</p>` : ''}
+    ${mismatch ? `<p class="status-txt" style="color:var(--warn)">Urutan adegan saat ini ${c.storyboard.length} klip, sedangkan setelan ${c.clipCount} klip. Generate ulang agar sama.</p>` : ''}
     <button class="btn ai small" onclick="catGenStoryAI()" ${busyKeys.has('cat-story') || busyKeys.has('cat-full') ? 'disabled' : ''}>
-      ${busyKeys.has('cat-story') ? '<span class="spin"></span> Menulis naskah...' : c.storyboard.length ? '✦ Generate Ulang Naskah & Storyboard (AI)' : '✦ Generate Naskah & Storyboard (AI)'}
+      ${busyKeys.has('cat-story') ? '<span class="spin"></span> Menulis naskah...' : c.storyboard.length ? '✦ Buat Ulang Naskah & Urutan Adegan (AI)' : '✦ Buat Naskah & Urutan Adegan (AI)'}
     </button>
     <label for="catScript" class="mt-12">Naskah Drama Hewan</label>
     <textarea id="catScript" onchange="saveCatStageInputs(); saveCatProject(true);">${esc(c.scriptText)}</textarea>
@@ -4140,7 +4140,7 @@ function catStage4HTML(c) {
 /* --- Tahap 06: Adegan Pembuka --- */
 function catStage5HTML(c) {
   const openImg = previewImages[`cat_open_${c.id}`];
-  const need = !c.storyboard.length ? catWarn('Storyboard belum dibuat.', 3) : '';
+  const need = !c.storyboard.length ? catWarn('Urutan adegan belum dibuat.', 3) : '';
   return `
     ${catStageHead(c, 'Buat prompt gambar untuk frame pertama klip 1. Pratinjau memakai Character Sheet sebagai referensi agar wajah konsisten.')}
     ${need}
@@ -4158,7 +4158,7 @@ function catStage5HTML(c) {
 /* --- Tahap 07: Prompt Video --- */
 function catStage6HTML(c) {
   const n = c.storyboard.length;
-  const need = !n ? catWarn('Storyboard belum dibuat, prompt video dibuat dari storyboard.', 3) : '';
+  const need = !n ? catWarn('Urutan adegan belum dibuat, prompt video dibuat dari urutan adegan.', 3) : '';
   const refs = c.cats.map((k, i) => ({ k, i, img: previewImages[`cat_sheet_${c.id}_${i}`] }));
   return `
     ${catStageHead(c, 'Prompt video dibuat berurutan dari Klip 01 sampai terakhir; tiap klip menyambung dari pose akhir klip sebelumnya.')}
@@ -4642,8 +4642,8 @@ function renderAnalyzer() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-kicker">Video / Screenshot → Naskah, Aktor &amp; Storyboard Siap Render</div>
-          <h3>🎞 Bedah Video AI (Multimodal)</h3>
+          <div class="card-kicker">Video contoh → naskah, pemeran &amp; urutan adegan siap dibuat</div>
+          <h3>🎞 Tiru Video Contoh</h3>
           <span class="status-txt">Upload file video (MP4/MOV/WEBM) atau screenshot. Video ≤ 15 MB dikirim utuh ke Gemini; untuk Claude/ChatGPT otomatis diambil 12 cuplikan berlabel detik.</span>
         </div>
       </div>
@@ -4656,7 +4656,7 @@ function renderAnalyzer() {
         <div>
           <label>Mode Bedah</label>
           <select onchange="v2pState.mode=this.value">
-            <option value="atm" ${v2pState.mode === 'atm' ? 'selected' : ''}>✨ ATM Orisinal (Panduan konten ramah iklan)</option>
+            <option value="atm" ${v2pState.mode === 'atm' ? 'selected' : ''}>✨ Buat Versi Sendiri (aman untuk iklan)</option>
             <option value="remake" ${v2pState.mode === 'remake' ? 'selected' : ''}>🎯 Remake Akurat (Reverse Prompt Kamera)</option>
           </select>
         </div>
@@ -5413,7 +5413,7 @@ function renderHelp() {
     ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 1:1 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['Alur Drama Hewan (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 1:1 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
+    ['Alur Drama Hewan (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Urutan Adegan → 05 Character Sheet 1:1 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
     ['3. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
     ['4. API Key Gemini & Install di HP', 'Di ⚙ Pengaturan, tempel satu Gemini API Key utama; key cadangan milikmu boleh ditambah per baris. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP bila browser menawarkan pemasangan.']
   ];
