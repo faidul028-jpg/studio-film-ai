@@ -85,12 +85,6 @@ export default {
       return json({ ok: true, token: await makeSession(env, user), user: safe });
     }
 
-    const session = await readSession(env, req);
-    if (!session) return err('Silakan masuk dulu.', 401);
-    const me = await env.DB.prepare('SELECT id, email, role, tokens FROM users WHERE id = ?').bind(session.id).first();
-    if (!me) return err('Akun tidak ditemukan.', 401);
-
-    // --- Profil & saldo token ---
     if (path === '/api/download' && req.method === 'GET') {
       const target = url.searchParams.get('url') || '';
       const name = (url.searchParams.get('name') || 'hasil').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -99,6 +93,12 @@ export default {
       if (!r.ok) return err('File tidak ditemukan.', 404);
       return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Content-Disposition': 'attachment; filename="' + name + '"', ...CORS } });
     }
+    const session = await readSession(env, req);
+    if (!session) return err('Silakan masuk dulu.', 401);
+    const me = await env.DB.prepare('SELECT id, email, role, tokens FROM users WHERE id = ?').bind(session.id).first();
+    if (!me) return err('Akun tidak ditemukan.', 401);
+
+    // --- Profil & saldo token ---
     if (path === '/api/me') return json({ ok: true, user: me });
 
     // --- Render video: potong token dulu, baru panggil kie.ai ---
