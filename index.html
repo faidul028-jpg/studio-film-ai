@@ -5093,8 +5093,10 @@ async function createCustomCharacter(btn) {
     vault.actors.unshift(actor); persistAll();
     showToast('Karakter ' + actor.name + ' jadi! Membuat gambarnya...', 'good');
     try {
-      const img = await callGeminiImage({ prompt: d.imagePrompt || (actor.name + ', ' + actor.faceHair + ', ' + actor.clothing), aspect: '3:4' });
-      setPreviewImg('vault_actor_' + actor.id, img); persistAll();
+      let img = await callGeminiImage({ prompt: d.imagePrompt || (actor.name + ', ' + actor.faceHair + ', ' + actor.clothing), aspect: '3:4' });
+      if (img && /^https?:/.test(img)) { try { const blob = await (await fetch('https://studio-server.faidullemi.workers.dev/api/download?url=' + encodeURIComponent(img) + '&name=karakter.png')).blob(); img = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); }); } catch {} }
+      await ImageStore.set('vault_actor_' + actor.id, img); persistAll(); renderVault();
+      showToast('Gambar ' + actor.name + ' terpasang di Bank Aktor.', 'good');
     } catch (e) { showToast('Karakter tersimpan, gambar gagal: ' + e.message + ' Klik Generate Wajah untuk coba lagi.', 'warn'); }
   } catch (e) { showToast('Gagal membuat karakter: ' + e.message, 'error'); }
   finally { busyKeys.delete('charcreate'); renderVault(); }
