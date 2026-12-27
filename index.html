@@ -756,34 +756,6 @@ function initPWA() {
   } catch {}
 }
 
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPWAPrompt = e;
-  if ($('pwaInstallBtn')) $('pwaInstallBtn').textContent = '📲 Install Aplikasi';
-});
-
-async function triggerPWAInstall() {
-  if (deferredPWAPrompt) {
-    try {
-      deferredPWAPrompt.prompt();
-      await deferredPWAPrompt.userChoice;
-      deferredPWAPrompt = null;
-      return;
-    } catch {}
-  }
-  openModal(`
-    <h3>📲 Cara Install Jadi Aplikasi HP (Gratis)</h3>
-    <div class="card sub" style="font-size:12.5px;line-height:1.65">
-      <b>1. Android (Google Chrome):</b><br>
-      Buka link GitHub Pages kamu di Chrome → ketuk titik tiga <b>⋮</b> pojok kanan atas → pilih <b>"Tambahkan ke Layar Utama / Install Aplikasi"</b>.<br><br>
-      <b>2. iPhone / iPad (Safari):</b><br>
-      Ketuk tombol <b>Share (⬆)</b> → pilih <b>"Add to Home Screen"</b>.<br><br>
-      <b>3. Mau jadi file <code>.apk</code>?</b><br>
-      Tempel link GitHub Pages kamu di <b>pwabuilder.com</b> lalu pilih <i>Package for Android</i>.
-    </div>
-    <div class="row mt-12"><button class="btn small primary" onclick="closeModal()">Siap, Paham!</button></div>
-  `);
-}
 
 /* ================= CONSTANTS & PRESETS (COMPLETE) ================= */
 const STORE_KEY = 'ai_content_studio_pro_v5';
@@ -1663,11 +1635,6 @@ function updateNavCounts() {
       badge.className = 'meta pink';
       badge.textContent = `⚡ ${shortName}`;
     }
-  }
-  const mBadge = $('monetBadge');
-  if (mBadge) {
-    mBadge.className = settings.monetizationSafe ? 'meta good' : 'meta warn';
-    mBadge.textContent = settings.monetizationSafe ? '🛡 Aman untuk Iklan' : '⚠ Mode Bebas';
   }
   const kStat = $('sidebarKeyStatus');
   if (kStat) {
