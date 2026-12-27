@@ -2448,6 +2448,7 @@ function renderStudio() {
       </div>
     </div>
 
+<div class="card sub mt-8" style="border:1px solid #38bdf8"><b>✅ Resep hasil bagus:</b> 1-2 pemeran, 1 aksi sederhana per klip, lokasi dan cahaya sama, kamera diam/pelan, dialog pendek. Hindari orbit 360, banyak pemeran, dan cakar memegang benda kecil. Render 1 klip tes dulu sebelum semua.</div>
     <div class="stepper">
       ${stages.map((label, idx) => `
         <button class="step-btn ${active.stage === idx ? 'active' : isHumanStageDone(idx) ? 'done' : ''}" onclick="setStage(${idx})">${label}</button>
@@ -4308,6 +4309,7 @@ function renderCatStudio() {
       </div>
     </div>
 
+<div class="card sub mt-8" style="border:1px solid #38bdf8"><b>✅ Resep hasil bagus:</b> 1-2 pemeran, 1 aksi sederhana per klip, lokasi dan cahaya sama, kamera diam/pelan, dialog pendek. Hindari orbit 360, banyak pemeran, dan cakar memegang benda kecil. Render 1 klip tes dulu sebelum semua.</div>
     <div class="stepper">
       ${CAT_STAGES.map(([num, label], idx) => `
         <button class="step-btn ${c.stage === idx ? 'active' : isCatStageDone(c, idx) ? 'done' : ''}" onclick="setCatStage(${idx})">${num} ${esc(label)}</button>
@@ -4325,7 +4327,7 @@ function catRunAll() {
   saveCatStageInputs();
   const c = activeCat;
   if (c.storyboard.length || c.videoPrompts.length || c.openingPrompt) {
-    openConfirmModal('Mode otomatis akan menimpa naskah, character sheet, adegan pembuka, dan prompt video yang sudah ada. Lanjutkan?', () => generateCatFullAI());
+    openConfirmModal('Mode otomatis memakai kredit chat/foto dan menimpa naskah, character sheet, adegan pembuka, dan prompt video yang sudah ada. Periksa tiap tahap sesudahnya. Lanjutkan?', () => generateCatFullAI());
   } else generateCatFullAI();
 }
 
