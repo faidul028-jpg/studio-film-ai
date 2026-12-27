@@ -4870,7 +4870,7 @@ async function vpCreate(btn){
   finally{ busyKeys.delete('videopro'); renderVideoPro(); }
 }
 
-function renderGenVideo() {
+function renderGenVideo() { restoreRefVideo();
   $('appContent').innerHTML = `
     <div class="card">
       <div class="card-kicker">Satu Video Contoh Jadi Video Baru</div>
@@ -4879,8 +4879,8 @@ function renderGenVideo() {
       <div class="grid-2 mt-12">
         <div class="card sub">
           <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
-          ${dzHtml('genRefInput','video/*',false,"genState.refVideo=this.files[0]||null;genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):'';renderGenVideo()",'🎬','Klik atau seret video contoh ke sini','MP4 / MOV / WEBM')}
-          ${genState.refVideoUrl ? `<div style="text-align:center;margin-top:10px"><video src="${genState.refVideoUrl}" controls playsinline style="width:100%;max-width:340px;border-radius:16px"></video><div class="status-txt">✅ ${esc(genState.refVideo.name)}</div><button class="btn" style="border-radius:999px" onclick="genState.refVideo=null;genState.refVideoUrl='';renderGenVideo()">✕ Hapus Video</button></div>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
+          ${dzHtml('genRefInput','video/*',false,"genState.refVideo=this.files[0]||null;genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):'';if(genState.refVideo)idbSet('refVideo',genState.refVideo);renderGenVideo()",'🎬','Klik atau seret video contoh ke sini','MP4 / MOV / WEBM')}
+          ${genState.refVideoUrl ? `<div style="text-align:center;margin-top:10px"><video src="${genState.refVideoUrl}" controls playsinline style="width:100%;max-width:340px;border-radius:16px"></video><div class="status-txt">✅ ${esc(genState.refVideo.name)}</div><button class="btn" style="border-radius:999px" onclick="genState.refVideo=null;genState.refVideoUrl='';idbDel('refVideo');renderGenVideo()">✕ Hapus Video</button></div>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
         </div>
         <div class="card sub">
           <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
@@ -4935,6 +4935,12 @@ async function klingMotionControl(btn){
     throw new Error('Render terlalu lama, cek lagi nanti di kie.ai');
   }catch(e){ showToast('Motion Control gagal: '+e.message,'warn'); btn.disabled=false; btn.textContent='🎯 Motion Control Asli (Kling) · ±13 kredit/detik'; }
 }
+
+
+function idbSet(k,v){return new Promise((res,rej)=>{const r=indexedDB.open('studio-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=rej};r.onerror=rej})}
+function idbGet(k){return new Promise((res,rej)=>{const r=indexedDB.open('studio-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const q=r.result.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=rej};r.onerror=rej})}
+function idbDel(k){return new Promise(res=>{const r=indexedDB.open('studio-files',1);r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=res}})}
+async function restoreRefVideo(){ try{ const f=await idbGet('refVideo'); if(f&&!genState.refVideo){ genState.refVideo=f; genState.refVideoUrl=URL.createObjectURL(f); if(document.getElementById('genRefInput')) renderGenVideo(); } }catch{} }
 
 async function handleGenPhotos(ev) {
   for (const f of ev.target.files) {
