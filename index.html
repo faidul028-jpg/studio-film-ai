@@ -5473,7 +5473,7 @@ function renderAccount(){
         <label class="mt-8">Email</label>
         <input id="accEmail" class="mt-8" type="email" placeholder="email@kamu.com" style="width:100%">
         <label class="mt-8">Kata sandi (minimal 8 huruf/angka)</label>
-        <input id="accPass" class="mt-8" type="password" placeholder="Kata sandi" style="width:100%">
+        <div class="row mt-8" style="gap:8px;align-items:center"><input id="accPass" type="password" placeholder="Kata sandi" style="flex:1"><button class="btn small" type="button" aria-label="Lihat kata sandi" onclick="const i=document.getElementById('accPass');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'">👁</button></div>
         <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
           <button class="btn primary" onclick="accountAuth('login')">Masuk</button>
           <button class="btn" onclick="accountAuth('register')">Daftar Akun Baru</button>
