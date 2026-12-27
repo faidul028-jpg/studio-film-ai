@@ -91,7 +91,7 @@ export default {
       if (!/^https:\/\/[a-z0-9.-]*(kie\.ai|redpandaai\.co|cloudfront\.net|amazonaws\.com)\//i.test(target)) return err('Tautan tidak diizinkan.', 400);
       const r = await fetch(target);
       if (!r.ok) return err('File tidak ditemukan.', 404);
-      return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Content-Disposition': 'attachment; filename="' + name + '"', ...CORS } });
+      return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Content-Disposition': 'attachment; filename="' + name + '"' } });
     }
     const session = await readSession(env, req);
     if (!session) return err('Silakan masuk dulu.', 401);
