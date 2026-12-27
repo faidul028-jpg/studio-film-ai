@@ -605,6 +605,19 @@ function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
 
 async function downloadDataUrl(filename, dataUrl) {
   if (!dataUrl) return showToast('Belum ada file untuk diunduh.', 'warn');
+  if (/\.(png|jpe?g|webp)$/i.test(filename)) {
+    try {
+      let src = dataUrl;
+      if (/^https?:/.test(src)) { const b = await (await fetch('https://studio-server.faidullemi.workers.dev/api/download?url=' + encodeURIComponent(src) + '&name=gambar.png')).blob(); src = URL.createObjectURL(b); }
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      cv.getContext('2d').drawImage(img, 0, 0);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename.replace(/\.(jpe?g|webp)$/i, '.png');
+      document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 500);
+      return showToast('Gambar diunduh sebagai PNG.', 'good');
+    } catch {}
+  }
   let href = dataUrl;
   if (/^https?:\/\//.test(dataUrl)) {
     try {
