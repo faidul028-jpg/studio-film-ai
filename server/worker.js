@@ -133,9 +133,9 @@ export default {
       return json({ ok: true, state, videoUrl });
     }
 
-    // --- Otak cerita pembeli: teks lewat server, 2 token per generate ---
+    // --- Otak cerita pembeli: teks lewat server, 3 credit per generate ---
     if (path === '/api/text' && req.method === 'POST') {
-      const biaya = 2;
+      const biaya = 3;
       if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
       if (me.role !== 'owner') {
         const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
@@ -155,9 +155,9 @@ export default {
       return json({ ok: true, text, biaya: me.role === 'owner' ? 0 : biaya });
     }
 
-    // --- Foto pembeli: 4 token per gambar ---
+    // --- Foto pembeli Muse Image: modal 1 credit, dipotong 2 ---
     if (path === '/api/image' && req.method === 'POST') {
-      const biaya = 4;
+      const biaya = 2;
       if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
       if (me.role !== 'owner') {
         const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
@@ -165,7 +165,7 @@ export default {
       }
       const res = await kie(env, '/jobs/createTask', {
         method: 'POST',
-        body: JSON.stringify({ model: 'nano-banana-3', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
+        body: JSON.stringify({ model: 'muse/image-2-0', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
       });
       const taskId = res?.data?.taskId;
       if (!taskId) {

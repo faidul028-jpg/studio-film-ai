@@ -1552,7 +1552,7 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
   if (window.BUYER_MODE) {
     const sess = accountSession();
     if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Credit.');
-    if (!confirm('Render foto memakai 4 credit. Lanjut?')) throw new Error('Dibatalkan, credit aman.');
+    if (!confirm('Render foto memakai 2 credit. Lanjut?')) throw new Error('Dibatalkan, credit aman.');
     const start = await serverCall('/api/image', { prompt, aspect });
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 5000));
@@ -1796,7 +1796,7 @@ function renderChannel(){
     <label class="mt-12">Ide Bang (satu kalimat saja, AI yang mengembangkan)</label>
     <textarea id="channelMyIdea" oninput="channelState.myIdea=this.value;saveChannelState()" style="min-height:90px;font-size:17px;border-radius:16px;padding:14px" placeholder="Tulis ide Bang di sini, satu kalimat saja. Contoh: Ping dan Oyen bertemu dinosaurus biru di Pulau Awan">${esc(channelState.myIdea||'')}</textarea>
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
-      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 2 Ide dari Ide Saya</button>
+      <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 2 Ide · 3 credit</button>
     </div>
     <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
     <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
@@ -1805,7 +1805,7 @@ function renderChannel(){
       <div><label>⏱ Durasi</label><select id="channelDur" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.dur=Number(this.value);saveChannelState();renderChannel()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
       <div style="flex:1;min-width:0"><label>📐 Rasio</label><select id="channelRatio" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.ratio=this.value;saveChannelState();renderChannel()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
       <div><label>🤖 Model</label><select id="channelModel" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.model=this.value;saveChannelState();renderChannel()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(channelState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
-      ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu</button></div>':''}
+      ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu · 3 credit</button></div>':''}
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI Klip Pendek (kredit video aman)</h3><button class="btn small danger mt-8" onclick="channelState.check=\'\';saveChannelState();renderChannel()">🗑 Hapus Hasil Video Pendek</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
     ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>{const st=(channelState.pingStatus||{})[i];const label=st==='acc'?'✅ Adegan '+(i+1)+' disetujui':st==='rendered'?'🎞 Adegan '+(i+1)+' sudah dirender':'🎬 Adegan '+(i+1);return '<span style="display:inline-flex;gap:4px;align-items:center"><button class="btn small" onclick="pingSceneToIdea('+i+')">'+label+'</button><button class="btn small" title="Tandai adegan ini disetujui" onclick="pingSceneMark('+i+',\'acc\')">✅</button></span>'}).join('')+'</div><p class="status-txt mt-8">Peta Film: kerangka di atas terkunci, adegan dirender berurutan satu per satu. Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas, lalu Generate Video di bawah. Biaya tampil sebelum render. Sesudah hasil adegan bagus, tekan tombol ✅ di samping adegan itu supaya adegan berikutnya menyambung dengan benar.</p></div></div>':'')+'</div>':''}
@@ -2112,7 +2112,7 @@ function renderHome() {
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><select id="quickDur">${[5,8,10,15,20,30].map(d=>`<option value="${d}" ${d===20?'selected':''}>${d} detik</option>`).join('')}</select></div>
         <div><label>Model Video</label><select id="quickModel">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
-        <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="quickCheck(this)">🔍 Cek Cerita Dulu</button></div>
+        <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="quickCheck(this)">🔍 Cek Cerita Dulu · 3 credit</button></div>
       </div>
       <div id="quickCheckResult"></div><button class="btn good mt-8" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button><div id="quickResult"></div></section>
     </div>
@@ -5504,11 +5504,17 @@ function renderAccount(){
         <hr style="margin:16px 0;opacity:.25">
         <h4>Beli Credit</h4>
         <div class="grid-2 mt-8">
-          <div class="card sub"><b style="font-size:18px">450 credit</b><p class="status-txt">Cukup 5 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp69.000</p></div>
-          <div class="card sub"><b style="font-size:18px">900 credit</b><p class="status-txt">Cukup 10 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp135.000</p></div>
-          <div class="card sub"><b style="font-size:18px">1.800 credit</b><p class="status-txt">Cukup 20 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp259.000</p></div>
+          <div class="card sub"><b style="font-size:18px">140 credit</b><p class="status-txt">1 video 15 detik + sisa cerita</p><p style="font-size:20px;font-weight:800">Rp21.000</p></div>
+          <div class="card sub"><b style="font-size:18px">260 credit</b><p class="status-txt">Hampir 3 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp39.000</p></div>
+          <div class="card sub"><b style="font-size:18px">460 credit</b><p class="status-txt">5 video 15 detik + bonus</p><p style="font-size:20px;font-weight:800">Rp67.500</p></div>
+          <div class="card sub"><b style="font-size:18px">680 credit</b><p class="status-txt">7 video 15 detik lebih</p><p style="font-size:20px;font-weight:800">Rp99.000</p></div>
+          <div class="card sub"><b style="font-size:18px">920 credit</b><p class="status-txt">10 video 15 detik + bonus</p><p style="font-size:20px;font-weight:800">Rp129.000</p></div>
+          <div class="card sub"><b style="font-size:18px">1.350 credit</b><p class="status-txt">15 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp189.000</p></div>
+          <div class="card sub"><b style="font-size:18px">1.840 credit</b><p class="status-txt">20 video 15 detik + bonus</p><p style="font-size:20px;font-weight:800">Rp249.000</p></div>
+          <div class="card sub"><b style="font-size:18px">2.600 credit</b><p class="status-txt">28 video 15 detik lebih</p><p style="font-size:20px;font-weight:800">Rp349.000</p></div>
+          <div class="card sub"><b style="font-size:18px">3.800 credit</b><p class="status-txt">42 video 15 detik lebih</p><p style="font-size:20px;font-weight:800">Rp499.000</p></div>
         </div>
-        <p class="status-txt mt-8">Cerita 2 credit · Foto 4 credit · Video 6 credit per detik. Hubungi admin lewat WhatsApp untuk membeli, credit aktif sesudah pembayaran terkonfirmasi.</p>`}
+        <p class="status-txt mt-8">Cerita 3 credit · Foto 2 credit · Video 6 credit per detik. Hubungi admin lewat WhatsApp untuk membeli, credit aktif sesudah pembayaran terkonfirmasi.</p>`}
       ` : `
         <p class="status-txt">Masuk untuk melihat saldo credit dan membuat video. Belum punya akun? Daftar gratis, credit dibeli sesudahnya.</p>
         <label class="mt-8">Email</label>
