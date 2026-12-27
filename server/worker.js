@@ -4,6 +4,9 @@
 
 const KIE_BASE = 'https://api.kie.ai/api/v1';
 const TOKEN_PER_DETIK = 6; // Muse Video 2 di kie.ai: 6 kredit/detik
+const HARGA_VIDEO = { 'muse/video-2-0': 6, 'bytedance/seedance-2-6-flash': 20, 'kling/v3-turbo-text-to-video': 24 };
+const HARGA_CHAT = { 'claude-sonnet-5-6': 3, 'claude-opus-5-6': 8 };
+const HARGA_FOTO = { 'muse/image-2-0': 2, 'nano-banana-3': 5 };
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -93,7 +96,7 @@ export default {
     // --- Render video: potong token dulu, baru panggil kie.ai ---
     if (path === '/api/render' && req.method === 'POST') {
       const durasi = Math.min(30, Math.max(5, Number(body.duration) || 15));
-      const biaya = durasi * TOKEN_PER_DETIK;
+      const biaya = durasi * (HARGA_VIDEO[body.model] || TOKEN_PER_DETIK);
       const prompt = String(body.prompt || '').trim();
       if (!prompt) return err('Prompt kosong.');
       if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
@@ -135,7 +138,7 @@ export default {
 
     // --- Otak cerita pembeli: teks lewat server, 3 credit per generate ---
     if (path === '/api/text' && req.method === 'POST') {
-      const biaya = 3;
+      const biaya = HARGA_CHAT[body.model] || 3;
       if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
       if (me.role !== 'owner') {
         const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
@@ -144,7 +147,7 @@ export default {
       const r = await fetch('https://api.kie.ai/claude/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.KIE_API_KEY },
-        body: JSON.stringify({ model: 'claude-sonnet-5-6', max_tokens: 4000, system: String(body.system || ''), messages: [{ role: 'user', content: String(body.prompt || '') }] }),
+        body: JSON.stringify({ model: HARGA_CHAT[body.model] ? body.model : 'claude-sonnet-5-6', max_tokens: 4000, system: String(body.system || ''), messages: [{ role: 'user', content: String(body.prompt || '') }] }),
       });
       const d = await r.json().catch(() => ({}));
       const text = (d.content || []).map(c => c.text || '').join('').trim();
@@ -157,7 +160,7 @@ export default {
 
     // --- Foto pembeli Muse Image: modal 1 credit, dipotong 2 ---
     if (path === '/api/image' && req.method === 'POST') {
-      const biaya = 2;
+      const biaya = HARGA_FOTO[body.model] || 2;
       if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
       if (me.role !== 'owner') {
         const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
@@ -165,7 +168,7 @@ export default {
       }
       const res = await kie(env, '/jobs/createTask', {
         method: 'POST',
-        body: JSON.stringify({ model: 'muse/image-2-0', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
+        body: JSON.stringify({ model: HARGA_FOTO[body.model] ? body.model : 'muse/image-2-0', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
       });
       const taskId = res?.data?.taskId;
       if (!taskId) {
