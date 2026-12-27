@@ -1552,7 +1552,7 @@ async function callKieImage(model, prompt, aspect, refDataUrls = []) {
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrls.length ? ' Use every reference image exactly: @Image1 is the main character, keep the same face, same clothes, same body, same age. The other reference images are the other characters, keep each one exactly as shown, same species, same fur color, same face. Do not invent new people or animals, do not change clothes, do not duplicate a character.' : ''), aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}), ...(refUrls.length ? (model.startsWith('muse/') ? { images: refUrls } : { image_urls: refUrls }) : {}) } })
+    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrls.length ? (' Combine the reference images exactly: ' + refUrls.map((u,i)=>'@Image'+(i+1)+' is character '+(i+1)+', keep the exact same face, clothes, body, species and fur color as @Image'+(i+1)).join('. ') + '. Exactly '+refUrls.length+' characters, no extra people or animals, no duplicated character, no changed clothes.') : ''), aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}), ...(refUrls.length ? (model.startsWith('muse/') ? { images: refUrls } : { image_urls: refUrls }) : {}) } })
   });
   const data = await res.json().catch(() => ({}));
   const taskId = data?.data?.taskId;
