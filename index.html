@@ -5408,7 +5408,7 @@ async function recheckPendingKieTask() {
 }
 
 /* ================= VIEW: AKUN & TOKEN ================= */
-function serverBase(){ return (localStorage.getItem('studioServer')||'').replace(/\/$/,''); }
+function serverBase(){ return (localStorage.getItem('studioServer')||'https://studio-server.faidullemi.workers.dev').replace(/\/$/,''); }
 function accountSession(){ try{ return JSON.parse(localStorage.getItem('studioAccount')||'null'); }catch{ return null; } }
 async function serverCall(path, body){
   const base=serverBase();
@@ -5421,7 +5421,7 @@ async function serverCall(path, body){
 }
 async function accountAuth(mode){
   try{
-    localStorage.setItem('studioServer',document.getElementById('accServer').value.trim());
+    
     const email=document.getElementById('accEmail').value.trim();
     const password=document.getElementById('accPass').value;
     const j=await serverCall(mode==='register'?'/api/register':'/api/login',{email,password});
@@ -5470,8 +5470,6 @@ function renderAccount(){
         <p class="status-txt">Hubungi admin lewat WhatsApp untuk membeli token. Token aktif sesudah pembayaran terkonfirmasi.</p>`}
       ` : `
         <p class="status-txt">Masuk untuk melihat saldo token dan membuat video. Belum punya akun? Daftar gratis, token dibeli sesudahnya.</p>
-        <label class="mt-8">Alamat server</label>
-        <input id="accServer" class="mt-8" placeholder="https://server-kamu.workers.dev" value="${esc(serverBase())}" style="width:100%">
         <label class="mt-8">Email</label>
         <input id="accEmail" class="mt-8" type="email" placeholder="email@kamu.com" style="width:100%">
         <label class="mt-8">Kata sandi (minimal 8 huruf/angka)</label>
