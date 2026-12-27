@@ -2529,9 +2529,9 @@ function stage0HTML() {
           <input id="pTitle" value="${esc(active.title)}" onchange="saveCurrentStageInputs(); saveProject(true);" />
         </div>
         <div>
-          <label>Jenis Cerita (Genre) — tekan yang paling mirip ide Bang</label>
+          <details><summary style="cursor:pointer;font-weight:600;padding:8px 0">Jenis Cerita (Genre) — tekan yang paling mirip ide Bang</summary>
           <input type="hidden" id="pPreset" value="${esc(active.preset||'')}">
-          <div class="row" style="flex-wrap:wrap;gap:8px">${FILM_PRESETS.map((p) => `<button class="btn small" style="border-radius:999px;padding:10px 14px;${active.preset===p.id?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="document.getElementById('pPreset').value='${p.id}';saveCurrentStageInputs();saveProject(true);renderStudio()">${esc(p.label)}</button>`).join('')}</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px">${FILM_PRESETS.map((p) => `<button class="btn small" style="border-radius:999px;padding:10px 14px;${active.preset===p.id?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="document.getElementById('pPreset').value='${p.id}';saveCurrentStageInputs();saveProject(true);renderStudio()">${esc(p.label)}</button>`).join('')}</div></details>
         </div>
       </div>
 
