@@ -2098,7 +2098,13 @@ function renderHome() {
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p>
+      <div class="row mt-8" style="flex-wrap:wrap;gap:8px">
+        <button class="btn small" onclick="switchView('account')">${accountSession()?'✅ Akun masuk':'⚠️ Akun belum masuk'}</button>
+        <button class="btn small" onclick="switchView('settings')">${settings.kieApiKey?'✅ Key kie.ai siap':'⚠️ Key kie.ai kosong'}</button>
+        <button class="btn small" onclick="switchView('settings')">${settings.apimartApiKey?'✅ Key APIMart siap':'⚠️ Key APIMart kosong'}</button>
+        <button class="btn small" onclick="switchView('settings')">${keyCount?'✅ Key Gemini siap':'⚠️ Key Gemini kosong'}</button>
+      </div><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
