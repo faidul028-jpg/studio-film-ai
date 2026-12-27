@@ -449,6 +449,7 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 
       <div class="nav-group">
         <div class="nav-label">Sistem &amp; Panduan</div>
+        <button class="nav-btn" data-view="history" onclick="switchView('history')">🧾 Riwayat</button>
         <button class="nav-btn" data-view="account" onclick="switchView('account')">👤 Akun &amp; Token</button>
         <button class="nav-btn" data-view="help" onclick="switchView('help')">📖 Pusat Bantuan</button>
         <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙ Pengaturan</button>
@@ -1715,6 +1716,7 @@ function renderCurrentView() {
   if (currentView === 'videopro') return renderVideoPro();
   if (currentView === 'vault') return renderVault();
   if (currentView === 'projects') return renderProjects();
+  if (currentView === 'history') return renderHistory();
   if (currentView === 'account') return renderAccount();
   if (currentView === 'help') return renderHelp();
   if (currentView === 'settings') return renderSettings();
@@ -2088,13 +2090,14 @@ async function refreshApimartBalance(){
   }catch{ el.textContent='💰 Saldo cadangan: gagal memeriksa'; }
 }
 function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
+function renderHistory(){ $('appContent').innerHTML='<div class="card"><h3>🧾 Riwayat Pemakaian</h3><p class="status-txt">Semua generate chat, foto, dan video di perangkat ini, lengkap dengan model dan biaya.</p><div class="mt-8">'+usageHistoryHtml()+'</div><button class="btn mt-12" style="border-radius:999px" onclick="if(confirm(\'Hapus semua riwayat?\')){localStorage.removeItem(\'usageLog\');renderHistory()}">🗑 Hapus Riwayat</button></div>'; }
 function renderHome() {
   const keyCount = getApiKeysList().length;
   $('appContent').innerHTML = `
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button><div class="card sub mt-12" style="text-align:left"><b>🧾 Riwayat Pemakaian Detail</b><div class="mt-8">${usageHistoryHtml()}</div></div>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
