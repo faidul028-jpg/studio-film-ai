@@ -3638,7 +3638,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
     const biaya = dur * 6;
     if (!confirm('Render memakai ' + biaya + ' token (' + dur + ' detik). Saldo kamu ' + Number(_sess.user.tokens || 0).toLocaleString('id-ID') + ' token. Lanjut?')) throw new Error('Dibatalkan, token aman.');
     const cfgB = KIE_MODELS[engineId] || KIE_MODELS.muse;
-    const start = await serverCall('/api/render', { prompt, duration: dur, ratio: ratio || '9:16', model: cfgB.provider === 'apimart' ? 'muse-video-2' : cfgB.model, imageUrls: opts?.extra?.imageUrls || undefined });
+    const start = await serverCall('/api/render', { prompt, duration: dur, ratio: ratio || '9:16', model: cfgB.provider === 'apimart' ? 'muse/video-2-0' : cfgB.model, input: (cfgB.provider === 'apimart' ? KIE_MODELS.muse : cfgB).input(prompt, dur, ratio || '9:16') });
     if (onState) onState(start.taskId);
     for (let i = 0; i < 200; i++) {
       await new Promise(r => setTimeout(r, 6000));

@@ -103,7 +103,7 @@ export default {
       }
       const res = await kie(env, '/jobs/createTask', {
         method: 'POST',
-        body: JSON.stringify({ model: body.model || 'muse-video-2', input: { prompt, duration: durasi, aspect_ratio: body.ratio || '9:16', ...(body.imageUrls ? { image_urls: body.imageUrls } : {}) } }),
+        body: JSON.stringify({ model: body.model || 'muse/video-2-0', input: body.input || { prompt, ratio: body.ratio || '9:16', duration: durasi, resolution: '720p' } }),
       });
       const taskId = res?.data?.taskId || res?.data?.task_id || res?.taskId;
       if (!taskId) {
