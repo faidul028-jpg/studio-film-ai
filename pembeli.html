@@ -1554,7 +1554,7 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
     const sess = accountSession();
     if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Credit.');
     if (!confirm('Render foto memakai ' + (buyerModels().photo === 'nano-banana-3' ? 5 : 2) + ' credit. Lanjut?')) throw new Error('Dibatalkan, credit aman.');
-    const start = await serverCall('/api/image', { prompt, aspect, model: buyerModels().photo });
+    const start = await serverCall('/api/image', { prompt, aspect, model: buyerModels().photo, imageDataUrl: (refDataUrls && refDataUrls[0]) || undefined });
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 5000));
       const st = await serverCall('/api/render/status?taskId=' + encodeURIComponent(start.taskId));

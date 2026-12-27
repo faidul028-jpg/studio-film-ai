@@ -166,9 +166,25 @@ export default {
         const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
         if (!upd.meta.changes) return err('Token tidak cukup.', 402);
       }
+      let refUrl = null;
+      if (body.imageDataUrl && String(body.imageDataUrl).startsWith('data:')) {
+        try {
+          const [meta, b64] = String(body.imageDataUrl).split(',');
+          const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+          const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const fd = new FormData();
+          fd.append('file', new Blob([bytes], { type: mime }), 'referensi.jpg');
+          fd.append('uploadPath', 'studio-pembeli');
+          fd.append('fileName', 'referensi.jpg');
+          const up = await fetch('https://kieai.redpandaai.co/api/file-stream-upload', { method: 'POST', headers: { Authorization: 'Bearer ' + env.KIE_API_KEY }, body: fd });
+          const uj = await up.json().catch(() => ({}));
+          refUrl = uj?.data?.downloadUrl || uj?.data?.fileUrl || uj?.data?.url || uj?.fileUrl || null;
+        } catch {}
+      }
+      const fotoModel = HARGA_FOTO[body.model] ? body.model : 'muse/image-2-0';
       const res = await kie(env, '/jobs/createTask', {
         method: 'POST',
-        body: JSON.stringify({ model: HARGA_FOTO[body.model] ? body.model : 'muse/image-2-0', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
+        body: JSON.stringify({ model: fotoModel, input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrl ? ' Keep the exact same character from @Image1: same face, same clothes, same body.' : ''), aspect_ratio: body.aspect || '9:16', ...(refUrl ? (fotoModel.startsWith('muse/') ? { images: [refUrl] } : { image_urls: [refUrl] }) : {}) } }),
       });
       const taskId = res?.data?.taskId;
       if (!taskId) {
