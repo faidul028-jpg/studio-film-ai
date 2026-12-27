@@ -447,14 +447,14 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 
       <div class="nav-group">
         <div class="nav-label">Sistem &amp; Panduan</div>
-        <button class="nav-btn" data-view="account" onclick="switchView('account')">👤 Akun &amp; Token</button>
+        <button class="nav-btn" data-view="account" onclick="switchView('account')">👤 Akun &amp; Credit</button>
         <button class="nav-btn" data-view="help" onclick="switchView('help')">📖 Pusat Bantuan</button>
       </div>
 
       <div class="sidebar-foot">
         <div class="foot-box">
           <strong id="sidebarKeyStatus">Masuk untuk mulai membuat video</strong>
-          Token dipakai untuk cerita, foto, dan video. Hasil unduh segera.
+          Credit dipakai untuk cerita, foto, dan video. Hasil unduh segera.
         </div>
       </div>
     </aside>
@@ -1256,7 +1256,7 @@ async function shrinkImage(dataUrl,max=512){
   return new Promise(res=>{ const img=new Image(); setTimeout(()=>res(null),8000); img.onload=()=>{ const sc=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.72)); }; img.onerror=()=>res(null); img.src=dataUrl; });
 }
 async function cloudSave(silent=false){
-  if(!settings.cloudToken) return showToast('Isi token GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
+  if(!settings.cloudToken) return showToast('Isi credit GitHub dulu di Pengaturan bagian Auto-Save Awan.','warn');
   if(cloudSaving) return; cloudSaving=true; if(!silent) showToast('Menyimpan ke awan...','warn');
   try{
     if(settings.cloudGistId && settings.cloudLoadedAt){
@@ -1282,7 +1282,7 @@ async function cloudSave(silent=false){
   finally{cloudSaving=false;}
 }
 async function cloudLoad(){
-  if(!settings.cloudToken || !settings.cloudGistId) return showToast('Isi token dan ID awan dulu, atau simpan sekali dari perangkat utama.','warn');
+  if(!settings.cloudToken || !settings.cloudGistId) return showToast('Isi credit dan ID awan dulu, atau simpan sekali dari perangkat utama.','warn');
   try{
     const res=await fetch(`https://api.github.com/gists/${settings.cloudGistId}`,{headers:{Authorization:'Bearer '+settings.cloudToken,Accept:'application/vnd.github+json'}});
     if(!res.ok) throw new Error('GitHub '+res.status);
@@ -1290,7 +1290,7 @@ async function cloudLoad(){
     let content=data.files?.['studio-data.json']?.content; if(data.files?.['studio-data.json']?.truncated && data.files['studio-data.json'].raw_url){ const rr=await fetch(data.files['studio-data.json'].raw_url); content=await rr.text(); }
     if(!content) throw new Error('Data awan kosong');
     const d=JSON.parse(content);
-    const token=settings.cloudToken, gid=settings.cloudGistId;
+    const credit=settings.cloudToken, gid=settings.cloudGistId;
     if(d.settings){ const cs={...d.settings}; delete cs.apiKeysText; delete cs.kieApiKey; const lg=settings.apiKeysText, lk=settings.kieApiKey; settings={...settings,...cs,cloudToken:token,cloudGistId:gid,apiKeysText:lg,kieApiKey:lk}; }
     if(Array.isArray(d.projects)) projects=d.projects;
     if(Array.isArray(d.catProjects)) catProjects=d.catProjects;
@@ -1413,7 +1413,7 @@ async function discoverActiveGeminiModel(apiKey) {
 async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode = false }) {
   if (window.BUYER_MODE) {
     const sess = accountSession();
-    if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Token.');
+    if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Credit.');
     const fullSys = [getSystemSafetyAndBrain(), system].filter(Boolean).join('\n\n');
     const j = await serverCall('/api/text', { prompt: (jsonMode ? prompt + '\n\nJawab HANYA JSON valid tanpa markdown.' : prompt), system: fullSys });
     try { accountRefresh(); } catch {}
@@ -1551,14 +1551,14 @@ async function callKieImage(model, prompt, aspect) {
 async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
   if (window.BUYER_MODE) {
     const sess = accountSession();
-    if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Token.');
-    if (!confirm('Render foto memakai 4 token. Lanjut?')) throw new Error('Dibatalkan, token aman.');
+    if (!sess || !sess.user) throw new Error('Masuk dulu di menu Akun & Credit.');
+    if (!confirm('Render foto memakai 4 credit. Lanjut?')) throw new Error('Dibatalkan, credit aman.');
     const start = await serverCall('/api/image', { prompt, aspect });
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 5000));
       const st = await serverCall('/api/render/status?taskId=' + encodeURIComponent(start.taskId));
       if (st.videoUrl) { try { accountRefresh(); } catch {} return st.videoUrl; }
-      if (st.state === 'fail' || st.state === 'failed') throw new Error('Foto gagal, token sudah dikembalikan.');
+      if (st.state === 'fail' || st.state === 'failed') throw new Error('Foto gagal, credit sudah dikembalikan.');
     }
     throw new Error('Foto terlalu lama, cek lagi nanti.');
   }
@@ -1679,7 +1679,7 @@ function switchView(view) {
     videopro: '🎬 Studio Video Pro',
     vault: '🎭 Bank Aktor & Lokasi',
     projects: '📁 Proyek Saya',
-    account: '👤 Akun & Token',
+    account: '👤 Akun & Credit',
     help: '📖 Pusat Bantuan',
     settings: '⚙ Pengaturan'
   };
@@ -2055,7 +2055,7 @@ async function quickCreate(btn){
 }
 async function refreshKieBalance(){
   const el=document.getElementById('kieBalance'); if(!el) return;
-  if(window.BUYER_MODE){ const sess=accountSession(); el.textContent=sess&&sess.user?('🪙 Saldo token: '+Number(sess.user.tokens||0).toLocaleString('id-ID')+' token'):'🪙 Masuk di menu Akun & Token untuk melihat saldo'; const b=document.getElementById('apimartBalance'); if(b) b.textContent=''; return; }
+  if(window.BUYER_MODE){ const sess=accountSession(); el.textContent=sess&&sess.user?('🪙 Saldo credit: '+Number(sess.user.tokens||0).toLocaleString('id-ID')+' credit'):'🪙 Masuk di menu Akun & Credit untuk melihat saldo'; const b=document.getElementById('apimartBalance'); if(b) b.textContent=''; return; }
   el.textContent='Saldo render: memeriksa...';
   try{
     const r=await fetch('https://api.kie.ai/api/v1/chat/credit',{headers:{Authorization:'Bearer '+settings.kieApiKey}});
@@ -3595,7 +3595,7 @@ function kieVerdict(kind, idx, verdict) {
   if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
   try{learnLesson((verdict==='layak'?'Video LAYAK upload, pertahankan pola ini: ':'Video BELUM layak, hindari pola ini: ')+String((proj.videoPrompts&&proj.videoPrompts[idx])||'').slice(0,300));}catch{} showToast(verdict === 'layak' ? 'Dicatat + dipelajari ✓' : 'Dicatat + dipelajari', 'good');
 }
-function modelCostText(c,dur){ return (dur*6)+' token'; }
+function modelCostText(c,dur){ return (dur*6)+' credit'; }
 const KIE_MODELS = {
   muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
@@ -3650,13 +3650,13 @@ function pickKieModel(duration, defaultId){
 }
 async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts) {
   prompt = prompt + directorSuffix();
-  // Pembeli (bukan pemilik) render lewat server pakai token, key tidak pernah di browser.
+  // Pembeli (bukan pemilik) render lewat server pakai credit, key tidak pernah di browser.
   const _sess = (typeof accountSession === 'function') ? accountSession() : null;
-  if (window.BUYER_MODE && (!_sess || !_sess.user)) throw new Error('Masuk dulu di menu Akun & Token, lalu render lagi.');
+  if (window.BUYER_MODE && (!_sess || !_sess.user)) throw new Error('Masuk dulu di menu Akun & Credit, lalu render lagi.');
   if (_sess && _sess.user && (window.BUYER_MODE || _sess.user.role !== 'owner')) {
     const dur = Math.max(5, Math.min(30, Math.round(Number(duration) || 15)));
     const biaya = dur * 6;
-    if (!confirm('Render memakai ' + biaya + ' token (' + dur + ' detik). Saldo kamu ' + Number(_sess.user.tokens || 0).toLocaleString('id-ID') + ' token. Lanjut?')) throw new Error('Dibatalkan, token aman.');
+    if (!confirm('Render memakai ' + biaya + ' credit (' + dur + ' detik). Saldo kamu ' + Number(_sess.user.tokens || 0).toLocaleString('id-ID') + ' credit. Lanjut?')) throw new Error('Dibatalkan, credit aman.');
     const cfgB = KIE_MODELS[engineId] || KIE_MODELS.muse;
     const start = await serverCall('/api/render', { prompt, duration: dur, ratio: ratio || '9:16', model: cfgB.provider === 'apimart' ? 'muse/video-2-0' : cfgB.model, input: (cfgB.provider === 'apimart' ? KIE_MODELS.muse : cfgB).input(prompt, dur, ratio || '9:16') });
     if (onState) onState(start.taskId);
@@ -3664,7 +3664,7 @@ async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts
       await new Promise(r => setTimeout(r, 6000));
       const st = await serverCall('/api/render/status?taskId=' + encodeURIComponent(start.taskId));
       if (st.videoUrl) { try { accountRefresh(); } catch {} return { url: st.videoUrl, taskId: start.taskId }; }
-      if (st.state === 'fail' || st.state === 'failed') throw new Error('Render gagal, token sudah dikembalikan.');
+      if (st.state === 'fail' || st.state === 'failed') throw new Error('Render gagal, credit sudah dikembalikan.');
     }
     throw new Error('Render terlalu lama, cek lagi nanti.');
   }
@@ -5475,7 +5475,7 @@ async function accountRefresh(){
 async function adminAddTokens(){
   try{
     const email=document.getElementById('admEmail').value.trim();
-    const tokens=Number(document.getElementById('admTokens').value)||0;
+    const credits=Number(document.getElementById('admTokens').value)||0;
     await serverCall('/api/admin/add-tokens',{email,tokens});
     showToast('Token ditambah ke '+email,'good');
   }catch(e){ showToast(e.message,'warn'); }
@@ -5485,33 +5485,33 @@ function renderAccount(){
   const u=sess&&sess.user;
   $('appContent').innerHTML = `
     <div class="card">
-      <div class="card-kicker">Masuk, saldo token, dan pembelian</div>
-      <h3>👤 Akun &amp; Token</h3>
+      <div class="card-kicker">Masuk, saldo credit, dan pembelian</div>
+      <h3>👤 Akun &amp; Credit</h3>
       ${u ? `
         <p class="status-txt" style="font-size:15px">Masuk sebagai <b>${esc(u.email)}</b>${u.role==='owner'?' (pemilik)':''}</p>
-        <p style="font-size:26px;font-weight:800;margin:8px 0">🪙 ${Number(u.tokens||0).toLocaleString('id-ID')} token</p>
-        <p class="status-txt">Video 10 detik = 60 token · 15 detik = 90 token · 30 detik = 180 token. Render gagal dari sistem, token kembali otomatis.</p>
+        <p style="font-size:26px;font-weight:800;margin:8px 0">🪙 ${Number(u.tokens||0).toLocaleString('id-ID')} credit</p>
+        <p class="status-txt">Video 10 detik = 60 credit · 15 detik = 90 credit · 30 detik = 180 credit. Render gagal dari sistem, credit kembali otomatis.</p>
         <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
           <button class="btn small" onclick="accountRefresh()">↻ Perbarui Saldo</button>
           <button class="btn small" onclick="accountLogout()">Keluar</button>
         </div>
         ${u.role==='owner' ? `
         <hr style="margin:16px 0;opacity:.25">
-        <h4>Khusus Pemilik: Aktifkan Token Pembeli</h4>
-        <p class="status-txt">Sesudah pembeli membayar manual, isi email dan jumlah tokennya.</p>
+        <h4>Khusus Pemilik: Aktifkan Credit Pembeli</h4>
+        <p class="status-txt">Sesudah pembeli membayar manual, isi email dan jumlah creditnya.</p>
         <input id="admEmail" class="mt-8" placeholder="Email pembeli" style="width:100%">
-        <input id="admTokens" class="mt-8" type="number" placeholder="Jumlah token, contoh 450" style="width:100%">
-        <button class="btn primary mt-8" onclick="adminAddTokens()">Aktifkan Token</button>` : `
+        <input id="admTokens" class="mt-8" type="number" placeholder="Jumlah credit, contoh 450" style="width:100%">
+        <button class="btn primary mt-8" onclick="adminAddTokens()">Aktifkan Credit</button>` : `
         <hr style="margin:16px 0;opacity:.25">
-        <h4>Beli Token</h4>
+        <h4>Beli Credit</h4>
         <div class="grid-2 mt-8">
-          <div class="card sub"><b style="font-size:18px">450 token</b><p class="status-txt">Cukup 5 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp69.000</p></div>
-          <div class="card sub"><b style="font-size:18px">900 token</b><p class="status-txt">Cukup 10 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp135.000</p></div>
-          <div class="card sub"><b style="font-size:18px">1.800 token</b><p class="status-txt">Cukup 20 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp259.000</p></div>
+          <div class="card sub"><b style="font-size:18px">450 credit</b><p class="status-txt">Cukup 5 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp69.000</p></div>
+          <div class="card sub"><b style="font-size:18px">900 credit</b><p class="status-txt">Cukup 10 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp135.000</p></div>
+          <div class="card sub"><b style="font-size:18px">1.800 credit</b><p class="status-txt">Cukup 20 video 15 detik</p><p style="font-size:20px;font-weight:800">Rp259.000</p></div>
         </div>
-        <p class="status-txt mt-8">Cerita 2 token · Foto 4 token · Video 6 token per detik. Hubungi admin lewat WhatsApp untuk membeli, token aktif sesudah pembayaran terkonfirmasi.</p>`}
+        <p class="status-txt mt-8">Cerita 2 credit · Foto 4 credit · Video 6 credit per detik. Hubungi admin lewat WhatsApp untuk membeli, credit aktif sesudah pembayaran terkonfirmasi.</p>`}
       ` : `
-        <p class="status-txt">Masuk untuk melihat saldo token dan membuat video. Belum punya akun? Daftar gratis, token dibeli sesudahnya.</p>
+        <p class="status-txt">Masuk untuk melihat saldo credit dan membuat video. Belum punya akun? Daftar gratis, credit dibeli sesudahnya.</p>
         <label class="mt-8">Email</label>
         <input id="accEmail" class="mt-8" type="email" placeholder="email@kamu.com" style="width:100%">
         <label class="mt-8">Kata sandi (minimal 8 huruf/angka)</label>
@@ -5526,8 +5526,8 @@ function renderAccount(){
 
 function renderHelp() {
   const guides = [
-    ['Mulai di sini: video pertamamu', '1) Buka Beranda, pilih Buat Video Hewan, Drama Manusia, atau Studio Channel Saya. 2) Tulis ide satu kalimat, contoh: anjing kecil merebut kerupuk terakhir tuannya. 3) Centang karakter yang tampil. 4) Klik Cek Cerita Dulu, baca sarannya. 5) Pilih durasi, biaya token tampil sebelum render. 6) Klik Generate Video, tunggu hasilnya, lalu unduh.'],
-    ['Token dan biayanya', 'Video memakai token. Biaya tampil sebelum render, jadi tidak ada potongan diam-diam. Video pendek 10-15 detik paling hemat untuk latihan. Token yang sudah dibeli berlaku sampai masa berlakunya habis. Kalau hasil render gagal dari sistem, hubungi admin untuk pengembalian token.'],
+    ['Mulai di sini: video pertamamu', '1) Buka Beranda, pilih Buat Video Hewan, Drama Manusia, atau Studio Channel Saya. 2) Tulis ide satu kalimat, contoh: anjing kecil merebut kerupuk terakhir tuannya. 3) Centang karakter yang tampil. 4) Klik Cek Cerita Dulu, baca sarannya. 5) Pilih durasi, biaya credit tampil sebelum render. 6) Klik Generate Video, tunggu hasilnya, lalu unduh.'],
+    ['Token dan biayanya', 'Video memakai credit. Biaya tampil sebelum render, jadi tidak ada potongan diam-diam. Video pendek 10-15 detik paling hemat untuk latihan. Credit yang sudah dibeli berlaku sampai masa berlakunya habis. Kalau hasil render gagal dari sistem, hubungi admin untuk pengembalian credit.'],
     ['Unduh hasilmu segera', 'Hasil video dan gambar hanya tersimpan sementara di server render. Segera unduh ke HP atau komputermu setelah jadi, jangan menunggu berhari-hari.'],
     ['Karaktermu sendiri', 'Di Bank Aktor & Lokasi, tambahkan karakter sekali saja lengkap dengan foto dan ciri-cirinya. Karakter yang dicentang akan tampil di videomu. Hewan apa saja boleh: kucing, anjing, burung, kelinci, dan lainnya. Suara mengikuti hewannya.'],
     ['Studio Channel Saya', 'Isi otak channelmu manual: nama channel, jenis video, gaya cerita, pemeran tetap, suara, dan hal yang tidak boleh muncul. Sekali diisi, otak itu dipakai setiap membuat ide, cek cerita, judul, dan caption. Contoh bawaan tinggal kamu ubah sesuai channelmu.'],
@@ -5610,7 +5610,7 @@ function renderSettings() {
       <textarea id="setBrain" placeholder="Contoh: Fokus drama realistis Indonesia yang relatable, kamera dinamis tidak kaku, plot twist kuat di akhir, dialog alami sehari-hari...">${esc(settings.globalBrain)}</textarea>
 
       <section class="card sub mt-12"><h4>☁ Auto-Save Awan (PC &amp; HP menyatu)</h4>
-        <p class="status-txt">Data proyek, karakter, dan pengaturan otomatis tersimpan ke ruang pribadi GitHub Bang setiap ada perubahan. Buka di browser atau HP lain, isi token yang sama dan ID awan yang sama, lalu klik Muat dari Awan. Gambar karakter besar tetap di perangkat, gunakan Backup JSON untuk memindahkannya.</p>
+        <p class="status-txt">Data proyek, karakter, dan pengaturan otomatis tersimpan ke ruang pribadi GitHub Bang setiap ada perubahan. Buka di browser atau HP lain, isi credit yang sama dan ID awan yang sama, lalu klik Muat dari Awan. Gambar karakter besar tetap di perangkat, gunakan Backup JSON untuk memindahkannya.</p>
         <label>Token GitHub (khusus gist, jangan dibagikan)</label>
         <input type="password" id="cloudToken" value="${esc(settings.cloudToken||'')}" placeholder="github_pat_..." onchange="settings.cloudToken=this.value.trim();persistAll()" />
         <label>ID Awan (terisi otomatis setelah simpan pertama)</label>
@@ -5820,7 +5820,7 @@ function textSettingsHTML() {
     <div id="textPanel-kieclaude" ${provider==='kieclaude'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.kieApiKey ? '✓ Memakai kie.ai API Key yang tersimpan di bawah (satu key untuk otak cerita + render video).' : '⚠ Isi dulu kie.ai API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
       <div><label for="textModel-kieclaude">Perusahaan &amp; model (mahal ke murah)</label>${modelSelectHTML('kieclaude')}</div></div>
-      <p class="status-txt">Biaya token dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt (Fable lebih mahal).</p></div>
+      <p class="status-txt">Biaya credit dipotong dari saldo kie.ai yang sama, kira-kira ratusan rupiah per prompt (Fable lebih mahal).</p></div>
     <div id="textPanel-apimart" ${provider==='apimart'?'':'hidden'}>
       <div class="grid-2"><div><label>Status key</label><p class="status-txt">${settings.apimartApiKey ? '✓ Memakai APIMart API Key yang tersimpan di bawah.' : '⚠ Isi dulu APIMart API Key di kolom bawah, lalu Simpan Pengaturan.'}</p></div>
       <div><label for="textModel-apimart">Perusahaan &amp; model (mahal ke murah)</label>${modelSelectHTML('apimart')}</div></div>
@@ -5841,7 +5841,7 @@ function textSettingsHTML() {
   <details class="card sub mt-12" open><summary>🖼 3 · Model Gambar</summary>
     <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
     <select id="imageProviderChoice">
-      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 — harga credit'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></details>
   <details class="card sub mt-12" open><summary>🤖 4 · Agen Chat</summary><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></details>`;
