@@ -1412,7 +1412,22 @@ async function discoverActiveGeminiModel(apiKey) {
   } catch { return null; }
 }
 
+
+function logUsage(kind, model, cost, status, note){
+  try{
+    const log = JSON.parse(localStorage.getItem('usageLog') || '[]');
+    log.unshift({ t: new Date().toISOString(), kind, model, cost, status, note: String(note||'').slice(0,80) });
+    localStorage.setItem('usageLog', JSON.stringify(log.slice(0,300)));
+  }catch{}
+}
+function usageHistoryHtml(){
+  let log=[]; try{ log=JSON.parse(localStorage.getItem('usageLog')||'[]'); }catch{}
+  if(!log.length) return '<p class="status-txt">Belum ada pemakaian tercatat di perangkat ini.</p>';
+  const icon={chat:'💬',foto:'🖼',video:'🎬'};
+  return log.slice(0,50).map(r=>'<p class="status-txt" style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0"><span>'+(icon[r.kind]||'•')+' '+esc(r.model||'')+'<br><small>'+esc(new Date(r.t).toLocaleString('id-ID'))+(r.note?' · '+esc(r.note):'')+'</small></span><b style="white-space:nowrap">'+esc(r.cost||'')+'<br><small>'+esc(r.status||'')+'</small></b></p>').join('');
+}
 async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode = false }) {
+  logUsage('chat', (typeof TEXT_SERVICES!=='undefined' && TEXT_SERVICES[settings.textService||'gemini']?.name) || settings.textService || 'Gemini', settings.textService==='kieclaude' ? '±3 kredit kie' : 'gratis/kecil', 'generate', prompt);
   if (textService() !== 'gemini') return callExternalText(textService(),{prompt,system,inlineParts,jsonMode});
   const keys = getApiKeysList();
   const hasCustomKey = keys.length > 0;
@@ -1545,6 +1560,7 @@ async function callKieImage(model, prompt, aspect, refDataUrls = []) {
   throw new Error('Gambar terlalu lama. Cek Logs kie.ai untuk hasilnya.');
 }
 async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
+  logUsage('foto', settings.imageProvider || 'gemini', String(settings.imageProvider||'').includes('muse') ? '1 kredit kie' : String(settings.imageProvider||'').includes('nano') ? '4 kredit kie' : '', 'generate', prompt);
   const imgChoice = settings.imageProvider || 'gemini';
   if (imgChoice.startsWith('kie:')) {
     return callKieImage(imgChoice.slice(4), prompt, aspect, refDataUrls);
@@ -2065,7 +2081,7 @@ function renderHome() {
     <div class="hero">
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Mau buat apa hari ini?</h2>
-      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
+      <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button><details class="mt-12"><summary style="cursor:pointer;font-weight:700">🧾 Riwayat Pemakaian Detail</summary><div class="mt-8">${usageHistoryHtml()}</div></details>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
@@ -3632,6 +3648,7 @@ function pickKieModel(duration, defaultId){
   });
 }
 async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts) {
+  logUsage('video', engineId || 'muse', duration + ' detik', 'render', prompt);
   prompt = prompt + directorSuffix();
   // Pembeli (bukan pemilik) render lewat server pakai token, key tidak pernah di browser.
   const _sess = (typeof accountSession === 'function') ? accountSession() : null;
