@@ -610,7 +610,7 @@ async function downloadDataUrl(filename, dataUrl) {
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       href = URL.createObjectURL(blob);
-    } catch (e) { window.open(dataUrl, '_blank'); return showToast('Gambar dibuka di tab baru. Klik kanan gambar lalu Simpan gambar sebagai.', 'warn'); }
+    } catch (e) { const a2=document.createElement('a'); a2.href='https://studio-server.faidullemi.workers.dev/api/download?url='+encodeURIComponent(dataUrl)+'&name='+encodeURIComponent(filename); a2.download=filename; document.body.appendChild(a2); a2.click(); a2.remove(); return showToast('Mengunduh file...','good'); }
   }
   const a = document.createElement('a');
   a.href = href;
