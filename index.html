@@ -3607,7 +3607,7 @@ function kieVerdict(kind, idx, verdict) {
   if (kind === 'cat') { saveCatProject(true); renderCatStudio(); } else { saveProject(true); renderStudio(); }
   try{learnLesson((verdict==='layak'?'Video LAYAK upload, pertahankan pola ini: ':'Video BELUM layak, hindari pola ini: ')+String((proj.videoPrompts&&proj.videoPrompts[idx])||'').slice(0,300));}catch{} showToast(verdict === 'layak' ? 'Dicatat + dipelajari ✓' : 'Dicatat + dipelajari', 'good');
 }
-function modelCostText(c,dur){ if(!c||!c.costPerSec) return ''; const usd=c.costPerSec*dur; if(c.provider==='apimart') return '±US$'+usd.toFixed(2)+' ('+(usd/0.10).toFixed(1)+' Credits APIMart)'; return '±'+Math.round(usd/0.005)+' kredit kie.ai (US$'+usd.toFixed(2)+')'; }
+function modelCostText(c,dur){ if(!c||!c.costPerSec) return ''; const usd=c.costPerSec*dur; const rp='±Rp'+Math.round(usd*16000).toLocaleString('id-ID'); if(c.provider==='apimart') return (usd/0.10).toFixed(1)+' Credits APIMart ('+rp+')'; return Math.round(usd/0.005)+' kredit ('+rp+')'; }
 const KIE_MODELS = {
   muse_apimart:{ model:'muse-video-2-ext', label:'Muse Video 2 · APIMart (termurah)', costPerSec:0.012, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
