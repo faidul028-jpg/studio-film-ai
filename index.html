@@ -2138,7 +2138,7 @@ function renderHome() {
       </div>
       <div id="quickCheckResult"></div><button class="btn good mt-8" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button><div id="quickResult"></div></section>
     </div>
-  <section class="card sub mt-12"><h3>🤖 Ngobrol dengan Agen</h3>
+  <section id="agentPanel" class="card sub" style="position:fixed;right:12px;bottom:96px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;z-index:60;display:none;box-shadow:0 12px 40px rgba(0,0,0,.5)"><div class="row between"><h3>🤖 Ngobrol dengan Agen</h3><button class="btn small" onclick="document.getElementById('agentPanel').style.display='none'">— Tutup</button></div>
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
     <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama hewan 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
     <div id="agentChatActions" class="row" style="flex-wrap:wrap;gap:8px">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Buatkan Video (minta persetujuan dulu)</button>` : ''}${typeof agentLastImagePrompt!=='undefined'&&agentLastImagePrompt ? `<button class="btn good" onclick="agentMakeImage(this)">🖼 Buatkan Gambar (minta persetujuan dulu)</button>` : ''}</div><div id="agentMediaResult"></div>
@@ -5931,7 +5931,7 @@ function textSettingsHTML() {
       ${[['gemini','Gemini (key Gemini di bawah)'],['kie:muse/image-2-0','Muse Image 2.0 · kie.ai — US$0,005/gambar'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></details>
-  <details class="card sub mt-12"><summary>🤖 4 · Agen Chat</summary><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></details>`;
+`;
 }
 let agentChatHistory = (()=>{ try{ return JSON.parse(localStorage.getItem('agentChatHistory')||'[]'); }catch(e){ return []; } })();
 function saveAgentChat(){ try{ localStorage.setItem('agentChatHistory', JSON.stringify(agentChatHistory.slice(-100))); }catch(e){} }
@@ -6475,5 +6475,6 @@ function roomSound(room,b){
 })();
 (function(){ let lastY=window.scrollY; window.addEventListener('scroll',()=>{ const sb=document.getElementById('sidebar'); if(!sb||window.innerWidth>880) return; const y=window.scrollY; if(y>lastY+8&&y>80) sb.classList.add('nav-hide'); else if(y<lastY-8) sb.classList.remove('nav-hide'); lastY=y; },{passive:true}); })();
   </script>
+<button id="agentFloatBtn" onclick="switchView('home');setTimeout(()=>{const p=document.getElementById('agentPanel');if(p)p.style.display=p.style.display==='none'?'block':'none'},300)" style="position:fixed;right:16px;bottom:96px;z-index:61;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-size:26px;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer">🤖</button>
 </body>
 </html>
