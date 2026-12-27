@@ -133,6 +133,50 @@ export default {
       return json({ ok: true, state, videoUrl });
     }
 
+    // --- Otak cerita pembeli: teks lewat server, 2 token per generate ---
+    if (path === '/api/text' && req.method === 'POST') {
+      const biaya = 2;
+      if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
+      if (me.role !== 'owner') {
+        const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
+        if (!upd.meta.changes) return err('Token tidak cukup.', 402);
+      }
+      const r = await fetch('https://api.kie.ai/claude/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.KIE_API_KEY },
+        body: JSON.stringify({ model: 'claude-sonnet-5-6', max_tokens: 4000, system: String(body.system || ''), messages: [{ role: 'user', content: String(body.prompt || '') }] }),
+      });
+      const d = await r.json().catch(() => ({}));
+      const text = (d.content || []).map(c => c.text || '').join('').trim();
+      if (!text) {
+        if (me.role !== 'owner') await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(biaya, me.id).run();
+        return err('AI cerita gagal, token dikembalikan. Coba lagi.', 502);
+      }
+      return json({ ok: true, text, biaya: me.role === 'owner' ? 0 : biaya });
+    }
+
+    // --- Foto pembeli: 4 token per gambar ---
+    if (path === '/api/image' && req.method === 'POST') {
+      const biaya = 4;
+      if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
+      if (me.role !== 'owner') {
+        const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
+        if (!upd.meta.changes) return err('Token tidak cukup.', 402);
+      }
+      const res = await kie(env, '/jobs/createTask', {
+        method: 'POST',
+        body: JSON.stringify({ model: 'nano-banana-3', input: { prompt: String(body.prompt || '') + '\nAspect ratio: ' + (body.aspect || '9:16') + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: body.aspect || '9:16' } }),
+      });
+      const taskId = res?.data?.taskId;
+      if (!taskId) {
+        if (me.role !== 'owner') await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(biaya, me.id).run();
+        return err('Foto gagal dimulai, token dikembalikan.', 502);
+      }
+      await env.DB.prepare('INSERT INTO renders (user_id, task_id, biaya, durasi, status) VALUES (?, ?, ?, 0, ?)')
+        .bind(me.id, taskId, me.role === 'owner' ? 0 : biaya, 'processing').run();
+      return json({ ok: true, taskId, biaya: me.role === 'owner' ? 0 : biaya });
+    }
+
     // --- Khusus pemilik: aktifkan token pembeli sesudah pembayaran manual ---
     if (path === '/api/admin/add-tokens' && req.method === 'POST') {
       if (me.role !== 'owner') return err('Hanya pemilik.', 403);
