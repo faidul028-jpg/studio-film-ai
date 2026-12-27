@@ -3202,7 +3202,7 @@ function stage2HTML() {
             ${img ? `
               <img src="${img}" class="img-preview" onclick="openImageLightbox('${img}','${esc(c.name)}')" />
               <div class="row mt-8">
-                <button class="btn xs good" onclick="downloadDataUrl('${esc(c.name).replace(/[^a-zA-Z0-9]/g,'_')}_sheet.png', previewImages['${imgKey}'])">⬇ Unduh PNG</button>
+                <button class="btn xs danger" onclick="deleteVaultActorPhoto(${i})">🗑 Hapus Foto</button><button class="btn xs good" onclick="downloadDataUrl('${esc(c.name).replace(/[^a-zA-Z0-9]/g,'_')}_sheet.png', previewImages['${imgKey}'])">⬇ Unduh PNG</button>
                 <button class="btn xs danger" onclick="delPreviewImg('${imgKey}'); renderStudio();">🗑 Hapus Foto</button>
               </div>
             ` : ''}
@@ -5211,7 +5211,7 @@ function renderVault() {
                     ${busyKeys.has('vface_' + i) ? '<span class="spin"></span>' : '🖼'} ${img ? 'Ulang Wajah' : 'Generate Wajah'}
                   </button>
                   <button class="btn xs" onclick="editVaultActorCostume(${i})">👕 Edit Kostum</button>
-                  <button class="btn xs" onclick="$('vUp_${i}').click()">📤 Foto</button>
+                  <button class="btn xs" onclick="$('vUp_${i}').click()">✏️ Edit Referensi</button>
                   <input id="vUp_${i}" type="file" accept="image/*" class="hidden" onchange="uploadVaultActorPhoto(event,${i})" />
                   <button class="btn xs danger" onclick="deleteVaultActor(${i})">✕</button>
                 </div>
@@ -5357,12 +5357,12 @@ async function editVaultActorCostume(idx){
   }catch(e){ showToast(e.message,'error'); }
   finally{ busyKeys.delete('vface_'+idx); renderVault(); }
 }
+async function deleteVaultActorPhoto(idx){ const a=vault.actors[idx]; if(!a||!confirm('Hapus foto referensi '+a.name+'? Karakternya tetap ada.')) return; delPreviewImg('vault_actor_'+a.id); persistAll(); renderVault(); }
 async function uploadVaultActorPhoto(ev, idx) {
   const f = ev.target.files?.[0];
   const a = vault.actors[idx];
   if (!f || !a) return;
-  setPreviewImg(`vault_actor_${a.id}`, await readFileAsDataURL(f));
-  renderVault();
+  setPreviewImg(`vault_actor_${a.id}`, await readFileAsDataURL(f)); persistAll(); showToast('Referensi '+a.name+' diganti ✓','good'); renderVault();
 }
 function deleteVaultActor(idx) {
   const a = vault.actors[idx];
