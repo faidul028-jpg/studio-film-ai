@@ -5524,7 +5524,22 @@ async function adminAddTokens(){
   }catch(e){ showToast(e.message,'warn'); }
 }
 async function loadAccountHistory(){ const el=document.getElementById('accHistory'); if(!el) return; try{ const j=await serverCall('/api/history',null,'GET'); const h=j.history||[]; el.innerHTML=h.length?h.map(r=>'<p class="status-txt" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0"><span>'+(r.durasi?('🎬 Video '+r.durasi+' detik'):'🖼 Foto / cerita')+' · '+esc(String(r.created_at||'').slice(0,16).replace('T',' '))+'</span><b>-'+r.biaya+' credit</b></p>').join(''):'<p class="status-txt">Belum ada pemakaian.</p>'; }catch(e){ el.innerHTML='<p class="status-txt">Riwayat belum bisa dimuat.</p>'; } }
-function renderAccount(){ setTimeout(loadAccountHistory,300);
+
+async function cloudList(){ const el=document.getElementById('cloudFiles'); if(!el) return;
+  try{ const j=await serverCall('/api/files'); const mb=(j.totalSize/1048576).toFixed(1);
+    el.innerHTML='<p class="status-txt">Terpakai '+mb+' MB dari 10 GB gratis.</p>'+(j.files.length?j.files.map(f=>'<p class="status-txt" style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0"><span>'+esc(f.name)+'<br><small>'+(f.size/1048576).toFixed(2)+' MB</small></span><span><button class="btn small" onclick="cloudDownload(\''+esc(f.name)+'\')">⬇</button> <button class="btn small" onclick="cloudDelete(\''+esc(f.name)+'\')">🗑</button></span></p>').join(''):'<p class="status-txt">Belum ada file di server.</p>');
+  }catch(e){ el.innerHTML='<p class="status-txt">'+esc(e.message)+'</p>'; } }
+async function cloudUpload(input){ const sess=accountSession(); if(!sess) return showToast('Masuk dulu di Akun.','warn');
+  for(const f of input.files){ showToast('Mengupload '+f.name+'...','good');
+    const r=await fetch(serverBase()+'/api/files/upload?name='+encodeURIComponent(f.name),{method:'POST',headers:{Authorization:'Bearer '+sess.token,'Content-Type':f.type||'application/octet-stream'},body:f});
+    if(!r.ok){ showToast('Upload gagal: '+f.name,'warn'); return; } }
+  showToast('Tersimpan di server ✓','good'); cloudList(); }
+async function cloudDownload(name){ const sess=accountSession();
+  const r=await fetch(serverBase()+'/api/files/get?name='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+sess.token}});
+  const b=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click(); }
+async function cloudDelete(name){ if(!confirm('Hapus '+name+' dari server?')) return; await serverCall('/api/files/delete',{name}); cloudList(); }
+
+function renderAccount(){ setTimeout(cloudList,400); setTimeout(loadAccountHistory,300);
   const sess=accountSession();
   const u=sess&&sess.user;
   $('appContent').innerHTML = `
@@ -5539,6 +5554,11 @@ function renderAccount(){ setTimeout(loadAccountHistory,300);
           <button class="btn small" onclick="accountRefresh()">↻ Perbarui Saldo</button>
           <button class="btn small" onclick="accountLogout()">Keluar</button>
         </div>
+        <hr style="margin:16px 0;opacity:.25">
+        <h4>☁️ File Saya di Server</h4>
+        <p class="status-txt">Simpan video, foto, dan proyek Bang di server, bisa dibuka dari HP dan PC.</p>
+        <label class="btn primary" style="border-radius:999px;cursor:pointer">⬆ Upload File<input type="file" multiple style="display:none" onchange="cloudUpload(this)"></label>
+        <div id="cloudFiles" class="mt-8"><p class="status-txt">Memuat file...</p></div>
         <hr style="margin:16px 0;opacity:.25">
         <h4>🧾 Riwayat Pemakaian</h4>
         <div id="accHistory"><p class="status-txt">Memuat riwayat...</p></div>
