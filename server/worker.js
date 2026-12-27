@@ -100,6 +100,10 @@ export default {
 
     // --- Profil & saldo token ---
     if (path === '/api/me') return json({ ok: true, user: me });
+    if (path === '/api/history' && req.method === 'GET') {
+      const rows = await env.DB.prepare('SELECT biaya, durasi, status, created_at FROM renders WHERE user_id = ? ORDER BY id DESC LIMIT 50').bind(me.id).all();
+      return json({ ok: true, history: rows.results || [] });
+    }
 
     // --- Render video: potong token dulu, baru panggil kie.ai ---
     if (path === '/api/render' && req.method === 'POST') {

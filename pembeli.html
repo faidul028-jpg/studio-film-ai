@@ -5484,7 +5484,8 @@ async function adminAddTokens(){
     showToast('Token ditambah ke '+email,'good');
   }catch(e){ showToast(e.message,'warn'); }
 }
-function renderAccount(){
+async function loadAccountHistory(){ const el=document.getElementById('accHistory'); if(!el) return; try{ const j=await serverCall('/api/history',null,'GET'); const h=j.history||[]; el.innerHTML=h.length?h.map(r=>'<p class="status-txt" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0"><span>'+(r.durasi?('🎬 Video '+r.durasi+' detik'):'🖼 Foto / cerita')+' · '+esc(String(r.created_at||'').slice(0,16).replace('T',' '))+'</span><b>-'+r.biaya+' credit</b></p>').join(''):'<p class="status-txt">Belum ada pemakaian.</p>'; }catch(e){ el.innerHTML='<p class="status-txt">Riwayat belum bisa dimuat.</p>'; } }
+function renderAccount(){ setTimeout(loadAccountHistory,300);
   const sess=accountSession();
   const u=sess&&sess.user;
   $('appContent').innerHTML = `
@@ -5497,6 +5498,11 @@ function renderAccount(){
         <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
           <button class="btn small" onclick="accountRefresh()">↻ Perbarui Saldo</button>
           <button class="btn small" onclick="accountLogout()">Keluar</button>
+        </div>
+        <hr style="margin:16px 0;opacity:.25">
+        <h4>🧾 Riwayat Pemakaian</h4>
+        <div id="accHistory"><p class="status-txt">Memuat riwayat...</p></div>
+        <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
         </div>
         ${u.role==='owner' ? `
         <hr style="margin:16px 0;opacity:.25">
