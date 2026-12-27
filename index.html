@@ -435,7 +435,7 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
         <div class="nav-label">Studio Produksi</div>
         <button class="nav-btn active" data-view="home" onclick="switchView('home')">🏠 Beranda Hub</button>
         <button class="nav-btn" data-view="studio" onclick="switchView('studio')">🎬 Drama Manusia <span id="navHumanCount" class="pill">0</span></button>
-        <button class="nav-btn" data-view="cat" onclick="switchView('cat')">🐈 Drama Kucing <span id="navCatCount" class="pill">0</span></button>
+        <button class="nav-btn" data-view="cat" onclick="switchView('cat')">🐾 Drama Hewan <span id="navCatCount" class="pill">0</span></button>
       </div>
 
       <div class="nav-group">
@@ -807,8 +807,8 @@ const AUDIO_MODES = [
   { id: 'dialog', label: '🎙 Karakter Berbicara — bibir bergerak sesuai dialog' },
   { id: 'vo', label: '🔊 Narator Bercerita — suara pencerita, bibir tidak bergerak' },
   { id: 'sfx', label: '🔇 Tanpa Suara Orang — hanya suara benda & suasana' },
-  { id: 'meow', label: '🐱 Manusia Diam, Hewan Bersuara — kucing mengeong sesuai perilaku' },
-  { id: 'both', label: '🗣🐱 Manusia Bicara + Kucing Bicara — kucing bicara bahasa kucing' }
+  { id: 'meow', label: '🐾 Manusia Diam, Hewan Bersuara — suara khas hewan sesuai perilaku' },
+  { id: 'both', label: '🗣🐾 Manusia Bicara + Hewan Bersuara — hewan bersuara khasnya' }
 ];
 const MUSIC_MOODS = [
   ['', '🎵 Musik: Otomatis dari cerita'],
@@ -891,8 +891,8 @@ const FILM_PRESETS = [
 
 const CAT_THEMES = ['Misteri kecil','Petualangan mini','ASMR keseharian','Kebaikan kecil','Komedi salah paham','Kucing di tempat kerja','Kuliner & Usaha Kecil', 'Persahabatan', 'Drama Keluarga', 'Komedi', 'Kehidupan Sehari-hari', 'Kerja & Uang', 'Romansa', 'Situasi Tak Terduga'];
 const CAT_STYLES = [
-  { val: 'Raw Real Smartphone Home Video — Humanlike Cat Drama (authentic phone recording inside an ordinary lived-in Indonesian home, natural room light, slight handheld shake, ordinary phone colors and sharpness, plain uncluttered background; real chubby short-haired cats with stable faces and bodies, no clothing or costumes except one small bow or collar, standing and behaving like a human couple with readable facial reactions and paw gestures; exactly the listed cast only, no extra or background cats and no cat photos, posters or cat images on screens; not cinematic, not animation, not a luxury house, no watermark or on-screen text)', label: '📱 Rekaman HP Nyata — Drama Kucing Rumah Gaya Manusia' },
-  { val: 'Hyper-Realistic Cinematic Cat Drama (live-action film look, expressive realistic cats)', label: 'Drama Kucing Sinematik Hiper-Realistis' },
+  { val: 'Raw Real Smartphone Home Video — Humanlike Cat Drama (authentic phone recording inside an ordinary lived-in Indonesian home, natural room light, slight handheld shake, ordinary phone colors and sharpness, plain uncluttered background; real chubby short-haired cats with stable faces and bodies, no clothing or costumes except one small bow or collar, standing and behaving like a human couple with readable facial reactions and paw gestures; exactly the listed cast only, no extra or background cats and no cat photos, posters or cat images on screens; not cinematic, not animation, not a luxury house, no watermark or on-screen text)', label: '📱 Rekaman HP Nyata — Drama Hewan Rumah Gaya Manusia' },
+  { val: 'Hyper-Realistic Cinematic Cat Drama (live-action film look, expressive realistic cats)', label: 'Drama Hewan Sinematik Hiper-Realistis' },
   { val: 'Cinematic 3D Animated Feature Film (Pixar/DreamWorks-level fur & expressive lighting)', label: 'Film Animasi 3D Sinematik' },
   { val: 'Cozy Dramatic Realism (warm Asian street drama cinema aesthetic, shallow depth of field)', label: 'Realisme Drama Jalanan Hangat' }
 ];
@@ -1134,7 +1134,7 @@ function newHumanProjectObj(mode = 'director', overrides = {}) {
 function newCatProjectObj(mode = 'quick', overrides = {}) {
   return {
     id: uid('cat'),
-    title: 'Drama Kucing Tanpa Judul',
+    title: 'Drama Hewan Tanpa Judul',
     mode,
     audioMode: 'meow',
     actingStyle: 'humanlike',
@@ -1325,7 +1325,7 @@ function saveCatProject(silent = false) {
   const idx = catProjects.findIndex((p) => p.id === activeCat.id);
   if (idx >= 0) catProjects[idx] = activeCat; else catProjects.unshift(activeCat);
   persistAll();
-  if (!silent) showToast('Proyek Drama Kucing tersimpan!', 'good');
+  if (!silent) showToast('Proyek Drama Hewan tersimpan!', 'good');
 }
 
 function getApiKeysList() {
@@ -1652,7 +1652,7 @@ function switchView(view) {
   const titles = {
     home: 'Beranda Hub',
     studio: '🎬 Studio Drama Manusia',
-    cat: '🐈 Studio Drama Kucing',
+    cat: '🐈 Studio Drama Hewan',
     custom: '🧩 Ruang Konten Lain',
     analyze: '🔍 Bedah Video AI', render: '✨ Render Foto & Video',
     genvideo: '🎥 Buat Video dari Referensi',
@@ -2063,8 +2063,8 @@ function renderHome() {
       <p>Pilih satu. Tool yang mengurus cerita, prompt, sampai videonya jadi.</p><p class="status-txt" id="kieBalance">💰 Kredit kie.ai: ...</p><p class="status-txt" id="apimartBalance">💰 Kredit APIMart: ...</p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Kredit</button>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
-          <div style="font-size:44px">🐱</div><h3>Buat Video Kucing</h3>
-          <p class="status-txt">Drama kucing lucu &amp; menyentuh, siap upload Facebook</p>
+          <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
+          <p class="status-txt">Drama hewan lucu &amp; menyentuh, siap upload Facebook</p>
         </div>
         <div class="card mode-card" onclick="createHumanProject('director')" style="cursor:pointer;text-align:center;padding:26px 16px">
           <div style="font-size:44px">🎬</div><h3>Buat Video Cerita</h3>
@@ -2096,7 +2096,7 @@ function renderHome() {
     </div>
   <section class="card sub mt-12"><h3>🤖 Ngobrol dengan Agen</h3>
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
-    <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama kucing 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
+    <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama hewan 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
     <div id="agentChatActions" class="row" style="flex-wrap:wrap;gap:8px">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Buatkan Video (minta persetujuan dulu)</button>` : ''}${typeof agentLastImagePrompt!=='undefined'&&agentLastImagePrompt ? `<button class="btn good" onclick="agentMakeImage(this)">🖼 Buatkan Gambar (minta persetujuan dulu)</button>` : ''}</div><div id="agentMediaResult"></div>
     ${dzHtml('agentFileInput','image/*,video/*,.txt,.md,.json',true,'agentAddFiles(this.files)','📎','Klik atau seret file ke sini untuk agen','Foto, video, atau file teks. Bisa banyak sekaligus')}
     ${(typeof agentFiles!=='undefined'?agentFiles:[]).length?`<div class="row mt-8" style="flex-wrap:wrap;gap:10px">${agentFiles.map((x,i)=>`<span class="ref-chip">${x.file.type.startsWith('image/')?`<img src="${x.url}" />`:x.file.type.startsWith('video/')?`<video src="${x.url}" muted playsinline style="width:90px;border-radius:8px"></video>`:'📄'}<span>${esc(x.file.name)} · ${fmtSize(x.file.size)}</span><button onclick="agentFiles.splice(${i},1);renderCurrentView()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div><span class="status-txt">${agentFiles.length} file siap dikirim bersama pesan Bang.</span>`:''}
@@ -2118,7 +2118,7 @@ function renderHome() {
         <span class="status-txt">7 Tahap + Audit AI</span>
       </div>
       <div class="card sub">
-        <div class="card-kicker">Drama Kucing</div>
+        <div class="card-kicker">Drama Hewan</div>
         <h3>${catProjects.length} Proyek</h3>
         <span class="status-txt">Ruang Terpisah 8 Tahap</span>
       </div>
@@ -2753,13 +2753,13 @@ function addVaultActorToCat(vaultIdx) {
   const a = vault.actors[vaultIdx];
   if (!a) return;
   if (!activeCat) { activeCat = newCatProjectObj('quick'); catProjects.unshift(activeCat); }
-  if (activeCat.cats.some(c => c.name === a.name)) { showToast(`"${a.name}" sudah ada di Drama Kucing.`, 'warn'); switchView('cat'); return; }
+  if (activeCat.cats.some(c => c.name === a.name)) { showToast(`"${a.name}" sudah ada di Drama Hewan.`, 'warn'); switchView('cat'); return; }
   const newIdx = activeCat.cats.length;
   activeCat.cats.push({ name: a.name, species: a.ageGender || 'Kucing', fur: a.faceHair || '', face: a.distinctive || '', outfit: a.clothing || '', trait: a.role || '' });
   const vImg = previewImages[`vault_actor_${a.id}`];
   if (vImg) setPreviewImg(`cat_sheet_${activeCat.id}_${newIdx}`, vImg);
   saveCatProject(true);
-  showToast(`"${a.name}" ditambahkan ke Drama Kucing!`, 'good');
+  showToast(`"${a.name}" ditambahkan ke Drama Hewan!`, 'good');
   switchView('cat');
 }
 function openQuickCharModal() {
@@ -3718,7 +3718,7 @@ async function kieRenderCat(idx) {
       c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
     });
     c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
-    showToast('Video kucing klip ' + (idx + 1) + ' jadi! 🎬', 'good');
+    showToast('Video hewan klip ' + (idx + 1) + ' jadi! 🎬', 'good');
   } catch (e) {
     if (e.message !== 'Dibatalkan.') { c.renderResults[idx] = { state: 'fail', error: e.message }; showToast(e.message, 'error'); }
   } finally { busyKeys.delete('kiecat_' + idx); saveCatProject(true); renderCatStudio(); }
@@ -3881,12 +3881,12 @@ function buildHumanMarkdown(p) {
 /* ================= VIEW: STUDIO DRAMA KUCING (8 TAHAP BERURUTAN) ================= */
 function createCatProject(mode = 'quick') {
   saveCatStageInputs();
-  const c = newCatProjectObj(mode, { title: `Drama Kucing #${catProjects.length + 1}` });
+  const c = newCatProjectObj(mode, { title: `Drama Hewan #${catProjects.length + 1}` });
   catProjects.unshift(c);
   activeCat = c;
   persistAll();
   renderCatStudio();
-  showToast('Proyek Drama Kucing baru dibuat!', 'good');
+  showToast('Proyek Drama Hewan baru dibuat!', 'good');
 }
 
 function saveCatStageInputs() {
@@ -3932,7 +3932,7 @@ function normalizeCat(c) {
   c.idea = c.idea || '';
   c.scriptText = c.scriptText || '';
   c.openingPrompt = c.openingPrompt || '';
-  c.title = c.title || 'Drama Kucing Tanpa Judul';
+  c.title = c.title || 'Drama Hewan Tanpa Judul';
   c.aspect = c.aspect || '9:16';
   c.clipDuration = clampDuration(c.engine || 'veo31', c.clipDuration || 8);
   c.stage = Math.max(0, Math.min(CAT_STAGES.length - 1, Number(c.stage) || 0));
@@ -3987,7 +3987,7 @@ function catStage0HTML(c) {
   return `
     ${catStageHead(c, 'Beri judul, pilih engine video, jumlah klip, durasi, dan gaya. Semua pilihan ini dipakai di tahap-tahap berikutnya.')}
     <div class="grid-4">
-      <div><label for="catTitle">Judul Drama Kucing</label><input id="catTitle" value="${esc(c.title)}" onchange="saveCatStageInputs(); saveCatProject(true);" /></div>
+      <div><label for="catTitle">Judul Drama Hewan</label><input id="catTitle" value="${esc(c.title)}" onchange="saveCatStageInputs(); saveCatProject(true);" /></div>
       <div>
         <label for="catEngine">Engine AI Video</label>
         <select id="catEngine" onchange="saveCatStageInputs(); saveCatProject(true);">
@@ -3995,7 +3995,7 @@ function catStage0HTML(c) {
         </select>
       </div>
       <div>
-        <label for="catTheme">Tema Kucing</label>
+        <label for="catTheme">Tema Cerita</label>
         <select id="catTheme" onchange="saveCatStageInputs(); saveCatProject(true);">
           ${[...new Set([c.theme, ...CAT_THEMES])].filter(Boolean).map((t) => `<option value="${esc(t)}" ${c.theme === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
         </select>
@@ -4046,14 +4046,14 @@ function catStage1HTML(c) {
         ${busyKeys.has('cat-spark') ? '<span class="spin"></span>' : '🎲'} Ide Acak Kucing (AI)
       </button>
     </div>
-    <textarea id="catIdea" class="mt-8" placeholder="Contoh: Kucing oyen membuka warung nasi goreng kecil di pinggir jalan dan diremehkan kucing persia kaya..." onchange="saveCatStageInputs(); saveCatProject(true);">${esc(c.idea)}</textarea>
+    <textarea id="catIdea" class="mt-8" placeholder="Contoh: Anjing membuka warung nasi goreng kecil di pinggir jalan dan diremehkan kucing persia kaya... Hewan apa saja boleh." onchange="saveCatStageInputs(); saveCatProject(true);">${esc(c.idea)}</textarea>
     ${catIdeaPicker(c)}`;
 }
 
 /* --- Tahap 03: Pemeran --- */
 function catStage2HTML(c) {
   return `
-    ${catStageHead(c, 'Atur kucing dan hewan lain yang tampil. Urutan pemeran = urutan referensi gambar (@image1, @image2, ...).')}
+    ${catStageHead(c, 'Atur hewan yang tampil. Urutan pemeran = urutan referensi gambar (@image1, @image2, ...).')}
     <div class="row between">
       <span class="meta">${c.cats.length} pemeran</span>
       <button class="btn xs good" onclick="saveCatStageInputs(); activeCat.cats.push({name:'Kucing Baru',species:'',fur:'',face:'',outfit:'',trait:''}); saveCatProject(true); renderCatStudio();">+ Tambah Kucing</button>
@@ -4087,7 +4087,7 @@ function catStage3HTML(c) {
     <button class="btn ai small" onclick="catGenStoryAI()" ${busyKeys.has('cat-story') || busyKeys.has('cat-full') ? 'disabled' : ''}>
       ${busyKeys.has('cat-story') ? '<span class="spin"></span> Menulis naskah...' : c.storyboard.length ? '✦ Generate Ulang Naskah & Storyboard (AI)' : '✦ Generate Naskah & Storyboard (AI)'}
     </button>
-    <label for="catScript" class="mt-12">Naskah Drama Kucing</label>
+    <label for="catScript" class="mt-12">Naskah Drama Hewan</label>
     <textarea id="catScript" onchange="saveCatStageInputs(); saveCatProject(true);">${esc(c.scriptText)}</textarea>
     ${c.storyboard.map((b, i) => `
       <div class="card sub mt-8">
@@ -4236,7 +4236,7 @@ function renderCatStudio() {
         <span class="meta">${esc(getEngineObj(c.engine).short)} · ${esc(c.aspect)} · ${c.clipCount}×${c.clipDuration} dtk</span>
       </div>
       <div class="row">
-        ${catProjects.length > 1 ? `<select aria-label="Pilih proyek kucing" style="max-width:190px" onchange="saveCatStageInputs(); activeCat=catProjects.find(x=>x.id===this.value)||activeCat; renderCatStudio();">${catProjects.map((p) => `<option value="${esc(p.id)}" ${p.id === c.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>` : ''}
+        ${catProjects.length > 1 ? `<select aria-label="Pilih proyek hewan" style="max-width:190px" onchange="saveCatStageInputs(); activeCat=catProjects.find(x=>x.id===this.value)||activeCat; renderCatStudio();">${catProjects.map((p) => `<option value="${esc(p.id)}" ${p.id === c.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>` : ''}
         <button class="btn xs primary" onclick="createCatProject('quick')">+ Proyek Baru</button>
         <button class="btn xs ai" onclick="catRunAll()" ${busyKeys.has('cat-full') ? 'disabled' : ''} title="Buat naskah, sheet, pembuka, dan prompt video sekaligus">${busyKeys.has('cat-full') ? '<span class="spin"></span> Otomatis...' : '⚡ Otomatis Semua Tahap'}</button>
         <button class="btn xs good" onclick="exportCatMarkdown()">⬇ Ekspor .MD</button>
@@ -4368,7 +4368,7 @@ Write each video prompt as a standalone English prompt following this model form
     const d = extractJSON(raw), ok = (x) => typeof x === 'string' && x.trim();
     const catCheck = (t) => checkCatVideoPrompt(t, c);
     const fixCat = async (t) => repairPromptOnce(t.trim(), catCheck(t.trim()),
-      `Pertahankan adegan dan pemeran persisnya. Prompt video kucing bahasa Inggris mengikuti format model ini: ${engineFormatRule(c.engine)}, ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
+      `Pertahankan adegan dan pemeran persisnya. Prompt video hewan bahasa Inggris mengikuti format model ini: ${engineFormatRule(c.engine)}, ${c.clipDuration <= 8 ? '50-90' : c.clipDuration <= 15 ? '90-160' : '150-260'} kata, gaya dipadatkan maksimal 16 kata (${compactStyle}), tepat ${(c.cats||[]).length} pemeran, satu pemicu dan satu reaksi saja, tanpa karakter/properti/badge/papan tambahan, tanpa tag [Audio: ...] (suara ditambahkan terpisah). ${catTagRule(c)}`, catCheck);
     if (single) {
       if (!ok(d.prompt)) throw Error('Prompt klip belum lengkap. Coba lagi.');
       const fixed = await fixCat(d.prompt);
@@ -4393,7 +4393,7 @@ function removeCatChar(idx) {
   saveCatProject(true); renderCatStudio();
 }
 function deleteCatProject(id) {
-  openConfirmModal('Hapus proyek Drama Kucing ini?', () => {
+  openConfirmModal('Hapus proyek Drama Hewan ini?', () => {
     catProjects = catProjects.filter((p) => p.id !== id);
     activeCat = catProjects[0] || null;
     persistAll(); renderCatStudio();
@@ -4433,7 +4433,7 @@ JSON: {"scriptText":"...","storyboard":[{"action":"...","reaction":"...","dialog
       project.sheets.forEach((_,i)=>{ensurePromptMeta(project)[`sheet_${i}`]=promptFingerprint([project.visualStyle, project.cats[i]]);});
       ensurePromptMeta(project).opening=promptFingerprint([project.engine, project.aspect, project.visualStyle, project.cats, project.storyboard[0]]);
       project.videoPrompts.forEach((_,i)=>{ensurePromptMeta(project)[`video_${i}`]=promptFingerprint([project.engine, project.aspect, project.visualStyle, project.cats, project.storyboard[i]]);});
-      project.storyIdea=c.idea;project.stage=6;project.updatedAt=Date.now();persistAll();showToast('Paket Drama Kucing siap. Periksa tiap tahap bila perlu.','good');
+      project.storyIdea=c.idea;project.stage=6;project.updatedAt=Date.now();persistAll();showToast('Paket Drama Hewan siap. Periksa tiap tahap bila perlu.','good');
     }catch(e){showToast(e.message,'error');}finally{busyKeys.delete('cat-full');if(currentView==='cat')renderCatStudio();}
   }
 async function generateCatViralKitAI(){
@@ -5125,7 +5125,7 @@ function renderVault() {
                 </div>
                 <div class="row">
                   <button class="btn xs good" onclick="addVaultActorToActive(${i})">→ Drama Manusia</button>
-                  <button class="btn xs good" onclick="addVaultActorToCat(${i})">→ Drama Kucing</button>
+                  <button class="btn xs good" onclick="addVaultActorToCat(${i})">→ Drama Hewan</button>
                   <button class="btn xs good" onclick="sendActorToChannel(${i})">→ Studio Channel</button>
                   <button class="btn xs ai" onclick="generateVaultActorFace(${i})" ${busyKeys.has('vface_' + i) ? 'disabled' : ''}>
                     ${busyKeys.has('vface_' + i) ? '<span class="spin"></span>' : '🖼'} ${img ? 'Ulang Wajah' : 'Generate Wajah'}
@@ -5369,10 +5369,10 @@ function renderProjects() {
 
     <div class="card mt-12">
       <div class="card-head">
-        <h3>🐈 Proyek Drama Kucing (${catProjects.length})</h3>
+        <h3>🐈 Proyek Drama Hewan (${catProjects.length})</h3>
         <button class="btn small ai" onclick="createCatProject('quick'); switchView('cat');">+ Proyek Kucing Baru</button>
       </div>
-      ${!catProjects.length ? `<span class="status-txt">Belum ada proyek Drama Kucing.</span>` : ''}
+      ${!catProjects.length ? `<span class="status-txt">Belum ada proyek Drama Hewan.</span>` : ''}
       ${catProjects.map((c) => `
         <div class="list-item">
           <div><strong>🐈 ${esc(c.title)}</strong><span class="status-txt">${esc((c.idea || '').slice(0, 110))}</span></div>
@@ -5413,7 +5413,7 @@ function renderHelp() {
     ['Ruang Konten Lain', 'Pakai template atau buka ruang lama. Isi topik atau pilih usulan ide. Periksa brief, engine, rasio, dan durasi, lalu buat naskah dan prompt per klip. Salin prompt dan gambar patokan ke situs video pilihanmu. Hasil paket teks lama, bila ada, tetap tersedia sebagai arsip yang bisa diunduh.'],
     ['1. Alur Cepat Sutradara Anti-Aneh (7 Tahap)', 'Mulai di Tahap 01 (bisa dari Ide atau Modal Karakter) → Generate Naskah & Audit Sutradara → Kunci Aktor & Lokasi → Render/Unggah Character Sheet 1:1 → Render Adegan Pembuka (otomatis mengunci wajah) → Generate Prompt Video 60–90 kata → Ambil Viral Kit & CapCut Guide.'],
     ['2. Badge Thumbnail Karakter vs Teks Prompt Bersih', 'Di Tahap 05, di atas tiap kotak prompt selalu muncul foto & nama karakter yang harus dimasukkan ke Google Flow / Seedance. Untuk Google Flow/Veo/Omni/Dola, teks prompt otomatis bersih tanpa @Image1 agar tidak bikin error; sedangkan untuk Seedance 2.5 tag @Image1 tetap terpasang otomatis.'],
-    ['Alur Drama Kucing (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 1:1 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
+    ['Alur Drama Hewan (8 Tahap Berurutan)', '01 Judul & Setelan → 02 Pemeran → 03 Ide Cerita → 04 Naskah & Storyboard → 05 Character Sheet 1:1 → 06 Adegan Pembuka → 07 Prompt Video per klip → 08 Viral Kit & Ekspor .MD. Tiap tahap punya tombol Generate sendiri dan bisa diedit manual. Tombol "Otomatis Semua Tahap" membuat tahap 04 sampai 07 sekaligus.'],
     ['3. Bedah Video AI (MP4/MOV & Screenshot)', 'Upload video viral di menu Bedah Video AI, pilih mode ATM Orisinal (100% aman monetisasi), lalu klik "Kirim ke Studio Produksi" untuk langsung menjadikannya proyek baru.'],
     ['4. API Key Gemini & Install di HP', 'Di ⚙ Pengaturan, tempel satu Gemini API Key utama; key cadangan milikmu boleh ditambah per baris. Klik tombol "📲 Install App" di kanan atas saat dibuka di Chrome HP bila browser menawarkan pemasangan.']
   ];
@@ -6092,11 +6092,11 @@ function animalIdeas(c){
 }
 const CAT_SOUND = {
   visual:['Tanpa Dialog (Full Visual, Foley/SFX & BGM)','Tell the story through physical comedy and expressions. Time paw sounds, a short feline vocal reaction and one distinctive prop sound to visible actions. No dialogue, lyrics, narration or lip-sync to words.'],
-  meow:['Tanpa dialog · suara kucing sesuai perilaku','Use only natural cat vocalizations synchronized to each visible behavior and mouth movement: scolding meows when ordering or accusing, low complaining meows when reluctant, whining when pretending to be sick or ashamed, coughing when faking illness, purring when pleased, a sharp yowl when shocked, plus room and object foley. No human speech, narration or lip-sync to words.'],
+  meow:['Tanpa dialog · suara khas hewan sesuai perilaku','Use only natural species-appropriate animal vocalizations synchronized to each visible behavior and mouth movement: each animal makes its own characteristic sound (cat meows, dog barks, bird chirps, rabbit thumps), scolding when ordering or accusing, complaining when reluctant, whining when pretending to be sick or ashamed, content sounds when pleased, a sharp cry when shocked, plus room and object foley. No human speech, narration or lip-sync to words.'],
   foley:['Tanpa dialog · ASMR / suara benda','Close foley from paws, cloth, objects and the room. No vocal sounds or narration.'],
   comic:['Tanpa dialog · bunyi komedi','Use a distinctive audible cue timed to the gag, such as a tiny bell, a squeaky prop or a surprised cat chirp. Keep light room ambience between beats. No human speech or narrated lines.'],
-  voice:['Narator · kucing bereaksi','One short off-screen narrator line; cats communicate with natural gestures and never mouth the narration.'],
-  dialog:['Dialog antarkucing','Short spoken lines with one identifiable speaker at a time. Give the listening cat a visible reaction.']
+  voice:['Narator · hewan bereaksi','One short off-screen narrator line; animals communicate with natural gestures and never mouth the narration.'],
+  dialog:['Dialog antarhewan','Short spoken lines with one identifiable speaker at a time. Give the listening animal a visible reaction.']
 };
 const CAT_ACTING = {
   humanlike:['Seperti pasangan manusia','Stand upright and act like a human couple: point, scold, plead, hide evidence, freeze when caught, and react with clear readable facial expressions while keeping real cat bodies and natural cat vocalizations.'],
@@ -6197,7 +6197,7 @@ async function catSuggestFour(){
   try{
     const previous=[c.idea,...(c.ideaOptions||[]).map(x=>x.title),...(c.previousIdeaTitles||[])].filter(Boolean).slice(0,20);
     const humanlikeFunny=c.actingStyle==='humanlike'||String(c.visualStyle||'').includes('Raw Real Smartphone Home Video');
-    const funnyDirection=humanlikeFunny?`KHUSUS GAYA MANUSIA LUCU: buat empat ide komedi rumah tangga yang berbeda, seolah pemeran kucing adalah pasangan manusia di rumah biasa Indonesia. Setiap ide wajib punya: (1) hook visual jelas dalam 1-2 detik pertama, (2) masalah sepele manusia yang mudah dipahami tanpa dialog, seperti pura-pura sakit, ketahuan menyembunyikan makanan/uang, cemburu karena HP, lupa hari jadi, rebutan remote/selimut, diet gagal, pulang malam, atau salah paham benda rumah tangga, (3) usaha lucu untuk mengelak atau menyembunyikan bukti, (4) twist/ketahuan di akhir, dan (5) reaksi wajah serta bahasa tubuh yang terbaca. Gunakan hanya pemeran terdaftar, tanpa karakter tambahan. Lokasi rumah biasa dan satu-dua properti sederhana. Suara hanya bunyi kucing sesuai perilaku dan foley benda, tanpa ucapan manusia. Jangan membuat ide petualangan, fantasi, sinematik, atau sekadar kucing bermain. Jangan mengulang ide siap pakai ini: ${JSON.stringify(CAT_STARTERS.slice(0,12).map(x=>x[1]))}.`:'';
+    const funnyDirection=humanlikeFunny?`KHUSUS GAYA MANUSIA LUCU: buat empat ide komedi rumah tangga yang berbeda, seolah pemeran hewan adalah pasangan manusia di rumah biasa Indonesia. Setiap ide wajib punya: (1) hook visual jelas dalam 1-2 detik pertama, (2) masalah sepele manusia yang mudah dipahami tanpa dialog, seperti pura-pura sakit, ketahuan menyembunyikan makanan/uang, cemburu karena HP, lupa hari jadi, rebutan remote/selimut, diet gagal, pulang malam, atau salah paham benda rumah tangga, (3) usaha lucu untuk mengelak atau menyembunyikan bukti, (4) twist/ketahuan di akhir, dan (5) reaksi wajah serta bahasa tubuh yang terbaca. Gunakan hanya pemeran terdaftar, tanpa karakter tambahan. Lokasi rumah biasa dan satu-dua properti sederhana. Suara hanya bunyi khas hewan sesuai perilaku dan foley benda, tanpa ucapan manusia. Jangan membuat ide petualangan, fantasi, sinematik, atau sekadar hewan bermain. Jangan mengulang ide siap pakai ini: ${JSON.stringify(CAT_STARTERS.slice(0,12).map(x=>x[1]))}.`:'';
     const raw=await callGeminiText({jsonMode:true,prompt:`Buat empat pilihan episode untuk pemeran hewan terpilih dalam bahasa Indonesia. Bedakan objek, masalah visual dan akhir cerita. Mulai tiap ide dengan peristiwa konkret yang bisa difilmkan. ${funnyDirection} Pemeran: ${JSON.stringify(c.cats)}. ${catDirection(c)} Hindari mengulang: ${JSON.stringify(previous)}. Balas JSON {"ideas":[{"title":"judul","idea":"premis 3 kalimat: hook dan masalah, usaha mengelak atau konflik membesar, lalu twist dan reaksi akhir"}]}.`});
     const ideas=extractJSON(raw).ideas;
     if(!Array.isArray(ideas)||ideas.length!==4||ideas.some(x=>typeof x?.title!=='string'||!x.title.trim()||typeof x.idea!=='string'||!x.idea.trim())||new Set(ideas.map(x=>x.title.trim().toLowerCase())).size!==4)throw Error('Daftar ide belum lengkap atau ada judul kembar. Coba lagi.');
@@ -6206,7 +6206,7 @@ async function catSuggestFour(){
 }
 function catAudioTag(c,description){
   const mode=catSoundId(c);
-  const ending={visual:'Synchronized foley and natural cat reactions. No spoken words.',meow:'Natural feline vocal cue and audible scene ambience. No human speech.',foley:'Audible foley and room tone. No voices or meowing.',comic:'Comic sound timed to the reaction. No human speech.'};
+  const ending={visual:'Synchronized foley and natural animal reactions. No spoken words.',meow:'Natural species-appropriate animal vocal cue and audible scene ambience. No human speech.',foley:'Audible foley and room tone. No voices.',comic:'Comic sound timed to the reaction. No human speech.'};
   if(castHasGuest(c)){
     ending.visual='Synchronized movement foley and species-appropriate reactions. No spoken words.';
     ending.meow='Species-appropriate animal and movement sounds. No human speech.';
@@ -6216,7 +6216,7 @@ function catAudioTag(c,description){
 }
 function checkCatPackage(data,c){
   const valid=x=>typeof x==='string'&&!!x.trim();
-  if(!valid(data.scriptText)||!valid(data.openingPrompt)||!Array.isArray(data.sheets)||data.sheets.length!==c.cats.length||!data.sheets.every(valid)||!Array.isArray(data.videoPrompts)||data.videoPrompts.length!==+c.clipCount||!data.videoPrompts.every(valid)) throw Error('Respons AI belum melengkapi setiap kucing dan klip. Hasil sebelumnya tetap tersedia.');
+  if(!valid(data.scriptText)||!valid(data.openingPrompt)||!Array.isArray(data.sheets)||data.sheets.length!==c.cats.length||!data.sheets.every(valid)||!Array.isArray(data.videoPrompts)||data.videoPrompts.length!==+c.clipCount||!data.videoPrompts.every(valid)) throw Error('Respons AI belum melengkapi setiap hewan dan klip. Hasil sebelumnya tetap tersedia.');
   checkStoryboard(data,c.clipCount);
   for(const b of data.storyboard){
     if(!valid(b.reaction)||!valid(b.endFrame)||!valid(b.sound))throw Error('Ada klip tanpa ekspresi, suara, atau pose akhir. Coba lagi.');
