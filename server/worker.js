@@ -133,7 +133,7 @@ export default {
         if (row.biaya > 0) await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(row.biaya, me.id).run();
       }
       if (videoUrl) await env.DB.prepare("UPDATE renders SET status = 'done' WHERE id = ?").bind(row.id).run();
-      return json({ ok: true, state, videoUrl });
+      return json({ ok: true, state, videoUrl, failMsg: res?.data?.failMsg || res?.msg || '' });
     }
 
     // --- Otak cerita pembeli: teks lewat server, 3 credit per generate ---

@@ -1559,7 +1559,7 @@ async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', natu
       await new Promise(r => setTimeout(r, 5000));
       const st = await serverCall('/api/render/status?taskId=' + encodeURIComponent(start.taskId));
       if (st.videoUrl) { try { accountRefresh(); } catch {} return st.videoUrl; }
-      if (st.state === 'fail' || st.state === 'failed') throw new Error('Foto gagal, credit sudah dikembalikan.');
+      if (st.state === 'fail' || st.state === 'failed') throw new Error('Foto gagal, credit sudah dikembalikan. ' + (st.failMsg || ''));
     }
     throw new Error('Foto terlalu lama, cek lagi nanti.');
   }
