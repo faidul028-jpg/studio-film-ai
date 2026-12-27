@@ -6013,7 +6013,6 @@ function saveTextFields() {
   }
   settings.textModels.kieclaude = $('textModel-kieclaude')?.value.trim() || TEXT_SERVICES.kieclaude.model;
   settings.textModels.apimart = $('textModel-apimart')?.value.trim() || TEXT_SERVICES.apimart.model;
-  if ($('kieVideoEngineChoice')) settings.kieVideoEngine = $('kieVideoEngineChoice').value;
   if ($('imageProviderChoice')) settings.imageProvider = $('imageProviderChoice').value;
   for (const k of ['dirCamera','dirGenre','dirLight','dirColor','dirEmotion','dirSpeed']) { const el = $(k); if (el) settings[k] = el.value; }
 }
