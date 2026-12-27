@@ -1548,11 +1548,11 @@ async function callKieImage(model, prompt, aspect, refDataUrls = []) {
   const key = (settings.kieApiKey || '').trim();
   if (!key) throw new Error('Isi dulu kie.ai API Key di ⚙ Pengaturan untuk model gambar kie.ai.');
   let refUrls = [];
-  for (const d of (refDataUrls || []).slice(0, 10)) { try { const blob = await (await fetch(d)).blob(); refUrls.push(await kieUploadFile(new File([blob], 'referensi.jpg', { type: blob.type || 'image/jpeg' }))); } catch {} }
+  for (const d of (refDataUrls || []).slice(0, 10)) { try { const blob = await (await fetch(d)).blob(); refUrls.push(await kieUploadFile(new File([blob], 'referensi.jpg', { type: blob.type || 'image/jpeg' }))); } catch (e) { showToast('Referensi gagal terkirim: ' + e.message, 'warn'); } } if ((refDataUrls||[]).length && !refUrls.length) throw new Error('Foto referensi gagal terkirim, generate dibatalkan supaya hasil tidak melenceng.');
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrls.length ? ' Keep the exact same character from @Image1: same face, same clothes, same body.' : ''), aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}), ...(refUrls.length ? (model.startsWith('muse/') ? { images: refUrls } : { image_urls: refUrls }) : {}) } })
+    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrls.length ? ' Use every reference image exactly: @Image1 is the main character, keep the same face, same clothes, same body, same age. The other reference images are the other characters, keep each one exactly as shown, same species, same fur color, same face. Do not invent new people or animals, do not change clothes, do not duplicate a character.' : ''), aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}), ...(refUrls.length ? (model.startsWith('muse/') ? { images: refUrls } : { image_urls: refUrls }) : {}) } })
   });
   const data = await res.json().catch(() => ({}));
   const taskId = data?.data?.taskId;
@@ -5811,9 +5811,9 @@ const TEXT_MODEL_OPTIONS = {
   kieclaude: [
     ['claude-fable-5','Claude · Fable 5 — kelas tertinggi, paling mahal'],
     ['claude-opus-5-6','Claude · Opus 5.6 — sangat pintar'],
-    ['claude-sonnet-5-6','Claude · Sonnet 5.6 — harian, cepat'],
+    ['claude-sonnet-5-6','Claude · Sonnet 5.6 — harian, hasil final'],
     ['claude-sonnet-5-5','Claude · Sonnet 5.5'],
-    ['claude-haiku-5-5','Claude · Haiku 5.5 — paling murah & tercepat']
+    ['claude-haiku-5-5','Claude · Haiku 5.5 — PALING MURAH, buat tes (±20x lebih murah dari Sonnet)']
   ],
   apimart: [['claude-sonnet-5-5','APIMart teks tidak jalan, jangan pakai']],
   claude: [['claude-fable-5','Claude Fable 5 — paling mahal'],['claude-opus-5-6','Claude Opus 5.6'],['claude-sonnet-5-6','Claude Sonnet 5.6'],['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — paling murah']],
