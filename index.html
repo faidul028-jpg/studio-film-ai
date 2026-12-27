@@ -5886,10 +5886,10 @@ function textSettingsHTML() {
   return `<details class="card sub mt-12" open><summary>🔌 Penyedia API Utama</summary>
     <p class="status-txt">Pilih sekali di sini. AI teks, gambar, dan video mengikuti penyedia ini. Gemini gratis tetap tersedia di pilihan AI teks dan gambar.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">
-      <button class="btn" style="border-radius:999px;padding:12px 18px;${(settings.apiProvider||'kie')==='kie'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='kie';settings.textService='kieclaude';persistAll();renderSettings()">🎬 kie.ai</button>
-      <button class="btn" style="border-radius:999px;padding:12px 18px;${settings.apiProvider==='apimart'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='apimart';settings.textService='apimart';persistAll();renderSettings()">🎬 APIMart — lebih murah</button>
+      <button class="btn" style="border-radius:999px;padding:12px 18px;${(settings.apiProvider||'kie')==='kie'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='kie';persistAll();renderSettings()">🎬 kie.ai — model lengkap</button>
+      <button class="btn" style="border-radius:999px;padding:12px 18px;${settings.apiProvider==='apimart'?'border:2px solid #38bdf8;background:#0d2f4d':''}" onclick="settings.apiProvider='apimart';persistAll();renderSettings()">🎬 APIMart — video/foto lebih murah</button>
     </div>
-    <p class="status-txt mt-8">Sekarang memakai: <b>${settings.apiProvider==='apimart'?'APIMart':'kie.ai'}</b>. Model teks, gambar, video dipilih di bagian 1, 2, 3 di bawah.</p></details>
+    <p class="status-txt mt-8">Sekarang memakai: <b>${settings.apiProvider==='apimart'?'APIMart':'kie.ai'}</b>. Ini hanya untuk video/foto. Chat/cerita dipilih terpisah di bagian 1: Gemini gratis atau Claude kie.ai. Chat APIMart rusak, tidak dipakai.</p></details>
   <details class="card sub mt-12" open><summary>🧠 1 · Otak Cerita &amp; Prompt (AI teks)</summary>
     <label for="textServiceChoice">Pilih AI penulis untuk ide, judul, naskah, storyboard, dan prompt</label>
     <select id="textServiceChoice" onchange="showTextKeyFields()">${Object.entries(TEXT_SERVICES).map(([id,item])=>`<option value="${id}" ${id===provider?'selected':''}>${item.name}</option>`).join('')}</select>
