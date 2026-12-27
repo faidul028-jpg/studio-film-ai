@@ -1,0 +1,156 @@
+// Server kecil AI Content Studio Pro — login, saldo token, render lewat kie.ai.
+// Key kie.ai HANYA ada di server (env.KIE_API_KEY), tidak pernah dikirim ke pembeli.
+// Harga token: 1 token = 1 kredit kie.ai. Video 15 detik = 90 token.
+
+const KIE_BASE = 'https://api.kie.ai/api/v1';
+const TOKEN_PER_DETIK = 6; // Muse Video 2 di kie.ai: 6 kredit/detik
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' },
+  });
+}
+const err = (msg, status = 400) => json({ ok: false, error: msg }, status);
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function makeSession(env, user) {
+  const payload = btoa(JSON.stringify({ id: user.id, email: user.email, role: user.role, exp: Date.now() + 30 * 24 * 3600 * 1000 }));
+  const sig = await sha256(payload + '.' + env.SESSION_SECRET);
+  return payload + '.' + sig;
+}
+async function readSession(env, req) {
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  if (await sha256(payload + '.' + env.SESSION_SECRET) !== sig) return null;
+  try {
+    const data = JSON.parse(atob(payload));
+    if (data.exp < Date.now()) return null;
+    return data;
+  } catch { return null; }
+}
+
+async function kie(env, path, options = {}) {
+  const r = await fetch(KIE_BASE + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.KIE_API_KEY, ...(options.headers || {}) },
+  });
+  return r.json().catch(() => ({}));
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return json({ ok: true });
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+
+    // --- Daftar akun pembeli ---
+    if (path === '/api/register' && req.method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Email tidak valid.');
+      if (password.length < 8) return err('Kata sandi minimal 8 huruf/angka.');
+      const salt = crypto.randomUUID();
+      const hash = await hashPassword(password, salt);
+      try {
+        await env.DB.prepare('INSERT INTO users (email, pass_hash, salt, role, tokens) VALUES (?, ?, ?, ?, 0)')
+          .bind(email, hash, salt, 'buyer').run();
+      } catch { return err('Email sudah terdaftar, silakan masuk.', 409); }
+      const user = await env.DB.prepare('SELECT id, email, role, tokens FROM users WHERE email = ?').bind(email).first();
+      return json({ ok: true, token: await makeSession(env, user), user });
+    }
+
+    // --- Masuk ---
+    if (path === '/api/login' && req.method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+      if (!user) return err('Email atau kata sandi salah.', 401);
+      const hash = await hashPassword(String(body.password || ''), user.salt);
+      if (hash !== user.pass_hash) return err('Email atau kata sandi salah.', 401);
+      const safe = { id: user.id, email: user.email, role: user.role, tokens: user.tokens };
+      return json({ ok: true, token: await makeSession(env, user), user: safe });
+    }
+
+    const session = await readSession(env, req);
+    if (!session) return err('Silakan masuk dulu.', 401);
+    const me = await env.DB.prepare('SELECT id, email, role, tokens FROM users WHERE id = ?').bind(session.id).first();
+    if (!me) return err('Akun tidak ditemukan.', 401);
+
+    // --- Profil & saldo token ---
+    if (path === '/api/me') return json({ ok: true, user: me });
+
+    // --- Render video: potong token dulu, baru panggil kie.ai ---
+    if (path === '/api/render' && req.method === 'POST') {
+      const durasi = Math.min(30, Math.max(5, Number(body.duration) || 15));
+      const biaya = durasi * TOKEN_PER_DETIK;
+      const prompt = String(body.prompt || '').trim();
+      if (!prompt) return err('Prompt kosong.');
+      if (me.role !== 'owner' && me.tokens < biaya) return err('Token tidak cukup. Biaya ' + biaya + ' token, saldo ' + me.tokens + '.', 402);
+      if (me.role !== 'owner') {
+        const upd = await env.DB.prepare('UPDATE users SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').bind(biaya, me.id, biaya).run();
+        if (!upd.meta.changes) return err('Token tidak cukup.', 402);
+      }
+      const res = await kie(env, '/jobs/createTask', {
+        method: 'POST',
+        body: JSON.stringify({ model: body.model || 'muse-video-2', input: { prompt, duration: durasi, aspect_ratio: body.ratio || '9:16', ...(body.imageUrls ? { image_urls: body.imageUrls } : {}) } }),
+      });
+      const taskId = res?.data?.taskId || res?.data?.task_id || res?.taskId;
+      if (!taskId) {
+        // Gagal dari sistem: token dikembalikan.
+        if (me.role !== 'owner') await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(biaya, me.id).run();
+        return err('Render gagal dimulai, token dikembalikan. Coba lagi sebentar lagi.', 502);
+      }
+      await env.DB.prepare('INSERT INTO renders (user_id, task_id, biaya, durasi, status) VALUES (?, ?, ?, ?, ?)')
+        .bind(me.id, taskId, me.role === 'owner' ? 0 : biaya, durasi, 'processing').run();
+      return json({ ok: true, taskId, biaya: me.role === 'owner' ? 0 : biaya });
+    }
+
+    // --- Cek hasil render ---
+    if (path === '/api/render/status' && req.method === 'GET') {
+      const taskId = url.searchParams.get('taskId') || '';
+      const row = await env.DB.prepare('SELECT * FROM renders WHERE task_id = ? AND user_id = ?').bind(taskId, me.id).first();
+      if (!row) return err('Render tidak ditemukan.', 404);
+      const res = await kie(env, '/jobs/recordInfo?taskId=' + encodeURIComponent(taskId));
+      const state = res?.data?.state || res?.data?.status || 'processing';
+      let videoUrl = null;
+      try { videoUrl = JSON.parse(res?.data?.resultJson || '{}')?.resultUrls?.[0] || null; } catch {}
+      if ((state === 'fail' || state === 'failed') && row.status !== 'failed') {
+        await env.DB.prepare("UPDATE renders SET status = 'failed' WHERE id = ?").bind(row.id).run();
+        if (row.biaya > 0) await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE id = ?').bind(row.biaya, me.id).run();
+      }
+      if (videoUrl) await env.DB.prepare("UPDATE renders SET status = 'done' WHERE id = ?").bind(row.id).run();
+      return json({ ok: true, state, videoUrl });
+    }
+
+    // --- Khusus pemilik: aktifkan token pembeli sesudah pembayaran manual ---
+    if (path === '/api/admin/add-tokens' && req.method === 'POST') {
+      if (me.role !== 'owner') return err('Hanya pemilik.', 403);
+      const email = String(body.email || '').trim().toLowerCase();
+      const jumlah = Math.floor(Number(body.tokens) || 0);
+      if (jumlah <= 0) return err('Jumlah token tidak valid.');
+      const upd = await env.DB.prepare('UPDATE users SET tokens = tokens + ? WHERE email = ?').bind(jumlah, email).run();
+      if (!upd.meta.changes) return err('Pembeli tidak ditemukan.', 404);
+      return json({ ok: true, email, ditambah: jumlah });
+    }
+
+    // --- Khusus pemilik: daftar pembeli & saldo ---
+    if (path === '/api/admin/users' && req.method === 'GET') {
+      if (me.role !== 'owner') return err('Hanya pemilik.', 403);
+      const rows = await env.DB.prepare('SELECT id, email, role, tokens FROM users ORDER BY id').all();
+      return json({ ok: true, users: rows.results });
+    }
+
+    return err('Tidak ditemukan.', 404);
+  },
+};
