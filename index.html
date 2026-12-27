@@ -415,7 +415,10 @@ select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px
   .nav-group{display:contents}
   .nav-btn{flex:0 0 auto;width:auto;display:flex;flex-direction:row;align-items:center;gap:6px;padding:10px 14px;margin:0;font-size:13.5px;border-radius:999px;text-align:center;white-space:nowrap;overflow:visible}
   .nav-btn .pill{display:none}
-  body{padding-bottom:190px}
+  body{padding-bottom:84px}
+  .sidebar .nav-btn{display:none}
+  .sidebar .nav-btn[data-view="home"],.sidebar .nav-btn[data-view="render"],.sidebar .nav-btn[data-view="channel"],.sidebar .nav-btn[data-view="vault"],.sidebar #navMoreBtn{display:flex}
+  .sidebar.nav-open .nav-btn{display:flex}
 }
 video{border-radius:16px;max-width:100%} .card video{width:100%;max-width:480px} select{border-radius:999px} .btn{border-radius:999px}
 h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacing:.04em} .card{border-radius:20px} .grid2{gap:12px} details.card summary{cursor:pointer;font-weight:800;list-style:none} details.card summary::-webkit-details-marker{display:none} .card{background:linear-gradient(180deg,rgba(56,189,248,.06),transparent)} </style>
@@ -453,6 +456,7 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
         <button class="nav-btn" data-view="account" onclick="switchView('account')">👤 Akun &amp; Token</button>
         <button class="nav-btn" data-view="help" onclick="switchView('help')">📖 Pusat Bantuan</button>
         <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙ Pengaturan</button>
+        <button class="nav-btn" id="navMoreBtn" onclick="document.getElementById('sidebar').classList.toggle('nav-open')">☰ Lainnya</button>
       </div>
 
       <div class="sidebar-foot">
