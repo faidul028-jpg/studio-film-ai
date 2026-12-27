@@ -4880,7 +4880,7 @@ function renderGenVideo() {
         <div class="card sub">
           <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
           ${dzHtml('genRefInput','video/*',false,"genState.refVideo=this.files[0]||null;genState.refVideoUrl=genState.refVideo?URL.createObjectURL(genState.refVideo):'';renderGenVideo()",'🎬','Klik atau seret video contoh ke sini','MP4 / MOV / WEBM')}
-          ${genState.refVideoUrl ? `<video src="${genState.refVideoUrl}" controls style="max-width:260px;border-radius:12px;margin-top:10px"></video><span class="status-txt">${esc(genState.refVideo.name)}</span>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
+          ${genState.refVideoUrl ? `<div style="text-align:center;margin-top:10px"><video src="${genState.refVideoUrl}" controls playsinline style="width:100%;max-width:340px;border-radius:16px"></video><div class="status-txt">✅ ${esc(genState.refVideo.name)}</div><button class="btn" style="border-radius:999px" onclick="genState.refVideo=null;genState.refVideoUrl='';renderGenVideo()">✕ Hapus Video</button></div>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
         </div>
         <div class="card sub">
           <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
