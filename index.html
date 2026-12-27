@@ -1261,6 +1261,7 @@ function persistAll() {
   }
   updateNavCounts();
   scheduleCloudSave();
+  scheduleServerSave();
 }
 let cloudSaveTimer=null, cloudSaving=false;
 function scheduleCloudSave(){
@@ -5525,6 +5526,27 @@ async function adminAddTokens(){
 }
 async function loadAccountHistory(){ const el=document.getElementById('accHistory'); if(!el) return; try{ const j=await serverCall('/api/history',null,'GET'); const h=j.history||[]; el.innerHTML=h.length?h.map(r=>'<p class="status-txt" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0"><span>'+(r.durasi?('🎬 Video '+r.durasi+' detik'):'🖼 Foto / cerita')+' · '+esc(String(r.created_at||'').slice(0,16).replace('T',' '))+'</span><b>-'+r.biaya+' credit</b></p>').join(''):'<p class="status-txt">Belum ada pemakaian.</p>'; }catch(e){ el.innerHTML='<p class="status-txt">Riwayat belum bisa dimuat.</p>'; } }
 
+
+let serverSaveTimer=null;
+function scheduleServerSave(){ clearTimeout(serverSaveTimer); serverSaveTimer=setTimeout(serverSave,5000); }
+async function serverSave(){ const sess=(typeof accountSession==='function')?accountSession():null; if(!sess) return;
+  try{ const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
+    const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
+    Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
+    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData,usageLog:localStorage.getItem('usageLog')});
+    await fetch(serverBase()+'/api/files/upload?name=proyek-backup.json',{method:'POST',headers:{Authorization:'Bearer '+sess.token,'Content-Type':'application/json'},body:payload});
+  }catch{} }
+async function serverRestore(){ const sess=accountSession(); if(!sess) return showToast('Masuk dulu.','warn');
+  if(!confirm('Ambil data proyek dari server? Data di perangkat ini akan diganti.')) return;
+  try{ const r=await fetch(serverBase()+'/api/files/get?name=proyek-backup.json',{headers:{Authorization:'Bearer '+sess.token}});
+    if(!r.ok) return showToast('Belum ada backup di server.','warn');
+    const d=await r.json();
+    if(d.projects) projects=d.projects; if(d.catProjects) catProjects=d.catProjects; if(d.customSpaces) customSpaces=d.customSpaces; if(d.vault) vault=d.vault;
+    if(d.channelData){ if(d.channelData.state) localStorage.setItem('channelState',d.channelData.state);
+      Object.keys(d.channelData.rules||{}).forEach(id=>{ if(d.channelData.rules[id]) localStorage.setItem('channelRules_'+id,d.channelData.rules[id]); if(d.channelData.history[id]) localStorage.setItem('channelHistory_'+id,d.channelData.history[id]); }); }
+    persistAll(); showToast('Data dari server dimuat ✓','good'); setTimeout(()=>location.reload(),800);
+  }catch(e){ showToast('Gagal memuat: '+e.message,'warn'); } }
+
 async function cloudList(){ const el=document.getElementById('cloudFiles'); if(!el) return;
   try{ const j=await serverCall('/api/files'); const mb=(j.totalSize/1048576).toFixed(1);
     el.innerHTML='<p class="status-txt">Terpakai '+mb+' MB dari 10 GB gratis.</p>'+(j.files.length?j.files.map(f=>'<p class="status-txt" style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0"><span>'+esc(f.name)+'<br><small>'+(f.size/1048576).toFixed(2)+' MB</small></span><span><button class="btn small" onclick="cloudDownload(\''+esc(f.name)+'\')">⬇</button> <button class="btn small" onclick="cloudDelete(\''+esc(f.name)+'\')">🗑</button></span></p>').join(''):'<p class="status-txt">Belum ada file di server.</p>');
@@ -5557,7 +5579,7 @@ function renderAccount(){ setTimeout(cloudList,400); setTimeout(loadAccountHisto
         <hr style="margin:16px 0;opacity:.25">
         <h4>☁️ File Saya di Server</h4>
         <p class="status-txt">Simpan video, foto, dan proyek Bang di server, bisa dibuka dari HP dan PC.</p>
-        <label class="btn primary" style="border-radius:999px;cursor:pointer">⬆ Upload File<input type="file" multiple accept="image/*,video/*,.mp4,.mov,.webm,.png,.jpg,.jpeg,.webp,.json,.txt" style="display:none" onchange="cloudUpload(this)"></label>
+        <button class="btn" style="border-radius:999px" onclick="serverRestore()">☁️ Ambil Data Proyek dari Server</button> <label class="btn primary" style="border-radius:999px;cursor:pointer">⬆ Upload File<input type="file" multiple accept="image/*,video/*,.mp4,.mov,.webm,.png,.jpg,.jpeg,.webp,.json,.txt" style="display:none" onchange="cloudUpload(this)"></label>
         <div id="cloudFiles" class="mt-8"><p class="status-txt">Memuat file...</p></div>
         <hr style="margin:16px 0;opacity:.25">
         <h4>🧾 Riwayat Pemakaian</h4>
