@@ -1264,11 +1264,7 @@ function persistAll() {
   scheduleServerSave();
 }
 let cloudSaveTimer=null, cloudSaving=false;
-function scheduleCloudSave(){
-  if(!settings.cloudToken || !settings.cloudGistId) return;
-  clearTimeout(cloudSaveTimer);
-  cloudSaveTimer=setTimeout(()=>cloudSave(true),4000);
-}
+function scheduleCloudSave(){}
 async function shrinkImage(dataUrl,max=512){
   return new Promise(res=>{ const img=new Image(); setTimeout(()=>res(null),8000); img.onload=()=>{ const sc=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.72)); }; img.onerror=()=>res(null); img.src=dataUrl; });
 }
@@ -5703,18 +5699,6 @@ function renderSettings() {
       <label>🧠 Otak AI Global (Gaya Channel Pribadi — Dibaca oleh Semua Fitur AI)</label>
       <textarea id="setBrain" placeholder="Contoh: Fokus drama realistis Indonesia yang relatable, kamera dinamis tidak kaku, plot twist kuat di akhir, dialog alami sehari-hari...">${esc(settings.globalBrain)}</textarea>
 
-      <section class="card sub mt-12"><h4>☁ Auto-Save Awan (PC &amp; HP menyatu)</h4>
-        <p class="status-txt">Data proyek, karakter, dan pengaturan otomatis tersimpan ke ruang pribadi GitHub Bang setiap ada perubahan. Buka di browser atau HP lain, isi token yang sama dan ID awan yang sama, lalu klik Muat dari Awan. Gambar karakter besar tetap di perangkat, gunakan Backup JSON untuk memindahkannya.</p>
-        <label>Token GitHub (khusus gist, jangan dibagikan)</label>
-        <input type="password" id="cloudToken" value="${esc(settings.cloudToken||'')}" placeholder="github_pat_..." onchange="settings.cloudToken=this.value.trim();persistAll()" />
-        <label>ID Awan (terisi otomatis setelah simpan pertama)</label>
-        <input id="cloudGistId" value="${esc(settings.cloudGistId||'')}" placeholder="otomatis" onchange="settings.cloudGistId=this.value.trim();persistAll()" />
-        <div class="row mt-8">
-          <button class="btn small good" onclick="settings.cloudToken=$('cloudToken').value.trim();settings.cloudGistId=$('cloudGistId').value.trim();cloudSave(false).then(()=>renderSettings())">☁ Simpan ke Awan Sekarang</button>
-          <button class="btn small" onclick="settings.cloudToken=$('cloudToken').value.trim();settings.cloudGistId=$('cloudGistId').value.trim();cloudLoad()">⬇ Muat dari Awan</button>
-        </div>
-        <span class="status-txt">${settings.cloudSavedAt ? 'Terakhir tersimpan: '+new Date(settings.cloudSavedAt).toLocaleString('id-ID') : 'Belum pernah tersimpan ke awan.'}</span>
-      </section>
       <div class="row mt-12">
         <button class="btn small" onclick="exportBackupJSON()">⬇ Backup Semua Data (.JSON)</button>
         <button class="btn small" onclick="$('restoreJsonInput').click()">📤 Pulihkan Backup (.JSON)</button>
