@@ -5533,7 +5533,9 @@ async function serverSave(){ const sess=(typeof accountSession==='function')?acc
   try{ const prefs={...settings}; delete prefs.cloudToken; delete prefs.apiKeysText; delete prefs.kieApiKey; delete prefs.apimartApiKey;
     const channelData={rules:{},history:{},state:localStorage.getItem('channelState')};
     Object.keys(CHANNELS||{}).forEach(id=>{ channelData.rules[id]=localStorage.getItem('channelRules_'+id); channelData.history[id]=localStorage.getItem('channelHistory_'+id); });
-    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData,usageLog:localStorage.getItem('usageLog')});
+    await ImageStore.loadAll(); const vaultImages={};
+    await Promise.all((vault.actors||[]).map(async a=>{ const im=previewImages['vault_actor_'+a.id]; if(im) vaultImages[a.id]=im.length<400000?im:(await shrinkImage(im,768))||im; }));
+    const payload=JSON.stringify({savedAt:Date.now(),settings:prefs,projects,catProjects,customSpaces,vault,channelData,vaultImages,usageLog:localStorage.getItem('usageLog')});
     await fetch(serverBase()+'/api/files/upload?name=proyek-backup.json',{method:'POST',headers:{Authorization:'Bearer '+sess.token,'Content-Type':'application/json'},body:payload});
   }catch{} }
 async function serverRestore(){ const sess=accountSession(); if(!sess) return showToast('Masuk dulu.','warn');
@@ -5544,6 +5546,7 @@ async function serverRestore(){ const sess=accountSession(); if(!sess) return sh
     if(d.projects) projects=d.projects; if(d.catProjects) catProjects=d.catProjects; if(d.customSpaces) customSpaces=d.customSpaces; if(d.vault) vault=d.vault;
     if(d.channelData){ if(d.channelData.state) localStorage.setItem('channelState',d.channelData.state);
       Object.keys(d.channelData.rules||{}).forEach(id=>{ if(d.channelData.rules[id]) localStorage.setItem('channelRules_'+id,d.channelData.rules[id]); if(d.channelData.history[id]) localStorage.setItem('channelHistory_'+id,d.channelData.history[id]); }); }
+    if(d.vaultImages){ for(const [id,im] of Object.entries(d.vaultImages)){ previewImages['vault_actor_'+id]=im; try{ await ImageStore.set('vault_actor_'+id,im); }catch{} } }
     persistAll(); showToast('Data dari server dimuat ✓','good'); setTimeout(()=>location.reload(),800);
   }catch(e){ showToast('Gagal memuat: '+e.message,'warn'); } }
 
