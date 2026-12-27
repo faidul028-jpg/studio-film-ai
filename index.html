@@ -475,8 +475,6 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
         </div>
         <div class="topbar-right">
           <span id="modelTopBadge" class="meta pink">⚡ Gemini 3 Flash</span>
-          <span id="monetBadge" class="meta good">🛡 Aman untuk Iklan</span>
-          <button id="pwaInstallBtn" class="btn xs good" onclick="triggerPWAInstall()">📲 Install</button>
         </div>
       </header>
 
@@ -2131,7 +2129,6 @@ function renderHome() {
         <button class="btn" onclick="document.getElementById('agentChatInput')?.focus();document.getElementById('agentChatInput')?.scrollIntoView({behavior:'smooth',block:'center'})">🤖 Ngobrol dengan Agen</button>
         <button class="btn" onclick="switchView('projects')">📂 Proyek Saya</button>
       </div>
-      <p class="status-txt mt-12" style="text-align:center">Alurnya selalu sama: <b>1 Tulis Ide → 2 AI Buat Cerita → 3 Klik Buat Videonya → 4 Unduh &amp; Upload</b></p>
       <section class="card sub mt-18" style="text-align:left"><h3>⚡ Mode Cepat Satu Klik</h3>
       <p class="status-txt">Tulis ide satu kalimat, pilih durasi dan model, klik Buat. Agen menulis prompt gaya real lalu render. Tanpa tahapan.</p>
       <label>Karakter (dari Bank Aktor, boleh pilih beberapa)</label>
@@ -2161,41 +2158,7 @@ function renderHome() {
       </div>
     ` : ''}
 
-    <div class="grid-4 mt-12">
-      <div class="card sub">
-        <div class="card-kicker">Drama Manusia</div>
-        <h3>${projects.length} Proyek</h3>
-        <span class="status-txt">7 Tahap + Audit AI</span>
-      </div>
-      <div class="card sub">
-        <div class="card-kicker">Drama Hewan</div>
-        <h3>${catProjects.length} Proyek</h3>
-        <span class="status-txt">Ruang Terpisah 8 Tahap</span>
-      </div>
-      <div class="card sub">
-        <div class="card-kicker">Bank Aset Serial</div>
-        <h3>${vault.actors.length} Aktor · ${vault.locations.length} Lokasi</h3>
-        <span class="status-txt">Generator Profil &amp; Wajah AI</span>
-      </div>
-      <div class="card sub">
-        <div class="card-kicker">Ruang Konten Lain</div>
-        <h3>${customSpaces.length} Workspace</h3>
-        <span class="status-txt">Renovasi ASMR, Sejarah, UGC</span>
-      </div>
-    </div>
-
-    <div class="grid-2 mt-12">
-      <div class="card mode-card" onclick="createHumanProject('director')">
-        <div class="card-kicker">Paling Populer</div>
-        <h3>🎬 Mode Sutradara Pro (9:16)</h3>
-        <p class="status-txt">Kontrol penuh 1–20 klip vertikal untuk Muse, Google Flow (Veo 3.1), Omni Flash, Dola AI, Kling &amp; Seedance lengkap dengan 13 genre.</p>
-      </div>
-      <div class="card mode-card" onclick="createHumanProject('longform')">
-        <div class="card-kicker">CPM Tinggi YouTube</div>
-        <h3>🎥 Video Panjang (16:9)</h3>
-        <p class="status-txt">Format layar lebar hingga 20 Klip (2–5 menit) dengan jembatan kontinuitas ganda antar klip agar kamera tidak loncat.</p>
-      </div>
-    </div>
+    <section class="card sub mt-12"><h3>🖼 Hasil Terakhir</h3><div class="mt-8">${galleryHtml()}</div></section>
   `;
 }
 
