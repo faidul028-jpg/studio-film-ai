@@ -56,6 +56,35 @@ export default {
     if (req.method === 'OPTIONS') return json({ ok: true });
     const url = new URL(req.url);
     const path = url.pathname;
+    if (path.startsWith('/api/files')) {
+      const session = await readSession(env, req);
+      if (!session) return err('Silakan masuk dulu.', 401);
+      if (!env.FILES) return err('Gudang file belum dipasang.', 501);
+      const prefix = 'user-' + session.id + '/';
+      if (path === '/api/files' && req.method === 'GET') {
+        const list = await env.FILES.list({ prefix });
+        const files = list.objects.map(o => ({ name: o.key.slice(prefix.length), size: o.size, uploaded: o.uploaded }));
+        return json({ ok: true, files, totalSize: files.reduce((a,f)=>a+f.size,0) });
+      }
+      if (path === '/api/files/upload' && req.method === 'POST') {
+        const name = (url.searchParams.get('name') || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+        await env.FILES.put(prefix + name, req.body, { httpMetadata: { contentType: req.headers.get('Content-Type') || 'application/octet-stream' } });
+        return json({ ok: true, name });
+      }
+      if (path === '/api/files/get' && req.method === 'GET') {
+        const name = (url.searchParams.get('name') || '').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const obj = await env.FILES.get(prefix + name);
+        if (!obj) return err('File tidak ditemukan.', 404);
+        return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' } });
+      }
+      if (path === '/api/files/delete' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const name = String(b.name || '').replace(/[^a-zA-Z0-9._-]/g, '_');
+        await env.FILES.delete(prefix + name);
+        return json({ ok: true });
+      }
+      return err('Tidak dikenal.', 404);
+    }
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
 
     // --- Daftar akun pembeli ---
