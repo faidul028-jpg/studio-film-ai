@@ -5490,7 +5490,6 @@ function renderAccount(){
       ${u ? `
         <p class="status-txt" style="font-size:15px">Masuk sebagai <b>${esc(u.email)}</b>${u.role==='owner'?' (pemilik)':''}</p>
         <p style="font-size:26px;font-weight:800;margin:8px 0">🪙 ${Number(u.tokens||0).toLocaleString('id-ID')} credit</p>
-        <p class="status-txt">Video 10 detik = 60 credit · 15 detik = 90 credit · 30 detik = 180 credit. Render gagal dari sistem, credit kembali otomatis.</p>
         <div class="row mt-8" style="gap:8px;flex-wrap:wrap">
           <button class="btn small" onclick="accountRefresh()">↻ Perbarui Saldo</button>
           <button class="btn small" onclick="accountLogout()">Keluar</button>
