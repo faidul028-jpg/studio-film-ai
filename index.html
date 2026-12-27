@@ -1516,13 +1516,15 @@ async function callGeminiText({ prompt, system = '', inlineParts = [], jsonMode 
   throw new Error(lastErr);
 }
 
-async function callKieImage(model, prompt, aspect) {
+async function callKieImage(model, prompt, aspect, refDataUrls = []) {
   const key = (settings.kieApiKey || '').trim();
   if (!key) throw new Error('Isi dulu kie.ai API Key di ⚙ Pengaturan untuk model gambar kie.ai.');
+  let refUrls = [];
+  for (const d of (refDataUrls || []).slice(0, 10)) { try { const blob = await (await fetch(d)).blob(); refUrls.push(await kieUploadFile(new File([blob], 'referensi.jpg', { type: blob.type || 'image/jpeg' }))); } catch {} }
   const res = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.', aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}) } })
+    body: JSON.stringify({ model, input: { prompt: prompt + '\nAspect ratio: ' + aspect + '. Photorealistic, strictly no watermark or unwanted text.' + (refUrls.length ? ' Keep the exact same character from @Image1: same face, same clothes, same body.' : ''), aspect_ratio: aspect, ...(model.includes('seedream')?{quality:'basic'}:{}), ...(refUrls.length ? (model.startsWith('muse/') ? { images: refUrls } : { image_urls: refUrls }) : {}) } })
   });
   const data = await res.json().catch(() => ({}));
   const taskId = data?.data?.taskId;
@@ -1545,7 +1547,7 @@ async function callKieImage(model, prompt, aspect) {
 async function callGeminiImage({ prompt, refDataUrls = [], aspect = '9:16', naturalWorkFrame = false }) {
   const imgChoice = settings.imageProvider || 'gemini';
   if (imgChoice.startsWith('kie:')) {
-    return callKieImage(imgChoice.slice(4), prompt, aspect);
+    return callKieImage(imgChoice.slice(4), prompt, aspect, refDataUrls);
   }
   if (imgChoice.startsWith('apimart:')) {
     const ak=(settings.apimartApiKey||'').trim();
@@ -4631,7 +4633,7 @@ function renderRenderPage(){
   <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderVideo(this)">🎬 Generate · ${modelCostText(cfg,renderState.dur)}</button>
   `:`
   <div class="grid2 mt-12"><div><label>📐 Rasio Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgRatio=this.value;renderRenderPage()">${['9:16','16:9','1:1'].map(r=>`<option ${renderState.imgRatio===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
-  <div class="mt-12"><label>🤖 Model Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgModel=this.value;renderRenderPage()">${[['gemini','Gemini (key Gemini)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar']].map(([id,label])=>`<option value="${id}" ${(renderState.imgModel||settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}</select></div>
+  <div class="mt-12"><label>🤖 Model Foto</label><select style="border-radius:999px;padding:14px;font-size:16px" onchange="renderState.imgModel=this.value;renderRenderPage()">${[['gemini','Gemini (key Gemini)'],['kie:muse/image-2-0','Muse Image 2.0 · kie.ai — US$0,005/gambar'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar']].map(([id,label])=>`<option value="${id}" ${(renderState.imgModel||settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}</select></div>
   <button class="btn good mt-12" style="width:100%;font-size:18px;padding:16px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" onclick="doRenderFoto(this)">🖼 Generate Foto</button>
   `}
   <p class="status-txt mt-12" id="renderStatus">${esc(renderState.status)}</p>
@@ -5832,7 +5834,7 @@ function textSettingsHTML() {
   <details class="card sub mt-12" open><summary>🖼 3 · Model Gambar</summary>
     <label for="imageProviderChoice">Model untuk membuat gambar karakter &amp; storyboard</label>
     <select id="imageProviderChoice">
-      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
+      ${[['gemini','Gemini (key Gemini di bawah)'],['kie:muse/image-2-0','Muse Image 2.0 · kie.ai — US$0,005/gambar'],['kie:nano-banana-3','Nano Banana 3 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-2-1','Nano Banana 2.1 · kie.ai — US$0,02/gambar 1K'],['kie:nano-banana-pro','Nano Banana Pro · kie.ai — US$0,09/gambar 1K'],['kie:gpt-image-2-text-to-image','GPT Image 2 · kie.ai — harga token'],['kie:seedream/5-pro-text-to-image','Seedream 5 Pro · kie.ai — ±US$0,036/gambar'],['apimart:gpt-image-2-ext','GPT Image 2 · APIMart — US$0,0085/gambar'],].map(([id,label])=>`<option value="${id}" ${(settings.imageProvider||'gemini')===id?'selected':''}>${label}</option>`).join('')}
     </select>
     <p class="status-txt">Model kie.ai memakai saldo kie.ai yang sama. Kalau gambar memakai foto referensi karakter, tool otomatis memakai Gemini (kie.ai butuh URL publik untuk referensi).</p></details>
   <details class="card sub mt-12" open><summary>🤖 4 · Agen Chat</summary><p class="status-txt">Agen Chat sekarang ada di Beranda, biar enak ngobrol. Otaknya tetap AI penulis bagian 1, render memakai model video bagian 2.</p></details>`;
