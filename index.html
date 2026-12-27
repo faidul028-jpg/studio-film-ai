@@ -4885,12 +4885,8 @@ function renderGenVideo() {
         <div class="card sub">
           <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
           ${dzHtml('genPhotoInput','image/*',true,'handleGenPhotos(event)','🖼','Klik atau seret foto ke sini','Bisa banyak foto sekaligus')}
-          <div class="row mt-8">${genState.photos.map((ph,i)=>`<span class="ref-chip"><img src="${ph.url}" /><span>${esc(ph.name)}</span><button onclick="genState.photos.splice(${i},1);renderGenVideo()" style="background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer">✕</button></span>`).join('')}</div>
-          <span class="status-txt">Bisa banyak foto. Atau pilih karakter Bank Aktor:</span>
-          <select onchange="addGenVaultPhoto(this.value); this.value=''">
-            <option value="">+ Ambil dari Bank Aktor...</option>
-            ${vault.actors.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}
-          </select>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">${genState.photos.map((ph,i)=>`<span style="position:relative;text-align:center"><img src="${ph.url}" style="width:110px;height:110px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(ph.name)}</small><button onclick="genState.photos.splice(${i},1);renderGenVideo()" style="position:absolute;top:-8px;right:-8px;background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer">✕</button></span>`).join('')}</div>
+          <div class="mt-8"><b>🎭 Ambil dari Bank Aktor &amp; Lokasi</b><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${[...vault.actors.map(a=>({id:a.id,name:a.name,img:a.img})),...vault.locations.map(l=>({id:l.id,name:l.name,img:l.img}))].filter(x=>x.img).map(x=>`<span style="text-align:center;cursor:pointer" onclick="addGenVaultPhoto('${x.id}')"><img src="${x.img}" style="width:84px;height:84px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(x.name)}</small></span>`).join('') || '<span class="status-txt">Bank kosong</span>'}</div></div>
         </div>
       </div>
       <label>Mode</label>
