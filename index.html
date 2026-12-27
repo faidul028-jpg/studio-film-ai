@@ -3631,6 +3631,23 @@ function pickKieModel(duration, defaultId){
 }
 async function kieCreateAndPoll(prompt, duration, ratio, engineId, onState, opts) {
   prompt = prompt + directorSuffix();
+  // Pembeli (bukan pemilik) render lewat server pakai token, key tidak pernah di browser.
+  const _sess = (typeof accountSession === 'function') ? accountSession() : null;
+  if (_sess && _sess.user && _sess.user.role !== 'owner') {
+    const dur = Math.max(5, Math.min(30, Math.round(Number(duration) || 15)));
+    const biaya = dur * 6;
+    if (!confirm('Render memakai ' + biaya + ' token (' + dur + ' detik). Saldo kamu ' + Number(_sess.user.tokens || 0).toLocaleString('id-ID') + ' token. Lanjut?')) throw new Error('Dibatalkan, token aman.');
+    const cfgB = KIE_MODELS[engineId] || KIE_MODELS.muse;
+    const start = await serverCall('/api/render', { prompt, duration: dur, ratio: ratio || '9:16', model: cfgB.provider === 'apimart' ? 'muse-video-2' : cfgB.model, imageUrls: opts?.extra?.imageUrls || undefined });
+    if (onState) onState(start.taskId);
+    for (let i = 0; i < 200; i++) {
+      await new Promise(r => setTimeout(r, 6000));
+      const st = await serverCall('/api/render/status?taskId=' + encodeURIComponent(start.taskId));
+      if (st.videoUrl) { try { accountRefresh(); } catch {} return { url: st.videoUrl, taskId: start.taskId }; }
+      if (st.state === 'fail' || st.state === 'failed') throw new Error('Render gagal, token sudah dikembalikan.');
+    }
+    throw new Error('Render terlalu lama, cek lagi nanti.');
+  }
   const key = (settings.kieApiKey || '').trim();
   if (!key) throw new Error('Isi kie.ai API Key di ⚙ Pengaturan dulu, lalu Simpan.');
   if (!opts?.skipPicker) { const picked = await pickKieModel(duration, KIE_MODELS[engineId] ? engineId : 'muse');
