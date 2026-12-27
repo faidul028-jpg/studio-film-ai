@@ -4761,8 +4761,8 @@ function renderAnalyzer() {
 }
 
 let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '', mode: 'motion' };
-try { const savedGen = JSON.parse(localStorage.getItem('studio_gen_history') || '{}'); genState = { ...genState, ...savedGen, refVideo: null, photos: [] }; } catch {}
-function saveGenHistory(){ try{ const {refVideo, photos, ...rest} = genState; localStorage.setItem('studio_gen_history', JSON.stringify(rest)); }catch{} }
+try { const savedGen = JSON.parse(localStorage.getItem('studio_gen_history') || '{}'); genState = { ...genState, ...savedGen, refVideo: null }; } catch {}
+function saveGenHistory(){ try{ const {refVideo, refVideoUrl, ...rest} = genState; localStorage.setItem('studio_gen_history', JSON.stringify(rest)); }catch{} }
 
 /* ===== Studio Video Pro: buat video sesuai keahlian model ===== */
 let vpState = { job:'cerita', model:'muse', res:'720p', dur:15, ratio:'9:16', sound:'ya', idea:'', prompt:'', resultUrl:'', imageUrl:'', videoUrl:'' };
@@ -4885,7 +4885,7 @@ function renderGenVideo() {
         <div class="card sub">
           <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
           ${dzHtml('genPhotoInput','image/*',true,'handleGenPhotos(event)','🖼','Klik atau seret foto ke sini','Bisa banyak foto sekaligus')}
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">${genState.photos.map((ph,i)=>`<span style="position:relative;text-align:center"><img src="${ph.url}" style="width:110px;height:110px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(ph.name)}</small><button onclick="genState.photos.splice(${i},1);renderGenVideo()" style="position:absolute;top:-8px;right:-8px;background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer">✕</button></span>`).join('')}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">${genState.photos.map((ph,i)=>`<span style="position:relative;text-align:center"><img src="${ph.url}" style="width:110px;height:110px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(ph.name)}</small><button onclick="genState.photos.splice(${i},1);saveGenHistory();renderGenVideo()" style="position:absolute;top:-8px;right:-8px;background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer">✕</button></span>`).join('')}</div>
           <div class="mt-8"><b>🎭 Ambil dari Bank Aktor &amp; Lokasi</b><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${[...vault.actors.map(a=>({id:a.id,name:a.name,img:a.img})),...vault.locations.map(l=>({id:l.id,name:l.name,img:l.img}))].filter(x=>x.img).map(x=>`<span style="text-align:center;cursor:pointer" onclick="addGenVaultPhoto('${x.id}')"><img src="${x.img}" style="width:84px;height:84px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(x.name)}</small></span>`).join('') || '<span class="status-txt">Bank kosong</span>'}</div></div>
         </div>
       </div>
@@ -4922,14 +4922,14 @@ async function handleGenPhotos(ev) {
     const url = await readFileAsDataURL(f);
     genState.photos.push({ name: f.name, url });
   }
-  renderGenVideo();
+  saveGenHistory(); renderGenVideo();
 }
 function addGenVaultPhoto(id) {
   const a = vault.actors.find(x => x.id === id);
   if (!a) return;
   const img = previewImages[`vault_actor_${a.id}`];
   genState.photos.push({ name: a.name, url: img || '', desc: [a.name, a.ageGender, a.faceHair, a.clothing, a.role, a.distinctive].filter(Boolean).join('; ') });
-  renderGenVideo();
+  saveGenHistory(); renderGenVideo();
 }
 async function generateRefVideo(btn) {
   genState.prompt = $('genPrompt')?.value || genState.prompt;
