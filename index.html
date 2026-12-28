@@ -519,6 +519,17 @@ html,body{background:#020b18}
 .mini-card{box-shadow:0 6px 0 rgba(0,0,0,.45),0 0 22px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.45)}
 .mini-card .mc-icon{font-size:52px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .mini-card .mc-title{font-size:15px;white-space:nowrap}
+
+/* Halaman Edit Video seperti contoh */
+.mode-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:rgba(13,33,56,.8);border:1px solid rgba(125,211,252,.35);border-radius:18px;padding:4px;margin:14px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.mode-seg .btn{border-radius:14px;padding:12px 4px;font-size:14.5px;box-shadow:none;background:transparent;border:none;color:#bcd9f5}
+.mode-seg .btn.primary{background:linear-gradient(180deg,#38bdf8,#1d4ed8);color:#fff;box-shadow:0 4px 0 #123a7a,0 0 18px rgba(56,189,248,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+.step-label{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;color:#fff;margin:6px 0 10px}
+.step-num{width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#38bdf8,#1d4ed8);display:inline-flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 14px rgba(56,189,248,.6),inset 0 1px 0 rgba(255,255,255,.55);flex:0 0 auto}
+.bank-row{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 10px}
+.bank-row>span{flex:0 0 auto}
+.bank-row img{border:2px solid rgba(125,211,252,.35);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.dropzone{border-color:rgba(56,189,248,.6);background:linear-gradient(180deg,rgba(56,189,248,.12),rgba(13,33,56,.6));box-shadow:0 0 20px rgba(56,189,248,.25),inset 0 1px 0 rgba(255,255,255,.3)}
 </style>
 </head>
 <body>
@@ -4917,34 +4928,33 @@ async function vpCreate(btn){
 function renderGenVideo() { restoreRefVideo();
   $('appContent').innerHTML = `
     <div class="card">
-      <div class="card-kicker">Satu Video Contoh Jadi Video Baru</div>
-      <h3>🎥 Object Swap & Motion Control</h3>
-      <p class="status-txt">Upload video, pilih karakter dari Bank Aktor, lalu tulis mau diganti apa. <b>Edit Video Langsung</b> mengedit video itu sendiri seperti karyawan Muse: pemeran, lokasi, dan suara bisa diganti, gerakan dan urutan adegan dipertahankan.</p>
+      <div class="card-kicker">✨ Tool AI Video</div>
+      <h3 style="font-size:32px">Edit Video <span style="color:#38bdf8">Langsung</span></h3>
+      <p class="status-txt">Ganti pemeran, lokasi, dan suara video Bang. Gerakan dan urutan adegan dipertahankan.</p>
       <div class="grid-2 mt-12">
         <div class="card sub">
-          <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
+          <div class="step-label"><span class="step-num">1</span> Upload Video</div>
           ${dzHtml('genRefInput','video/*',false,"handleRefVideo(this.files[0])",'🎬','Klik atau seret video contoh ke sini','MP4 / MOV / WEBM')}
           ${genState.refVideoUrl ? `<div style="text-align:center;margin-top:10px"><video src="${genState.refVideoUrl}" controls playsinline style="width:100%;max-width:340px;border-radius:16px"></video><div class="status-txt">✅ ${esc(genState.refVideo.name)}</div><button class="btn" style="border-radius:999px" onclick="genState.refVideo=null;genState.refVideoUrl='';idbDel('refVideo');renderGenVideo()">✕ Hapus Video</button></div>` : '<span class="status-txt">Opsional. Kosongkan kalau hanya dari foto + perintah.</span>'}
         </div>
         <div class="card sub">
-          <label>2 · Foto Karakter / Objek (pemeran pengganti)</label>
+          <div class="step-label"><span class="step-num">2</span> Pilih Karakter</div>
           ${dzHtml('genPhotoInput','image/*',true,'handleGenPhotos(event)','🖼','Klik atau seret foto ke sini','Bisa banyak foto sekaligus')}
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">${genState.photos.map((ph,i)=>`<span style="position:relative;text-align:center"><img src="${ph.url}" style="width:110px;height:110px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(ph.name)}</small><button onclick="genState.photos.splice(${i},1);saveGenHistory();renderGenVideo()" style="position:absolute;top:-8px;right:-8px;background:#7f1d1d;color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer">✕</button></span>`).join('')}</div>
-          <div class="mt-8"><b>🎭 Ambil dari Bank Aktor &amp; Lokasi</b><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${[...vault.actors.map(a=>({id:a.id,name:a.name,img:previewImages['vault_actor_'+a.id]})),...vault.locations.map(l=>({id:l.id,name:l.name,img:previewImages['vault_loc_'+l.id]}))].filter(x=>x.img).map(x=>`<span style="text-align:center;cursor:pointer" onclick="addGenVaultPhoto('${x.id}')"><img src="${x.img}" style="width:84px;height:84px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(x.name)}</small></span>`).join('') || '<span class="status-txt">Bank kosong</span>'}</div></div>
+          <div class="mt-8"><b>🎭 Ambil dari Bank Aktor &amp; Lokasi</b><div class="bank-row">${[...vault.actors.map(a=>({id:a.id,name:a.name,img:previewImages['vault_actor_'+a.id]})),...vault.locations.map(l=>({id:l.id,name:l.name,img:previewImages['vault_loc_'+l.id]}))].filter(x=>x.img).map(x=>`<span style="text-align:center;cursor:pointer" onclick="addGenVaultPhoto('${x.id}')"><img src="${x.img}" style="width:84px;height:84px;object-fit:cover;border-radius:14px;display:block" /><small>${esc(x.name)}</small></span>`).join('') || '<span class="status-txt">Bank kosong</span>'}</div></div>
         </div>
       </div>
-      <label>Mode</label>
-      <div class="row" style="gap:10px;flex-wrap:wrap">
-        <button class="btn ${genState.mode==='edit'?'primary':''}" onclick="genState.mode='edit';saveGenHistory();renderGenVideo()">✂️ Edit Video Langsung (Muse) — ganti pemeran, lokasi, suara</button>
-        <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';saveGenHistory();renderGenVideo()">🔁 Object Swap — ganti pemeran/objek saja</button>
-        <button class="btn ${genState.mode==='motion'?'primary':''}" onclick="genState.mode='motion';saveGenHistory();renderGenVideo()">🏃 Motion Control — tiru gerakan video contoh</button>
+      <div class="mode-seg">
+        <button class="btn ${genState.mode==='edit'?'primary':''}" onclick="genState.mode='edit';saveGenHistory();renderGenVideo()">✂️ Edit</button>
+        <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';saveGenHistory();renderGenVideo()">🔁 Object Swap</button>
+        <button class="btn ${genState.mode==='motion'?'primary':''}" onclick="genState.mode='motion';saveGenHistory();renderGenVideo()">🏃 Motion Control</button>
       </div>
       <span class="status-txt">${genState.mode==='edit' ? 'Video diedit langsung oleh Muse Video 2: gerakan, urutan kejadian, dan kamera dipertahankan. Tulis yang mau diganti, misalnya pemeran jadi karakter di foto, lokasi jadi teras rumah Indonesia, suara Pakde laki-laki tua Indonesia. Maksimal 30 detik, biaya 6 kredit/detik.' : genState.mode==='motion' ? 'Gerakan, urutan adegan, dan timing video contoh ditiru. Pemeran dan latar mengikuti karakter & perintah Bang.' : 'Video contoh dipertahankan semirip mungkin: latar, kamera, cahaya, dan adegan sama. Hanya pemeran/benda yang diganti karakter Bang.'}</span>
       <div class="status-txt mt-8">${genState.refVideo?'✅ Video referensi ada':'⚠️ Upload video referensi dulu'} · ${genState.photos.length?'✅ '+genState.photos.length+' foto karakter':'Foto karakter opsional, pilih dari Bank Aktor bila pemeran diganti'} · ${(genState.prompt||'').trim()?'✅ Perintah ada':'⚠️ Tulis perintah editnya'}</div>
       <div class="grid-2 mt-8">
         <div><label>👄 Lip-Sync / Dialog</label><input placeholder="Kalimat yang diucapkan karakter, kosongkan bila tidak" onchange="genState.lipsync=this.value" value="${esc(genState.lipsync||'')}" /></div>
       </div>
-      <label>3 · Perintah (prompt)</label>
+      <div class="step-label"><span class="step-num">3</span> Perintah Edit</div>
       <textarea id="genPrompt" placeholder="${genState.mode==='edit' ? 'Contoh: Ganti laki-lakinya jadi Pakde dari foto, anak kucing jadi Persia oranye, kucing dewasa jadi Persia putih, lokasi teras rumah Indonesia, suara Pakde laki-laki tua Indonesia natural.' : 'Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan.'}" style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><p class="status-txt">Mengikuti video contoh${genState.refDur?' ('+genState.refDur+' detik)':''}</p></div>
