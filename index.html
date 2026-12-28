@@ -1937,7 +1937,7 @@ function renderChannel(){
   </section>`;
 }
 function channelRulesSaved(tab){ const v=localStorage.getItem('channelRules_'+tab); if(!v) return null; if(tab==='karwo' && /Pemeran tetap hanya/.test(v)) return null; return v; }
-function channelRulesNow(){ const el=document.getElementById('channelRules')?.value; if(el && !(channelState.tab==='karwo' && /Pemeran tetap hanya/.test(el))) return el; return channelRulesSaved(channelState.tab) || CHANNELS[channelState.tab].rules; }
+function channelRulesNow(){ const el=document.getElementById('channelRules')?.value; const base=(el && !(channelState.tab==='karwo' && /Pemeran tetap hanya/.test(el)))?el:(channelRulesSaved(channelState.tab) || CHANNELS[channelState.tab].rules); const nm=(channelState.channelName||'').trim(); return nm?base+'\nNama channel pemilik: '+nm+'. Pakai nama channel ini untuk judul, caption, dan hashtag: hashtag pertama adalah nama channel tanpa spasi, contoh #'+nm.replace(/[^A-Za-z0-9]/g,'')+'.':base; }
 async function channelGenIdeas(btn){
   btn.disabled=true; btn.textContent='AI berpikir...';
   try{
