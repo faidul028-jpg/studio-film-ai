@@ -2126,18 +2126,13 @@ function renderHome() {
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Halo, Kreator! 👋</h2>
       <p>Mau buat video seperti apa hari ini?</p>
-      <div class="row mt-8" style="flex-wrap:wrap;gap:8px">
-        <button class="btn small" onclick="switchView('account')">${accountSession()?'✅ Akun masuk':'⚠️ Akun belum masuk'}</button>
-        <button class="btn small" onclick="switchView('settings')">${settings.kieApiKey?'✅ Key kie.ai siap':'⚠️ Key kie.ai kosong'}</button>
-        <button class="btn small" onclick="switchView('settings')">${settings.apimartApiKey?'✅ Key APIMart siap':'⚠️ Key APIMart kosong'}</button>
-        <button class="btn small" onclick="switchView('settings')">${keyCount?'✅ Key Gemini siap':'⚠️ Key Gemini kosong'}</button>
-      </div><p class="status-txt" id="kieBalance">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance"></p><button class="btn small" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
-      <button class="big-action ba-blue mt-18" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi, dan suara video Bang</span></span><span class="ba-arrow">›</span></button>
+      <p class="status-txt" id="kieBalance" style="display:inline">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance" style="display:inline;margin-left:10px"></p> <button class="btn small" style="padding:4px 12px;min-height:0" onclick="refreshKieBalance();refreshApimartBalance()">↻</button>
+      <button class="big-action ba-blue mt-18" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi &amp; suara</span></span><span class="ba-arrow">›</span></button>
       <div class="ba-grid">
-        <button class="big-action ba-green" onclick="switchView('render')"><span class="ba-icon">✨</span><span><span class="ba-title">Buat Videonya</span><br><span class="ba-sub">Generate foto &amp; video dengan AI</span></span><span class="ba-arrow">›</span></button>
-        <button class="big-action ba-orange" onclick="switchView('channel')"><span class="ba-icon">💡</span><span><span class="ba-title">Generate 2 Ide</span><br><span class="ba-sub">Studio Channel Pakde &amp; Ping</span></span><span class="ba-arrow">›</span></button>
-        <button class="big-action ba-dark" onclick="genState.mode='swap';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🔁</span><span><span class="ba-title">Object Swap</span><br><span class="ba-sub">Ganti pemeran/objek saja</span></span><span class="ba-arrow">›</span></button>
-        <button class="big-action ba-dark" onclick="genState.mode='motion';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🏃</span><span><span class="ba-title">Motion Control</span><br><span class="ba-sub">Tiru gerakan video contoh</span></span><span class="ba-arrow">›</span></button>
+        <button class="big-action ba-green" onclick="switchView('render')"><span class="ba-icon">✨</span><span><span class="ba-title">Buat Videonya</span><br><span class="ba-sub">Foto &amp; video AI</span></span><span class="ba-arrow">›</span></button>
+        <button class="big-action ba-orange" onclick="switchView('channel')"><span class="ba-icon">💡</span><span><span class="ba-title">Generate 2 Ide</span><br><span class="ba-sub">Pakde &amp; Ping</span></span><span class="ba-arrow">›</span></button>
+        <button class="big-action ba-dark" onclick="genState.mode='swap';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🔁</span><span><span class="ba-title">Object Swap</span><br><span class="ba-sub">Ganti pemeran saja</span></span><span class="ba-arrow">›</span></button>
+        <button class="big-action ba-dark" onclick="genState.mode='motion';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🏃</span><span><span class="ba-title">Motion Control</span><br><span class="ba-sub">Tiru gerakan contoh</span></span><span class="ba-arrow">›</span></button>
       </div>
       <div class="grid-3 mt-18">
         <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
