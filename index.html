@@ -553,6 +553,13 @@ html,body{background:#020b18}
 .cc-blue{background:linear-gradient(180deg,#1d6fd1,#0a2c5e);box-shadow:0 6px 0 #123a7a,0 0 24px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.5)}
 .cc-purple{background:linear-gradient(180deg,#7c3aed,#3b0764);box-shadow:0 6px 0 #2e1065,0 0 24px rgba(167,139,250,.5),inset 0 1px 0 rgba(255,255,255,.5)}
 .chan-card.sel{outline:3px solid #38bdf8;outline-offset:2px}
+
+/* Beranda tiga tombol sebaris */
+.ba-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.ba-grid3 .big-action{flex-direction:column;align-items:center;text-align:center;padding:16px 6px;gap:6px}
+.ba-grid3 .ba-title{font-size:15px;line-height:1.2}
+.ba-grid3 .ba-sub{font-size:11px;line-height:1.25}
+.ba-grid3 .ba-arrow{display:none}
 </style>
 </head>
 <body>
@@ -2200,12 +2207,14 @@ function renderHome() {
       <h2>Halo, Kreator! 👋</h2>
       <p>Mau buat video seperti apa hari ini?</p>
       <div class="saldo-row"><span class="saldo-pill" id="kieBalance" onclick="refreshKieBalance();refreshApimartBalance()">💎 Saldo render: ...</span><span class="saldo-pill" id="apimartBalance" onclick="refreshKieBalance();refreshApimartBalance()">⭐ Saldo cadangan: ...</span></div>
-      <button class="big-action ba-blue mt-18" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi &amp; suara</span></span><span class="ba-arrow">›</span></button>
+      <div class="ba-grid3">
+        <button class="big-action ba-blue" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi &amp; suara</span></span></button>
+        <button class="big-action ba-dark" onclick="genState.mode='swap';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🔁</span><span><span class="ba-title">Object Swap</span><br><span class="ba-sub">Ganti pemeran saja</span></span></button>
+        <button class="big-action ba-dark" onclick="genState.mode='motion';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🏃</span><span><span class="ba-title">Motion Control</span><br><span class="ba-sub">Tiru gerakan contoh</span></span></button>
+      </div>
       <div class="ba-grid">
         <button class="big-action ba-green" onclick="switchView('render')"><span class="ba-icon">✨</span><span><span class="ba-title">Buat Videonya</span><br><span class="ba-sub">Foto &amp; video AI</span></span><span class="ba-arrow">›</span></button>
         <button class="big-action ba-orange" onclick="switchView('channel')"><span class="ba-icon">💡</span><span><span class="ba-title">Generate 2 Ide</span><br><span class="ba-sub">Channel Saya</span></span><span class="ba-arrow">›</span></button>
-        <button class="big-action ba-dark" onclick="genState.mode='swap';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🔁</span><span><span class="ba-title">Object Swap</span><br><span class="ba-sub">Ganti pemeran saja</span></span><span class="ba-arrow">›</span></button>
-        <button class="big-action ba-dark" onclick="genState.mode='motion';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🏃</span><span><span class="ba-title">Motion Control</span><br><span class="ba-sub">Tiru gerakan contoh</span></span><span class="ba-arrow">›</span></button>
       </div>
       <div class="mini-grid">
         <div class="mini-card mc-blue" onclick="switchView('cat')"><div class="mc-icon">🐱</div><div class="mc-title">Video Hewan</div><div class="mc-sub">Lucu &amp; menggemaskan</div></div>
