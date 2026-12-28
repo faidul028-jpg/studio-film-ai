@@ -3564,7 +3564,7 @@ const KIE_MODELS = {
   omni_apimart:{ model:'gemini-omni-1.2-flash-ext', label:'Gemini Omni 1.2 Flash · APIMart', costPerSec:0.024, maxDur:15, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   wan_apimart:{ model:'wan-3.0', label:'Wan 3.0 · APIMart · belum dites', costPerSec:0.066, maxDur:30, provider:'apimart', input:(prompt,dur,ratio)=>({prompt,duration:dur,aspect_ratio:ratio}) },
   muse:       { model: 'muse/video-2-0', label: 'Muse Video 2 · kie.ai', costPerSec: 0.03, maxDur: 30,
-                input: (prompt, dur, ratio) => ({ prompt, ratio, duration: dur, resolution: '720p' }) },
+                input: (prompt, dur, ratio, res, extra) => ({ prompt, ratio, duration: dur, resolution: '720p', ...(extra?.imageUrls?.length?{reference_images:extra.imageUrls}:{}), ...(extra?.videoUrls?.length?{reference_videos:extra.videoUrls}:{}), ...(extra?.audioUrls?.length?{reference_audios:extra.audioUrls}:{}) }) },
   seedance25: { model: 'bytedance/seedance-2-6-flash', label: 'Seedance 2.6 Flash 720p · kie.ai', costPerSec: 0.0825, maxDur: 30,
                 input: (prompt, dur, ratio) => ({ prompt, aspect_ratio: ratio, duration: dur, resolution: '720p', generate_audio: true }) },
   veo31:      { model: 'veo-3-1', label: 'Veo 3.1 (durasi tetap ±8 dtk) · kie.ai', costPerSec: 0.10, maxDur: 8,
@@ -4669,7 +4669,7 @@ function renderAnalyzer() {
             <option value="remake" ${v2pState.mode === 'remake' ? 'selected' : ''}>🎯 Remake Akurat (Reverse Prompt Kamera)</option>
           </select>
         </div>
-        <div class="card sub"><b>🔍 Cara kerja Bedah Video</b><p class="status-txt">Upload video contoh, tool membedah gerakan, kamera, dan urutan adegannya, lalu membuat prompt versi Bang sendiri: pemeran, dialog, dan musik dibuat orisinal supaya aman untuk iklan. Hasilnya prompt siap render, biaya bedah chat ±1-3 kredit atau gratis Gemini.</p></div>
+        <div class="card sub"><b>🔍 Cara kerja Bedah Video</b><p class="status-txt">Upload video, tool membedah lalu membuat prompt yang akurat supaya hasil render sama persis: karakter, pakaian, latar, cahaya, kamera, gerakan tiap detik, ekspresi, dialog, suara. Pemeran bisa diganti karakter Anda, gerakan dan timing tetap sama.</p></div>
       </div>
 
       ${v2pState.previewUrl ? `
@@ -4714,7 +4714,7 @@ function renderAnalyzer() {
   `;
 }
 
-let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '', mode: 'motion' };
+let genState = { refVideo: null, refVideoUrl: '', photos: [], prompt: '', duration: 10, ratio: '9:16', resultUrl: '', finalPrompt: '', mode: 'edit' };
 try { const savedGen = JSON.parse(localStorage.getItem('studio_gen_history') || '{}'); genState = { ...genState, ...savedGen, refVideo: null }; } catch {}
 function saveGenHistory(){ try{ const {refVideo, refVideoUrl, ...rest} = genState; localStorage.setItem('studio_gen_history', JSON.stringify(rest)); }catch{} }
 
@@ -4829,7 +4829,7 @@ function renderGenVideo() { restoreRefVideo();
     <div class="card">
       <div class="card-kicker">Satu Video Contoh Jadi Video Baru</div>
       <h3>🎥 Object Swap & Motion Control</h3>
-      <p class="status-txt">Masukkan video contoh untuk ditiru gerakan &amp; adegannya, foto karakter Bang sebagai pemeran, lalu tulis perintahnya. AI menganalisa semuanya, menulis prompt, dan langsung membuat videonya dengan model di Pengaturan.</p>
+      <p class="status-txt">Upload video, pilih karakter dari Bank Aktor, lalu tulis mau diganti apa. <b>Edit Video Langsung</b> mengedit video itu sendiri seperti karyawan Muse: pemeran, lokasi, dan suara bisa diganti, gerakan dan urutan adegan dipertahankan.</p>
       <div class="grid-2 mt-12">
         <div class="card sub">
           <label>1 · Video Referensi (contoh gerakan &amp; adegan)</label>
@@ -4845,24 +4845,59 @@ function renderGenVideo() { restoreRefVideo();
       </div>
       <label>Mode</label>
       <div class="row" style="gap:10px;flex-wrap:wrap">
-        <button class="btn ${genState.mode==='motion'?'primary':''}" onclick="genState.mode='motion';renderGenVideo()">🏃 Motion Control — tiru gerakan video contoh</button>
-        <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';renderGenVideo()">🔁 Object Swap — ganti pemeran/objek saja</button>
+        <button class="btn ${genState.mode==='edit'?'primary':''}" onclick="genState.mode='edit';saveGenHistory();renderGenVideo()">✂️ Edit Video Langsung (Muse) — ganti pemeran, lokasi, suara</button>
+        <button class="btn ${genState.mode==='swap'?'primary':''}" onclick="genState.mode='swap';saveGenHistory();renderGenVideo()">🔁 Object Swap — ganti pemeran/objek saja</button>
+        <button class="btn ${genState.mode==='motion'?'primary':''}" onclick="genState.mode='motion';saveGenHistory();renderGenVideo()">🏃 Motion Control — tiru gerakan video contoh</button>
       </div>
-      <span class="status-txt">${genState.mode==='motion' ? 'Gerakan, urutan adegan, dan timing video contoh ditiru. Pemeran dan latar mengikuti karakter & perintah Bang.' : 'Video contoh dipertahankan semirip mungkin: latar, kamera, cahaya, dan adegan sama. Hanya pemeran/benda yang diganti karakter Bang.'}</span>
+      <span class="status-txt">${genState.mode==='edit' ? 'Video diedit langsung oleh Muse Video 2: gerakan, urutan kejadian, dan kamera dipertahankan. Tulis yang mau diganti, misalnya pemeran jadi karakter di foto, lokasi jadi teras rumah Indonesia, suara Pakde laki-laki tua Indonesia. Maksimal 30 detik, biaya 6 kredit/detik.' : genState.mode==='motion' ? 'Gerakan, urutan adegan, dan timing video contoh ditiru. Pemeran dan latar mengikuti karakter & perintah Bang.' : 'Video contoh dipertahankan semirip mungkin: latar, kamera, cahaya, dan adegan sama. Hanya pemeran/benda yang diganti karakter Bang.'}</span>
+      <div class="status-txt mt-8">${genState.refVideo?'✅ Video referensi ada':'⚠️ Upload video referensi dulu'} · ${genState.photos.length?'✅ '+genState.photos.length+' foto karakter':'Foto karakter opsional, pilih dari Bank Aktor bila pemeran diganti'} · ${(genState.prompt||'').trim()?'✅ Perintah ada':'⚠️ Tulis perintah editnya'}</div>
       <div class="grid-2 mt-8">
         <div><label>👄 Lip-Sync / Dialog</label><input placeholder="Kalimat yang diucapkan karakter, kosongkan bila tidak" onchange="genState.lipsync=this.value" value="${esc(genState.lipsync||'')}" /></div>
       </div>
       <label>3 · Perintah (prompt)</label>
-      <textarea id="genPrompt" placeholder="Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan." style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
+      <textarea id="genPrompt" placeholder="${genState.mode==='edit' ? 'Contoh: Ganti laki-lakinya jadi Pakde dari foto, anak kucing jadi Persia oranye, kucing dewasa jadi Persia putih, lokasi teras rumah Indonesia, suara Pakde laki-laki tua Indonesia natural.' : 'Contoh: Buat seperti video referensi, tapi pemerannya kucing di foto. Di akhir dia menatap kamera dan mengeong pelan.'}" style="min-height:72px" onchange="genState.prompt=this.value">${esc(genState.prompt)}</textarea>
       <div class="grid-3 mt-8">
         <div><label>Durasi</label><p class="status-txt">Mengikuti video contoh${genState.refDur?' ('+genState.refDur+' detik)':''}</p></div>
         <div><label>Bentuk Video</label><select onchange="genState.ratio=this.value">${[['9:16','9:16 Vertikal (Reels/TikTok)'],['16:9','16:9 Mendatar (YouTube)'],['1:1','1:1 Kotak']].map(([v,l])=>`<option value="${v}" ${genState.ratio===v?'selected':''}>${l}</option>`).join('')}</select></div>
-        <div><label>Model Video (pilih sebelum generate)</label><select onchange="genState.model=this.value;saveGenHistory();renderGenVideo()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(genState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select></div>
-        <div><label>&nbsp;</label><button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="generateRefVideo(this)" ${(busyKeys.has('genvideo')||(!genState.refVideo&&!genState.photos.length&&!(genState.prompt||'').trim())) ? 'disabled style="opacity:.45"' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Membuat video...' : '🎬 Buat Videonya'}</button><button class="btn" style="width:100%;font-size:16px;padding:14px;margin-top:8px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" ${(genState.refVideo&&genState.photos.length)?'':'disabled style="opacity:.45"'} onclick="klingMotionControl(this)">🎯 Motion Control Asli (Kling) · ±13 kredit/detik</button></div>
+        <div><label>Model Video</label>${genState.mode==='edit' ? '<p class="status-txt"><b>Muse Video 2 · kie.ai</b><br>6 kredit/detik · total '+(Math.min(30,Math.max(4,genState.duration||genState.refDur||10))*6)+' kredit (±Rp'+(Math.min(30,Math.max(4,genState.duration||genState.refDur||10))*6*92).toLocaleString('id-ID')+')</p>' : `<select onchange="genState.model=this.value;saveGenHistory();renderGenVideo()">${Object.entries(KIE_MODELS).sort((a,b)=>(b[1].costPerSec||0)-(a[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(genState.model||settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}${c.costPerSec?` · ±${Math.round(c.costPerSec/0.005)} kredit/dtk`:''}</option>`).join('')}</select>`}</div>
+        <div><label>&nbsp;</label>${genState.mode==='edit'
+          ? `<button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="museEditVideo(this)" ${(busyKeys.has('genvideo')||!genState.refVideo||!(genState.prompt||'').trim()) ? 'disabled style="opacity:.45"' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Mengedit video...' : '✂️ Edit Video Langsung · '+(Math.min(30,Math.max(4,genState.duration||genState.refDur||10))*6)+' kredit'}</button><div class="status-txt">${!genState.refVideo?'Upload video referensi dulu supaya tombol menyala.':!(genState.prompt||'').trim()?'Tulis perintah editnya dulu supaya tombol menyala.':'Siap edit. Biaya tampil di tombol, konfirmasi sekali lagi sebelum kredit terpakai.'}</div>`
+          : `<button class="btn good" style="width:100%;font-size:17px;padding:14px" onclick="generateRefVideo(this)" ${(busyKeys.has('genvideo')||(!genState.refVideo&&!genState.photos.length&&!(genState.prompt||'').trim())) ? 'disabled style="opacity:.45"' : ''}>${busyKeys.has('genvideo') ? '<span class="spin"></span> Membuat video...' : '🎬 Buat Videonya'}</button>${genState.mode==='motion' ? `<button class="btn" style="width:100%;font-size:16px;padding:14px;margin-top:8px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border:none" ${(genState.refVideo&&genState.photos.length)?'':'disabled style="opacity:.45"'} onclick="klingMotionControl(this)">🎯 Motion Control Asli (Kling) · 12,6 kredit/detik</button>` : ''}`}</div>
       </div>
       ${genState.finalPrompt ? `<details class="mt-12"><summary>Lihat prompt yang dibuat AI</summary><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(genState.finalPrompt).then(()=>showToast('Prompt tersalin ✓','good'))">📋 Copy Prompt</button><pre style="white-space:pre-wrap;font-size:12.5px">${esc(genState.finalPrompt)}</pre></details>` : ''}
       ${genState.resultUrl ? `<div class="mt-12"><video src="${esc(genState.resultUrl)}" controls style="max-width:340px;border-radius:14px"></video><div class="row mt-8"><a class="btn good" href="${esc(genState.resultUrl)}" target="_blank" rel="noopener">⬇ Unduh Video</a><button class="btn" onclick="extendGenVideo(this)">⏩ Perpanjang Adegan</button><button class="btn" onclick="showToast('Upscale: render ulang durasi sama dengan model Seedance/Veo di Pengaturan untuk hasil lebih jernih, atau unduh lalu pertajam di CapCut.','info')">🔎 Pertajam (Upscale)</button></div></div>` : ''}
     </div>`;
+}
+
+
+async function museEditVideo(btn){
+  genState.prompt = document.getElementById('genPrompt')?.value || genState.prompt;
+  if(!genState.refVideo) return showToast('Upload video referensi dulu (maksimal 30 detik).','warn');
+  if(!(genState.prompt||'').trim()) return showToast('Tulis perintah editnya dulu, misalnya ganti pemeran, lokasi, atau suara.','warn');
+  const key=(settings.kieApiKey||'').trim(); if(!key) return showToast('Isi kie.ai API Key di Pengaturan dulu, lalu Simpan.','warn');
+  const dur=Math.min(30,Math.max(4,Math.round(genState.duration||genState.refDur||10)));
+  if((genState.refDur||0)>30 && !confirm('Video referensi '+genState.refDur+' detik, Edit Video Langsung maksimal 30 detik. Hasil akan dibuat 30 detik. Lanjut?')) return;
+  const credits=dur*6;
+  if(!confirm('Edit Video Langsung Muse Video 2\nDurasi: '+dur+' detik\nBiaya: '+credits+' kredit (±Rp'+(credits*92).toLocaleString('id-ID')+')\n\nLanjut edit?')) return;
+  busyKeys.add('genvideo'); renderGenVideo();
+  try{
+    showToast('Mengupload video referensi ke kie.ai...','good');
+    const videoUrl=await kieUploadFile(genState.refVideo);
+    const imageUrls=[];
+    for(const ph of genState.photos.slice(0,20)){
+      if(/^https?:\/\//.test(ph.url)) imageUrls.push(ph.url);
+      else { const blob=await (await fetch(ph.url)).blob(); imageUrls.push(await kieUploadFile(new File([blob],(ph.name||'karakter')+'.jpg',{type:blob.type||'image/jpeg'}))); }
+    }
+    const charLines=genState.photos.slice(0,20).map((ph,i)=>'@Image'+(i+1)+' is '+(ph.name||('character '+(i+1)))+(ph.desc?': '+ph.desc:'')+'. Keep the exact same face, body, clothes, species and fur color as @Image'+(i+1)+'.').join(' ');
+    const prompt='Edit @Video1 directly, do not continue it and do not recreate it from scratch. Keep the exact duration, motion, order of events, camera position, timing and objects from @Video1 unless the instruction below changes them. '+charLines+' Instruction: '+genState.prompt.trim()+(genState.lipsync?' The character says exactly: "'+genState.lipsync+'" with natural lip sync in a consistent voice.':'')+' No extra characters, no duplicated characters, no text, no subtitle, no logo, no watermark. Natural phone-camera look, natural light, synchronized natural sound.';
+    genState.finalPrompt=prompt; saveGenHistory();
+    showToast('Video sedang diedit Muse, biasanya 2-5 menit...','good');
+    const out=await kieCreateAndPoll(prompt,dur,genState.ratio||'9:16','muse',()=>{},{skipPicker:true,extra:{imageUrls,videoUrls:[videoUrl]}});
+    genState.resultUrl=out.url; saveGallery('video',out.url,genState.prompt); saveGenHistory();
+    logUsage('video','Muse Video 2 Edit Langsung',credits+' kredit','render',genState.prompt);
+    showToast('Edit video selesai ✓','good');
+  }catch(e){ if(e.message!=='Dibatalkan.'&&!String(e.message).includes('Dibatalkan')) showToast('Edit video gagal: '+e.message,'error'); }
+  finally{ busyKeys.delete('genvideo'); renderGenVideo(); }
 }
 
 async function klingMotionControl(btn){
@@ -4894,7 +4929,7 @@ async function klingMotionControl(btn){
 function idbSet(k,v){return new Promise((res,rej)=>{const r=indexedDB.open('studio-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=rej};r.onerror=rej})}
 function idbGet(k){return new Promise((res,rej)=>{const r=indexedDB.open('studio-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const q=r.result.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=rej};r.onerror=rej})}
 function idbDel(k){return new Promise(res=>{const r=indexedDB.open('studio-files',1);r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=res}})}
-async function restoreRefVideo(){ try{ const f=await idbGet('refVideo'); if(f&&!genState.refVideo){ genState.refVideo=f; genState.refVideoUrl=URL.createObjectURL(f); if(document.getElementById('genRefInput')) renderGenVideo(); } }catch{} }
+async function restoreRefVideo(){ try{ const f=await idbGet('refVideo'); if(f&&!genState.refVideo){ genState.refVideo=f; genState.refVideoUrl=URL.createObjectURL(f); const v=document.createElement('video'); v.preload='metadata'; v.onloadedmetadata=()=>{ genState.refDur=Math.round(v.duration); genState.duration=Math.min(30,Math.max(4,Math.round(v.duration))); if(document.getElementById('genRefInput')) renderGenVideo(); }; v.src=genState.refVideoUrl; if(document.getElementById('genRefInput')) renderGenVideo(); } }catch{} }
 
 function handleRefVideo(f){ genState.refVideo=f||null; genState.refVideoUrl=f?URL.createObjectURL(f):''; if(f){ idbSet('refVideo',f); const v=document.createElement('video'); v.preload='metadata'; v.onloadedmetadata=()=>{ genState.refDur=Math.round(v.duration); genState.duration=Math.min(30,Math.max(3,Math.round(v.duration))); renderGenVideo(); }; v.src=genState.refVideoUrl; } renderGenVideo(); }
 async function handleGenPhotos(ev) {
@@ -5898,7 +5933,7 @@ async function sendAgentChat(btn) {
     }
     const reply = await callGeminiText({
       inlineParts,
-      system: 'Karakter tetap pengguna dari Bank Aktor, WAJIB pakai ciri persis ini setiap menyebut mereka, jangan mengarang bentuk badan atau wajah lain:\n' + (vault.actors.length ? charDataText(vault.actors) : '(Bank Aktor kosong)') + '\n\nPengetahuan fitur tool ini, jelaskan bila pengguna bertanya: Beranda = mulai cepat dan status kesiapan. Drama Manusia = drama orang 7 tahap. Drama Hewan = drama hewan 8 tahap, suara mengikuti spesies. Studio Channel = channel pribadi Pakde Karwo dan Ping Adventure, centang karakter, Generate 2 Ide, Cek Cerita, Tes Foto. Object Swap & Motion Control = tiru gerakan video contoh atau ganti pemeran, durasi mengikuti video contoh, Kling asli 12,6 kredit/detik. Bedah Video = analisa video contoh jadi prompt. Render Foto & Video = prompt langsung jadi foto/video, referensi @Image1 dst. Bank Aktor & Lokasi = karakter tetap, Edit Referensi ganti foto manual gratis. Riwayat = pemakaian chat/foto/video dan biaya. Akun & Token = login, saldo, file server, ambil data proyek. Pengaturan = API key, model chat/foto/video, biaya tampil sebelum render. Resep hasil bagus: 1-2 pemeran, 1 aksi sederhana, kamera diam/pelan, dialog pendek, render 1 klip tes dulu. Kredit hanya terpakai sesudah persetujuan biaya.\n\nKamu adalah agen kreatif di dalam AI Content Studio Pro. Ngobrol dalam bahasa Indonesia sederhana dan ramah. Bantu pengguna membuat ide, cerita, naskah, dan prompt video yang layak upload. Kalau pengguna meminta video atau prompt video, akhiri jawaban dengan satu prompt video final berbahasa Inggris dalam format shot list bernomor dengan rentang waktu, dibungkus persis seperti ini:\n```prompt\n...prompt...\n```\nPrompt harus satu klip utuh 15-20 detik kecuali pengguna meminta durasi lain, karakter konsisten, satu aksi utama per shot, dialog dalam tanda kutip dengan nama pembicara, suara mengikuti perilaku, tanpa teks/subtitle/logo/watermark. Kalau pengguna meminta gambar atau foto, akhiri jawaban dengan satu prompt gambar final berbahasa Inggris dibungkus persis seperti ini:\n```image\n...prompt gambar...\n```\nJangan pernah membuat gambar atau video sendiri; pengguna yang menyetujui lewat tombol persetujuan.',
+      system: 'Karakter tetap pengguna dari Bank Aktor, WAJIB pakai ciri persis ini setiap menyebut mereka, jangan mengarang bentuk badan atau wajah lain:\n' + (vault.actors.length ? charDataText(vault.actors) : '(Bank Aktor kosong)') + '\n\nPengetahuan fitur tool ini, jelaskan bila pengguna bertanya: Beranda = mulai cepat dan status kesiapan. Drama Manusia = drama orang 7 tahap. Drama Hewan = drama hewan 8 tahap, suara mengikuti spesies. Studio Channel = channel pribadi Pakde Karwo dan Ping Adventure, centang karakter, Generate 2 Ide, Cek Cerita, Tes Foto. Object Swap & Motion Control = Edit Video Langsung Muse Video 2 (upload video maksimal 30 detik, pilih karakter Bank Aktor, tulis ganti pemeran/lokasi/suara, 6 kredit/detik), Object Swap ganti pemeran, Motion Control tiru gerakan, Kling asli 12,6 kredit/detik. Bedah Video = analisa video contoh jadi prompt. Render Foto & Video = prompt langsung jadi foto/video, referensi @Image1 dst. Bank Aktor & Lokasi = karakter tetap, Edit Referensi ganti foto manual gratis. Riwayat = pemakaian chat/foto/video dan biaya. Akun & Token = login, saldo, file server, ambil data proyek. Pengaturan = API key, model chat/foto/video, biaya tampil sebelum render. Resep hasil bagus: 1-2 pemeran, 1 aksi sederhana, kamera diam/pelan, dialog pendek, render 1 klip tes dulu. Kredit hanya terpakai sesudah persetujuan biaya.\n\nKamu adalah agen kreatif di dalam AI Content Studio Pro. Ngobrol dalam bahasa Indonesia sederhana dan ramah. Bantu pengguna membuat ide, cerita, naskah, dan prompt video yang layak upload. Kalau pengguna meminta video atau prompt video, akhiri jawaban dengan satu prompt video final berbahasa Inggris dalam format shot list bernomor dengan rentang waktu, dibungkus persis seperti ini:\n```prompt\n...prompt...\n```\nPrompt harus satu klip utuh 15-20 detik kecuali pengguna meminta durasi lain, karakter konsisten, satu aksi utama per shot, dialog dalam tanda kutip dengan nama pembicara, suara mengikuti perilaku, tanpa teks/subtitle/logo/watermark. Kalau pengguna meminta gambar atau foto, akhiri jawaban dengan satu prompt gambar final berbahasa Inggris dibungkus persis seperti ini:\n```image\n...prompt gambar...\n```\nJangan pernah membuat gambar atau video sendiri; pengguna yang menyetujui lewat tombol persetujuan.',
       prompt: convo + extraText + '\n\nBalas pesan pengguna terakhir. Kalau ada file terlampir, analisis file itu dan pakai untuk menjawab.'
     });
     const clean = String(reply || '').trim();
