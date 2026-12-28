@@ -1128,6 +1128,8 @@ function engineDurations(engineId) {
     sora: [5, 8, 10, 15, 20, 30]
   }[engineId] || [5, 8, 10, 15, 20, 30];
 }
+const ENGINE_COST={muse:0.03,veo31:0.10,omniflash:0.045,dola:0.0825,seedance25:0.333,higgsfield:0.101,sora:0.03};
+function engineCostText(engineId,totalDur){ const c=ENGINE_COST[engineId]||0.03; const usd=c*totalDur; return Math.round(usd/0.005)+' kredit (±Rp'+Math.round(usd*16000).toLocaleString('id-ID')+')'; }
 function clampDuration(engineId, dur) {
   const allowed = engineDurations(engineId);
   const d = Number(dur) || 8;
@@ -2639,16 +2641,12 @@ function stage0HTML() {
         </div>
         <div>
           <label>Rasio Video</label>
-          <select id="pAspect" onchange="saveCurrentStageInputs(); saveProject(true); renderStudio();">
-            <option value="9:16" ${active.aspect === '9:16' ? 'selected' : ''}>9:16 Vertikal (Shorts/Reels/TikTok)</option>
-            <option value="16:9" ${active.aspect === '16:9' ? 'selected' : ''}>16:9 Layar Lebar (YouTube)</option>
-          </select>
+          <div class="ratio-row" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['9:16','Vertikal'],['16:9','Mendatar'],['1:1','Kotak'],['4:5','Potret']].map(([v,l])=>`<button type="button" class="ratio-pill ${active.aspect===v?'sel':''}" onclick="active.aspect='${v}';saveProject(true);renderStudio()"><b style="font-size:15px">${v}</b><small>${l}</small></button>`).join('')}</div>
+          <input type="hidden" id="pAspect" value="${active.aspect}">
         </div>
         <div>
-          <label>Durasi Default / Klip</label>
-          <select id="pClipDuration" onchange="saveCurrentStageInputs(); saveProject(true); renderStudio();">
-            ${engineDurations(active.engine).map((d) => `<option value="${d}" ${clampDuration(active.engine, active.clipDuration) === d ? 'selected' : ''}>${d} Detik</option>`).join('')}
-          </select>
+          <label>Durasi / Klip: <b>${clampDuration(active.engine, active.clipDuration)} detik</b> (maks model ${Math.max(...engineDurations(active.engine))} dtk)</label>
+          <input type="range" id="pClipDuration" min="${Math.min(...engineDurations(active.engine))}" max="${Math.max(...engineDurations(active.engine))}" step="1" value="${clampDuration(active.engine, active.clipDuration)}" style="width:100%;accent-color:#38bdf8" onchange="saveCurrentStageInputs(); saveProject(true); renderStudio();">
         </div>
         <div>
           <label>Jumlah Klip</label>
@@ -2657,6 +2655,7 @@ function stage0HTML() {
           </select>
         </div>
       </div>
+      <div class="card sub mt-8"><b>Total: ${active.clipCount||1} klip x ${clampDuration(active.engine,active.clipDuration)} detik = ${(active.clipCount||1)*clampDuration(active.engine,active.clipDuration)} detik</b> · Perkiraan biaya render semua klip: <b>${engineCostText(active.engine,(active.clipCount||1)*clampDuration(active.engine,active.clipDuration))}</b>. Kredit hanya terpakai saat render, konfirmasi biaya dulu.</div>
 
       <div class="grid-3 mt-8">
         <div>
@@ -4139,7 +4138,7 @@ function catStage0HTML(c) {
       <div><label for="catTitle">Judul Drama Hewan</label><input id="catTitle" value="${esc(c.title)}" onchange="saveCatStageInputs(); saveCatProject(true);" /></div>
       <div>
         <label for="catEngine">Model Video</label>
-        <select id="catEngine" onchange="saveCatStageInputs(); saveCatProject(true);">
+        <select id="catEngine" onchange="saveCatStageInputs(); saveCatProject(true); renderCatStudio();">
           ${ENGINES.map((e) => `<option value="${e.id}" ${c.engine === e.id ? 'selected' : ''}>${esc(e.short)}</option>`).join('')}
         </select>
       </div>
@@ -4152,15 +4151,14 @@ function catStage0HTML(c) {
       <div>
         <label for="catClips">Jumlah Klip × Durasi</label>
         <div class="row">
-          <select id="catClips" style="flex:1" onchange="saveCatStageInputs(); saveCatProject(true);">
+          <select id="catClips" style="flex:1" onchange="saveCatStageInputs(); saveCatProject(true); renderCatStudio();">
             ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${Number(c.clipCount) === n ? 'selected' : ''}>${n} Klip</option>`).join('')}
           </select>
-          <select id="catDur" style="flex:1" onchange="saveCatStageInputs(); saveCatProject(true);">
-            ${engineDurations(c.engine).map((d) => `<option value="${d}" ${clampDuration(c.engine, c.clipDuration) === d ? 'selected' : ''}>${d} dtk</option>`).join('')}
-          </select>
+          <span style="flex:1"><b>${clampDuration(c.engine,c.clipDuration)} dtk/klip</b><input type="range" id="catDur" min="${Math.min(...engineDurations(c.engine))}" max="${Math.max(...engineDurations(c.engine))}" step="1" value="${clampDuration(c.engine,c.clipDuration)}" style="width:100%;accent-color:#38bdf8" onchange="saveCatStageInputs(); saveCatProject(true); renderCatStudio();"></span>
         </div>
       </div>
     </div>
+    <div class="card sub mt-8"><b>Total: ${c.clipCount||3} klip x ${clampDuration(c.engine,c.clipDuration)} detik = ${(c.clipCount||3)*clampDuration(c.engine,c.clipDuration)} detik</b> · Perkiraan biaya render semua klip: <b>${engineCostText(c.engine,(c.clipCount||3)*clampDuration(c.engine,c.clipDuration))}</b>. Kredit hanya terpakai saat render, konfirmasi biaya dulu.</div>
     <div class="grid-3 mt-8">
       <div>
         <label for="catStyle">Gaya Visual</label>
@@ -4169,10 +4167,9 @@ function catStage0HTML(c) {
         </select>
       </div>
       <div>
-        <label for="catAspect">Rasio Video</label>
-        <select id="catAspect" onchange="saveCatStageInputs(); saveCatProject(true);">
-          ${['9:16', '16:9', '1:1'].map((a) => `<option value="${a}" ${c.aspect === a ? 'selected' : ''}>${a}</option>`).join('')}
-        </select>
+        <label>Rasio Video</label>
+        <div class="ratio-row" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['9:16','Vertikal'],['16:9','Mendatar'],['1:1','Kotak'],['4:5','Potret']].map(([v,l])=>`<button type="button" class="ratio-pill ${c.aspect===v?'sel':''}" onclick="activeCat.aspect='${v}';saveCatProject(true);renderCatStudio()"><b style="font-size:15px">${v}</b><small>${l}</small></button>`).join('')}</div>
+        <input type="hidden" id="catAspect" value="${c.aspect}">
       </div>
       <div>
         <label for="catLang">${catSoundId(c) === 'voice' ? 'Bahasa narator' : 'Bahasa dialog'}${catNoWords(c) ? ' (mode tanpa dialog)' : ''}</label>
