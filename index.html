@@ -474,6 +474,22 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 .btn.primary::before,.btn.good::before{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));border-radius:16px 16px 50% 50%;pointer-events:none}
 .card{position:relative}
 .card::after{content:"";position:absolute;inset:0;border-radius:20px;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.05) 50%,transparent 60%);pointer-events:none}
+
+/* Beranda bawah persis contoh */
+.mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.mini-card{border-radius:20px;padding:18px 8px 14px;text-align:center;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.25);position:relative;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.45),0 14px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+.mini-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.3) 45%,transparent 65%);pointer-events:none}
+.mini-card:active{transform:translateY(4px)}
+.mini-card .mc-icon{font-size:40px;line-height:1.1}
+.mini-card .mc-title{font-weight:800;font-size:16px;margin-top:8px;line-height:1.2}
+.mini-card .mc-sub{font-size:12px;opacity:.85;margin-top:3px;line-height:1.3}
+.mc-blue{background:linear-gradient(180deg,#155e8a,#0a2c47)}
+.mc-purple{background:linear-gradient(180deg,#5b21b6,#2e1065)}
+.mc-orange{background:linear-gradient(180deg,#9a3412,#431407)}
+.trio-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.trio-row .btn{width:100%;padding:14px 6px;font-size:15px;border-radius:18px}
+.btn.yellow{background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1005;border-color:rgba(255,255,255,.5);box-shadow:0 6px 0 #92400e,0 14px 28px rgba(245,158,11,.4),inset 0 1px 0 rgba(255,255,255,.6);font-weight:800}
+.btn.yellow:active:not(:disabled){box-shadow:0 1px 0 #92400e,0 6px 14px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -2134,25 +2150,16 @@ function renderHome() {
         <button class="big-action ba-dark" onclick="genState.mode='swap';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🔁</span><span><span class="ba-title">Object Swap</span><br><span class="ba-sub">Ganti pemeran saja</span></span><span class="ba-arrow">›</span></button>
         <button class="big-action ba-dark" onclick="genState.mode='motion';saveGenHistory();switchView('genvideo')"><span class="ba-icon">🏃</span><span><span class="ba-title">Motion Control</span><br><span class="ba-sub">Tiru gerakan contoh</span></span><span class="ba-arrow">›</span></button>
       </div>
-      <div class="grid-3 mt-18">
-        <div class="card mode-card" onclick="switchView('cat')" style="cursor:pointer;text-align:center;padding:26px 16px">
-          <div style="font-size:44px">🐱</div><h3>Buat Video Hewan</h3>
-          <p class="status-txt">Drama hewan lucu &amp; menyentuh, siap upload Facebook</p>
-        </div>
-        <div class="card mode-card" onclick="createHumanProject('director')" style="cursor:pointer;text-align:center;padding:26px 16px">
-          <div style="font-size:44px">🎬</div><h3>Buat Video Cerita</h3>
-          <p class="status-txt">Drama manusia vertikal untuk Reels &amp; TikTok</p>
-        </div>
-        <div class="card mode-card" onclick="switchView('analyze')" style="cursor:pointer;text-align:center;padding:26px 16px">
-          <div style="font-size:44px">🔥</div><h3>Tiru Video Viral</h3>
-          <p class="status-txt">Upload video viral, dibuatkan versi orisinalnya</p>
-        </div>
+      <div class="mini-grid">
+        <div class="mini-card mc-blue" onclick="switchView('cat')"><div class="mc-icon">🐱</div><div class="mc-title">Video Hewan</div><div class="mc-sub">Lucu &amp; menggemaskan</div></div>
+        <div class="mini-card mc-purple" onclick="createHumanProject('director')"><div class="mc-icon">🎬</div><div class="mc-title">Video Cerita</div><div class="mc-sub">Cerita jadi video</div></div>
+        <div class="mini-card mc-orange" onclick="switchView('analyze')"><div class="mc-icon">🔥</div><div class="mc-title">Tiru Viral</div><div class="mc-sub">Ikuti tren terbaru</div></div>
       </div>
       <div id="homeLastVideo" class="mt-18"></div>
-      <div class="row mt-18" style="justify-content:center;gap:10px;flex-wrap:wrap">
-        <button class="btn" onclick="switchView('vault')">🧑‍🎨 Buat Karakter Sendiri</button>
-        <button class="btn" onclick="document.getElementById('agentChatInput')?.focus();document.getElementById('agentChatInput')?.scrollIntoView({behavior:'smooth',block:'center'})">🤖 Ngobrol dengan Agen</button>
-        <button class="btn" onclick="switchView('projects')">📂 Proyek Saya</button>
+      <div class="trio-row">
+        <button class="btn" onclick="switchView('vault')">🧑‍🎨 Karakter</button>
+        <button class="btn" onclick="document.getElementById('agentChatInput')?.focus();document.getElementById('agentChatInput')?.scrollIntoView({behavior:'smooth',block:'center'})">🤖 Agen</button>
+        <button class="btn" onclick="switchView('projects')">📂 Proyek</button>
       </div>
       <section class="card sub mt-18" style="text-align:left"><h3>⚡ Mode Cepat Satu Klik</h3>
       <p class="status-txt">Tulis ide satu kalimat, pilih durasi dan model, klik Buat. Agen menulis prompt gaya real lalu render. Tanpa tahapan.</p>
@@ -2164,9 +2171,9 @@ function renderHome() {
         <div><label>Model Video</label><select id="quickModel" style="display:none" onchange="updateQuickCost()">${Object.entries(KIE_MODELS).filter(([id,c])=>!String(c.label).toLowerCase().includes('motion')).sort((a,b)=>(a[1].costPerSec||0)-(b[1].costPerSec||0)).map(([id,c])=>`<option value="${id}" ${(settings.kieVideoEngine||'muse')===id?'selected':''}>${esc(c.label)}</option>`).join('')}</select><details class="card sub"><summary>🎬 Model Video — tekan untuk buka/tutup</summary><div style="display:grid;gap:8px;margin-top:10px">${Object.entries(KIE_MODELS).filter(([id,c])=>!String(c.label).toLowerCase().includes('motion')).sort((a,b)=>(a[1].costPerSec||0)-(b[1].costPerSec||0)).map(([id,c])=>`<button type="button" class="card sub" style="text-align:left;width:100%;border:2px solid ${(settings.kieVideoEngine||'muse')===id?'#38bdf8':'transparent'}" onclick="document.getElementById('quickModel').value='${id}';updateQuickCost();renderCurrentView()"><b>${esc(c.label)}</b><br><small>±${Math.round((c.costPerSec||0)/0.005)} kredit/detik${(settings.kieVideoEngine||'muse')===id?' · ✅ terpilih':''}</small></button>`).join('')}</div></div>
         <div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="quickCheck(this)">🔍 Cek Cerita Dulu</button></div>
       </div>
-      <div id="quickCheckResult"></div><button class="btn good mt-8" style="width:100%;font-size:16px;padding:13px" onclick="quickCreate(this)">⚡ Buat Videonya</button><div id="quickResult"></div></section>
+      <div id="quickCheckResult"></div><button class="btn yellow mt-8" style="width:100%;font-size:18px;padding:16px;border-radius:18px" onclick="quickCreate(this)">✨ Buat Videonya ▶</button><div id="quickResult"></div></section>
     </div>
-  <section id="agentPanel" class="card sub" style="position:fixed;right:12px;bottom:96px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;z-index:60;display:none;box-shadow:0 12px 40px rgba(0,0,0,.5)"><div class="row between"><h3>🤖 Ngobrol dengan Agen</h3><button class="btn small" onclick="document.getElementById('agentPanel').style.display='none'">— Tutup</button></div>
+  <section id="agentPanel" class="card sub" style="position:fixed;right:12px;bottom:96px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;z-index:60;display:none;box-shadow:0 12px 40px rgba(0,0,0,.5)"><div class="row between"><h3>🤖 Agen</h3><button class="btn small" onclick="document.getElementById('agentPanel').style.display='none'">— Tutup</button></div>
     <p class="status-txt">Minta ide, cerita, atau prompt video. Kalau agen memberi prompt video, tombol Render muncul untuk langsung membuat videonya.</p>
     <div id="agentChatLog" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">${agentChatHistory.map(m=>`<div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:88%;background:${m.role==='user'?'#14532d':'#1f2937'};color:#fff;padding:10px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(m.text)}</div>`).join('') || '<p class="status-txt">Belum ada obrolan. Contoh: "Buatkan ide drama hewan 20 detik yang lucu dan menyentuh, lalu prompt videonya."</p>'}</div>
     <div id="agentChatActions" class="row" style="flex-wrap:wrap;gap:8px">${agentLastPrompt ? `<button class="btn good" onclick="agentRenderVideo(this)">🎬 Buatkan Video (minta persetujuan dulu)</button>` : ''}${typeof agentLastImagePrompt!=='undefined'&&agentLastImagePrompt ? `<button class="btn good" onclick="agentMakeImage(this)">🖼 Buatkan Gambar (minta persetujuan dulu)</button>` : ''}</div><div id="agentMediaResult"></div>
