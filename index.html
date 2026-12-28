@@ -490,6 +490,16 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 .trio-row .btn{width:100%;padding:14px 6px;font-size:15px;border-radius:18px}
 .btn.yellow{background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1005;border-color:rgba(255,255,255,.5);box-shadow:0 6px 0 #92400e,0 14px 28px rgba(245,158,11,.4),inset 0 1px 0 rgba(255,255,255,.6);font-weight:800}
 .btn.yellow:active:not(:disabled){box-shadow:0 1px 0 #92400e,0 6px 14px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+
+/* Persis contoh Beranda penuh */
+.saldo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.saldo-pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#16324f,#0a1e33);border:1px solid rgba(125,211,252,.45);box-shadow:0 4px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);color:#eaf4ff;font-weight:700;font-size:15px;position:relative;overflow:hidden}
+.saldo-pill::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.25) 45%,transparent 65%);pointer-events:none}
+.ba-grid .big-action{flex-direction:row;align-items:center;min-height:0;padding:16px 14px;gap:12px}
+.ba-grid .ba-icon{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:16px;padding:10px;font-size:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.ba-grid .ba-title{font-size:17px}
+.big-action.ba-blue .ba-icon{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:16px;padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.hero h2{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 </style>
 </head>
 <body>
@@ -2113,7 +2123,7 @@ async function refreshKieBalance(){
     const r=await fetch('https://api.kie.ai/api/v1/chat/credit',{headers:{Authorization:'Bearer '+settings.kieApiKey}});
     const j=await r.json();
     const bal=(j&&typeof j.data==='number')?j.data:(j&&j.data&&typeof j.data.credit==='number'?j.data.credit:null);
-    el.textContent=bal!==null?('💰 Saldo render: '+Math.round(bal).toLocaleString('id-ID')+' kredit'):'Saldo render: tidak terbaca';
+    el.textContent=bal!==null?('💎 '+Math.round(bal).toLocaleString('id-ID')+' kredit'):'Saldo render: tidak terbaca';
   }catch{ el.textContent='Saldo render: gagal memeriksa'; }
 }
 async function refreshApimartBalance(){
@@ -2124,7 +2134,7 @@ async function refreshApimartBalance(){
     const r=await fetch('https://api.apimart.ai/v1/user/balance',{headers:{Authorization:'Bearer '+settings.apimartApiKey}});
     const j=await r.json();
     const bal=j.remain_credits??j.data?.remain_credits??j.data?.balance??j.balance??j.data?.credits??j.credits??null;
-    el.textContent=bal!==null?('💰 Saldo cadangan: '+(Math.round(bal*10)/10).toLocaleString('id-ID')+' kredit'):'💰 Saldo cadangan: tidak terbaca';
+    el.textContent=bal!==null?('⭐ '+(Math.round(bal*10)/10).toLocaleString('id-ID')+' kredit'):'💰 Saldo cadangan: tidak terbaca';
   }catch{ el.textContent='💰 Saldo cadangan: gagal memeriksa'; }
 }
 function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
@@ -2142,7 +2152,7 @@ function renderHome() {
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Halo, Kreator! 👋</h2>
       <p>Mau buat video seperti apa hari ini?</p>
-      <p class="status-txt" id="kieBalance" style="display:inline">💰 Saldo render: ...</p><p class="status-txt" id="apimartBalance" style="display:inline;margin-left:10px"></p> <button class="btn small" style="padding:4px 12px;min-height:0" onclick="refreshKieBalance();refreshApimartBalance()">↻</button>
+      <div class="saldo-row"><span class="saldo-pill" id="kieBalance">💎 Saldo render: ...</span><span class="saldo-pill" id="apimartBalance">⭐ Saldo cadangan: ...</span></div><button class="btn small mt-8" style="padding:4px 14px;min-height:0" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
       <button class="big-action ba-blue mt-18" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi &amp; suara</span></span><span class="ba-arrow">›</span></button>
       <div class="ba-grid">
         <button class="big-action ba-green" onclick="switchView('render')"><span class="ba-icon">✨</span><span><span class="ba-title">Buat Videonya</span><br><span class="ba-sub">Foto &amp; video AI</span></span><span class="ba-arrow">›</span></button>
