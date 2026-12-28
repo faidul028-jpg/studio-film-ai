@@ -449,6 +449,23 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 .big-action:active{transform:translateY(4px)}
 .ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media(max-width:640px){.ba-grid{grid-template-columns:1fr 1fr}.big-action{padding:16px}.big-action .ba-title{font-size:18px}.big-action .ba-icon{font-size:26px}}
+
+/* Rapikan Beranda HP seperti contoh */
+.hero{background:linear-gradient(180deg,#0d2a47,#081a2e)!important;border:1px solid rgba(125,211,252,.3);border-radius:24px;padding:22px}
+.hero p{color:#bcd9f5}
+.ba-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.big-action{box-sizing:border-box;min-width:0;overflow:hidden}
+.big-action>span{min-width:0}
+.big-action .ba-title{overflow-wrap:break-word}
+@media(max-width:640px){
+ .hero{padding:18px 14px}
+ .ba-grid .big-action{flex-direction:column;align-items:flex-start;gap:8px;padding:16px 14px;min-height:150px}
+ .ba-grid .ba-arrow{display:none}
+ .ba-grid .ba-title{font-size:19px}
+ .ba-grid .ba-sub{font-size:13px;line-height:1.35}
+ .big-action.ba-blue .ba-title{font-size:21px}
+ .big-action.ba-blue .ba-sub{font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -2072,7 +2089,7 @@ async function refreshKieBalance(){
     const r=await fetch('https://api.kie.ai/api/v1/chat/credit',{headers:{Authorization:'Bearer '+settings.kieApiKey}});
     const j=await r.json();
     const bal=(j&&typeof j.data==='number')?j.data:(j&&j.data&&typeof j.data.credit==='number'?j.data.credit:null);
-    el.textContent=bal!==null?('💰 Saldo render: '+bal.toLocaleString('id-ID')+' kredit'):'Saldo render: tidak terbaca';
+    el.textContent=bal!==null?('💰 Saldo render: '+Math.round(bal).toLocaleString('id-ID')+' kredit'):'Saldo render: tidak terbaca';
   }catch{ el.textContent='Saldo render: gagal memeriksa'; }
 }
 async function refreshApimartBalance(){
@@ -2083,7 +2100,7 @@ async function refreshApimartBalance(){
     const r=await fetch('https://api.apimart.ai/v1/user/balance',{headers:{Authorization:'Bearer '+settings.apimartApiKey}});
     const j=await r.json();
     const bal=j.remain_credits??j.data?.remain_credits??j.data?.balance??j.balance??j.data?.credits??j.credits??null;
-    el.textContent=bal!==null?('💰 Saldo cadangan: '+bal+' kredit'):'💰 Saldo cadangan: tidak terbaca';
+    el.textContent=bal!==null?('💰 Saldo cadangan: '+(Math.round(bal*10)/10).toLocaleString('id-ID')+' kredit'):'💰 Saldo cadangan: tidak terbaca';
   }catch{ el.textContent='💰 Saldo cadangan: gagal memeriksa'; }
 }
 function fillHomeLastVideo(){ const el=document.getElementById('homeLastVideo'); if(!el) return; let last=null; for(const tab of ['pakde','ping']){ try{ const h=JSON.parse(localStorage.getItem('channelHistory_'+tab)||'[]'); const v=h.find(x=>x.videoUrl); if(v && (!last || (v.at||0)>(last.at||0))) last=v; }catch{} } el.innerHTML=last?('<div class="card sub" style="text-align:center"><b>🎬 Video Terakhir</b><div class="mt-8"><video src="'+esc(last.videoUrl)+'" controls style="max-width:100%;width:420px;border-radius:16px"></video></div><div class="row mt-8" style="justify-content:center;gap:8px"><a class="btn good" style="border-radius:999px" href="'+esc(last.videoUrl)+'" target="_blank" rel="noopener">⬇ Unduh Video</a></div><p class="status-txt">'+esc(last.title||'')+'</p></div>'):''; }
