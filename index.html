@@ -928,7 +928,8 @@ const GEMINI_MODEL_OPTIONS = [
 ];
 
 const ENGINES = [
-  { id: 'muse', name: '✨ Muse Video 2 (Meta · 4–30 Detik Sekali Generate + Suara)', short: 'Muse Video 2', maxDur: 30 },
+  { id: 'muse_apimart', name: '✨ Muse Video 2 · APIMart (termurah, cadangan · 4–30 Detik + Suara)', short: 'Muse APIMart', maxDur: 30 },
+  { id: 'muse', name: '✨ Muse Video 2 · kie.ai (4–30 Detik Sekali Generate + Suara)', short: 'Muse kie.ai', maxDur: 30 },
   { id: 'veo31', name: 'Google Flow / Veo 3.1 (8 Detik Native Audio)', short: 'Veo 3.1', maxDur: 8 },
   { id: 'omniflash', name: 'Omni 1.2 Flash (5–10 Detik Cepat & Sinematik)', short: 'Omni Flash', maxDur: 10 },
   { id: 'dola', name: 'Dola AI / Seedance Fast (5–10 Detik Gerak Luwes)', short: 'Dola AI', maxDur: 10 },
@@ -1119,6 +1120,7 @@ function checkVideoPrompt(txt, { isSeed, dur, dialog, engine }) {
 /* Durasi yang benar-benar didukung tiap engine; pilihan di UI mengikuti ini. */
 function engineDurations(engineId) {
   return {
+    muse_apimart: [5, 8, 10, 15, 20, 30],
     muse: [5, 8, 10, 15, 20, 30],
     veo31: [5, 8],
     omniflash: [5, 8, 10, 15, 20, 30],
@@ -1128,7 +1130,7 @@ function engineDurations(engineId) {
     sora: [5, 8, 10, 15, 20, 30]
   }[engineId] || [5, 8, 10, 15, 20, 30];
 }
-const ENGINE_COST={muse:0.03,veo31:0.10,omniflash:0.045,dola:0.0825,seedance25:0.333,higgsfield:0.101,sora:0.03};
+const ENGINE_COST={muse_apimart:0.012,muse:0.03,veo31:0.10,omniflash:0.045,dola:0.0825,seedance25:0.333,higgsfield:0.101,sora:0.03};
 function engineCostText(engineId,totalDur){ const c=ENGINE_COST[engineId]||0.03; const usd=c*totalDur; return Math.round(usd/0.005)+' kredit (±Rp'+Math.round(usd*16000).toLocaleString('id-ID')+')'; }
 function clampDuration(engineId, dur) {
   const allowed = engineDurations(engineId);
@@ -1139,6 +1141,7 @@ function clampDuration(engineId, dur) {
 }
 /* Sintaks khas tiap engine, dimasukkan ke prompt video. */
 function engineSyntaxRule(engineId) {
+  if(engineId==='muse_apimart') engineId='muse';
   return {
     muse: 'Engine Muse Video 2 (Meta, 4-30 detik sekali generate, suara selalu ikut): tulis SATU prompt final mandiri bahasa Inggris dalam format daftar shot bernomor dengan rentang waktu yang jumlahnya sama dengan durasi klip, contoh Shot 1 (0-5s), Shot 2 (5-12s). Tiap shot menyebut kamera, siapa melakukan apa, dan dialog persis dalam tanda kutip beserta nama pembicara. Mulai dengan rasio dan jenis rekaman, lalu lokasi serta cahaya. Sebutkan hanya karakter yang benar-benar tampil, dengan nama, ciri wajah/tubuh, pakaian atau aksesori tetap, dan posisi kiri-kanan; tegaskan jumlah karakter persis dan larangan karakter tambahan, bayangan karakter lain, foto/poster karakter, atau gambar karakter di layar bila tidak diminta. Bila pengguna melampirkan gambar referensi karakter di situs video (Higgsfield/kie.ai/fal), karakter boleh dipanggil dengan tag @Image1 (Nama), @Image2 (Nama) sesuai urutan lampiran; bila tanpa referensi, jangan pakai tag. Satu aksi utama per shot dengan sebab-akibat terbaca: keadaan awal, pemicu, reaksi wajah/bahasa tubuh, hasil akhir. Jangan menumpuk perpindahan lokasi atau perubahan kostum. Kamera satu gaya konsisten, misalnya handheld smartphone goyangan ringan, subjek tetap jelas. Untuk klip 15-30 detik buat satu prompt utuh multi-shot, JANGAN dipecah jadi klip terpisah. Akhiri dengan pose akhir stabil yang jelas, lalu tag [Audio: ...] menyebut bunyi persis mengikuti perilaku dan benda; bila tanpa dialog tegaskan No human speech, bila tanpa musik tegaskan No music. Tanpa teks, subtitle, logo, atau watermark di gambar.',
     veo31: 'Engine Veo 3.1: satu shot kontinu fotorealistik, audio native; dialog dikutip persis dalam tanda kutip; sebut kamera, pencahayaan, dan ambience secara eksplisit; tanpa teks, subtitle, atau watermark di gambar.',
@@ -3844,7 +3847,7 @@ async function kieRenderClip(idx) {
   busyKeys.add('kie_' + idx); renderStudio();
   try {
     const clip = active.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', settings.kieVideoEngine || active.engine, (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || active.clipDuration || 10, active.aspect || '9:16', (KIE_MODELS[active.engine]?active.engine:(settings.kieVideoEngine || 'muse')), (taskId) => {
       active.renderResults[idx] = { state: 'generating', taskId }; saveProject(true); renderStudio();
     });
     active.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
@@ -3862,7 +3865,7 @@ async function kieRenderCat(idx) {
   busyKeys.add('kiecat_' + idx); renderCatStudio();
   try {
     const clip = c.storyboard[idx] || {};
-    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', c.renderModel || settings.kieVideoEngine || c.engine, (taskId) => {
+    const out = await kieCreateAndPoll(prompt, clip.duration || c.clipDuration || 15, c.aspect || '9:16', (KIE_MODELS[c.engine]?c.engine:(c.renderModel || settings.kieVideoEngine || 'muse')), (taskId) => {
       c.renderResults[idx] = { state: 'generating', taskId }; saveCatProject(true); renderCatStudio();
     });
     c.renderResults[idx] = { state: 'success', url: out.url, taskId: out.taskId, model: out.model, at: Date.now() };
