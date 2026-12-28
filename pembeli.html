@@ -418,7 +418,18 @@ select{color-scheme:dark;background:var(--bg-input);color:var(--text);border:1px
   body{padding-bottom:190px}
 }
 video{border-radius:16px;max-width:100%} .card video{width:100%;max-width:480px} select{border-radius:999px} .btn{border-radius:999px}
-h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacing:.04em} .card{border-radius:20px} .grid2{gap:12px} details.card summary{cursor:pointer;font-weight:800;list-style:none} details.card summary::-webkit-details-marker{display:none} .card{background:linear-gradient(180deg,rgba(56,189,248,.06),transparent)} </style>
+h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacing:.04em} .card{border-radius:20px} .grid2{gap:12px} details.card summary{cursor:pointer;font-weight:800;list-style:none} details.card summary::-webkit-details-marker{display:none} .card{background:linear-gradient(180deg,rgba(56,189,248,.06),transparent)} 
+/* Studio Channel publik seperti contoh */
+.chan-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.chan-card{border-radius:22px;padding:20px 14px;text-align:left;color:#fff;cursor:pointer;position:relative;overflow:hidden;font-family:inherit;border:1px solid rgba(255,255,255,.35)}
+.chan-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 65%);pointer-events:none}
+.chan-card .cc-icon{font-size:40px}
+.chan-card .cc-title{font-size:19px;font-weight:800;margin-top:8px;line-height:1.2}
+.chan-card .cc-sub{font-size:13px;opacity:.9;margin-top:4px}
+.cc-blue{background:linear-gradient(180deg,#1d6fd1,#0a2c5e);box-shadow:0 6px 0 #123a7a,0 0 24px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.cc-purple{background:linear-gradient(180deg,#7c3aed,#3b0764);box-shadow:0 6px 0 #2e1065,0 0 24px rgba(167,139,250,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.chan-card.sel{outline:3px solid #38bdf8;outline-offset:2px}
+</style>
 </head>
 <body>
   <div id="drawerOverlay" class="drawer-overlay" onclick="toggleSidebar(false)"></div>
@@ -1718,7 +1729,7 @@ function charDataText(chars){
 }
 async function aiCheckStory(idea, chars, dur, extraRules){
   const system='Kamu pemeriksa cerita video AI. Jawab dalam bahasa Indonesia sederhana yang mudah dibaca pemilik channel. Jangan membuat prompt video, tugasmu hanya memeriksa dan menjelaskan.';
-  const prompt=`Ide pemilik: ${idea}\nDurasi: ${dur} detik.\nKarakter yang dipilih dari Bank Aktor:\n${chars.length?charDataText(chars):'(tidak ada karakter dipilih)'}\n${extraRules||''}\nTugasmu memvalidasi, bukan sekadar mengomentari. Periksa: cerita muat dalam ${dur} detik atau tidak, jumlah tokoh sesuai karakter terpilih, tidak ada gerakan rumit yang hasilnya akan aneh (plastik robek, menuang cairan, jari tangan detail), aturan channel di atas dilanggar atau tidak, tetapi ide pemilik MENANG atas aturan bawaan: pemeran, durasi, lokasi, dan siapa berbicara mengikuti ide pemilik dan karakter terpilih, jangan menolak karena beda dari bawaan. Yang tetap diperingatkan hanya janji pekerjaan atau uang atas nama tokoh dan gerakan terlalu rumit. Periksa juga detik pertama sudah lucu atau menarik atau belum.\nTulis hasil cek persis dengan urutan ini:\n1. STATUS: tulis persis salah satu, LAYAK GENERATE atau BELUM LAYAK, lalu satu kalimat alasannya.\n2. KARAKTER: untuk tiap karakter bernomor, sebut nama, ciri yang terbaca, dan perannya dalam cerita ini. Kalau ada data KOSONG, tulis PERINGATAN data kosong itu.\n3. ALUR CERITA PER DETIK: bagi ${dur} detik jadi beberapa bagian, tulis apa yang terjadi di tiap bagian.\n4. SUARA: siapa bersuara apa, siapa diam.\n5. YANG HARUS DIPERBAIKI DAN SOLUSINYA: setiap larangan atau peringatan WAJIB disertai solusi pengganti yang tetap lucu atau menyentuh dan bisa dirender dengan gerakan sederhana, jangan hanya melarang. Tulis tidak ada kalau sudah layak.\n6. IDE VERSI PERBAIKAN SIAP PAKAI: tulis ulang ide pemilik dalam 2-4 kalimat dengan solusi di atas sudah diterapkan, siap disalin pemilik ke kolom ide. Kalau sudah layak, tulis ulang ide aslinya apa adanya.\n7. JUDUL DAN CAPTION SIAP SALIN: satu judul pendek yang menarik, lalu caption biasa bercerita hanya menyebut karakter yang tampil, tanpa pertanyaan paksa kepada penonton, tanpa penjelasan AI di caption, diakhiri 3 hashtag yang sesuai. Untuk Ping Adventure caption berupa judul dan deskripsi YouTube anak.`;
+  const prompt=`Ide pemilik: ${idea}\nDurasi: ${dur} detik.\nKarakter yang dipilih dari Bank Aktor:\n${chars.length?charDataText(chars):'(tidak ada karakter dipilih)'}\n${extraRules||''}\nTugasmu memvalidasi, bukan sekadar mengomentari. Periksa: cerita muat dalam ${dur} detik atau tidak, jumlah tokoh sesuai karakter terpilih, tidak ada gerakan rumit yang hasilnya akan aneh (plastik robek, menuang cairan, jari tangan detail), aturan channel di atas dilanggar atau tidak, tetapi ide pemilik MENANG atas aturan bawaan: pemeran, durasi, lokasi, dan siapa berbicara mengikuti ide pemilik dan karakter terpilih, jangan menolak karena beda dari bawaan. Yang tetap diperingatkan hanya janji pekerjaan atau uang atas nama tokoh dan gerakan terlalu rumit. Periksa juga detik pertama sudah lucu atau menarik atau belum.\nTulis hasil cek persis dengan urutan ini:\n1. STATUS: tulis persis salah satu, LAYAK GENERATE atau BELUM LAYAK, lalu satu kalimat alasannya.\n2. KARAKTER: untuk tiap karakter bernomor, sebut nama, ciri yang terbaca, dan perannya dalam cerita ini. Kalau ada data KOSONG, tulis PERINGATAN data kosong itu.\n3. ALUR CERITA PER DETIK: bagi ${dur} detik jadi beberapa bagian, tulis apa yang terjadi di tiap bagian.\n4. SUARA: siapa bersuara apa, siapa diam.\n5. YANG HARUS DIPERBAIKI DAN SOLUSINYA: setiap larangan atau peringatan WAJIB disertai solusi pengganti yang tetap lucu atau menyentuh dan bisa dirender dengan gerakan sederhana, jangan hanya melarang. Tulis tidak ada kalau sudah layak.\n6. IDE VERSI PERBAIKAN SIAP PAKAI: tulis ulang ide pemilik dalam 2-4 kalimat dengan solusi di atas sudah diterapkan, siap disalin pemilik ke kolom ide. Kalau sudah layak, tulis ulang ide aslinya apa adanya.\n7. JUDUL DAN CAPTION SIAP SALIN: satu judul pendek yang menarik, lalu caption biasa bercerita hanya menyebut karakter yang tampil, tanpa pertanyaan paksa kepada penonton, tanpa penjelasan AI di caption, diakhiri 3 hashtag yang sesuai. Untuk video panjang caption berupa judul dan deskripsi YouTube.`;
   return await callGeminiText({system, prompt});
 }
 async function quickCheck(btn){
@@ -1737,31 +1748,23 @@ async function quickCheck(btn){
 }
 
 const CHANNELS={
-  karwo:{label:'👴 Pakde Karwo · Facebook Juragan Karwo', dur:20,
-    rules:`Aturan channel Pakde Karwo:
-- Pemeran adalah karakter yang dicentang pemilik di Bank Aktor, namanya mengikuti karakter terpilih itu.
-- Bawaan: Pakde tidak berbicara, hanya ekspresi dan gerakan tangan. Kucing mengeong sesuai gerakan mulutnya. Kalau ide pemilik menulis Pakde atau kucing berbicara, ikuti ide pemilik.
-- Cerita: masalah atau hal lucu di detik pertama, perjuangan lucu, akhir mengharukan, muat dalam durasi pilihan pemilik.
-- Bawaan lokasi rumah Indonesia biasa, gaya rekaman HP asli, cahaya alami, sedikit goyang, tanpa gaya sinematik. Kalau ide pemilik menyebut lokasi lain, ikuti ide pemilik.
+  karwo:{label:'📱 Video Pendek Viral · Facebook, TikTok, Reels', dur:20,
+    rules:`Aturan channel Video Pendek Viral (boleh kamu edit sesuai channelmu):
+- Nama channel dan pemeran mengikuti isian pemilik dan karakter yang dicentang di Bank Aktor.
+- Cerita: masalah atau hal lucu di detik pertama, perjuangan lucu, akhir mengharukan atau lucu, muat dalam durasi pilihan pemilik.
+- Bawaan gaya rekaman HP asli, cahaya alami, sedikit goyang. Kalau ide pemilik menyebut gaya atau lokasi lain, ikuti ide pemilik.
 - Gerakan sederhana saja, satu aksi jelas per bagian.
-- Pakde tokoh fiktif AI, tidak mengaku manusia asli, tidak menjanjikan pekerjaan atau uang.
-- Ide lama yang ditinggalkan tidak diusulkan lagi: Dunia Mini, Renovasi Mustahil, Mesin Waktu Desa.`},
-  ping:{label:'🐣 Ping Adventure · YouTube Anak', dur:20,
-    rules:`Aturan channel Ping Adventure (dari data vidIQ channel ini):
-- Penonton anak-anak, isi aman, cerah, sederhana.
-- UTAMA: video panjang 8-10 menit petualangan makhluk besar dan dunia fantasi (burung raksasa, dinosaurus, lembah ajaib), karena format ini yang menghasilkan subscriber.
-- Lagu hanya selingan, bukan utama: lagu ditonton lama tetapi subscribernya sedikit.
-- Shorts bukan mesin pertumbuhan channel ini.
-- Judul menyebut makhluk dan dunianya, mengikuti pola video yang ramai.
-- Awal video langsung masuk dunia petualangannya, tanpa pembukaan lama.
-- Akhir video mengarahkan ke petualangan berikutnya, karena penonton banyak datang dari video terkait.
-- Pengulangan kata, warna, angka di dalam petualangan.
-- Judul dan deskripsi YouTube dibuatkan sekalian.
-- Pengingat tanda made for kids setiap episode.
-- GAYA VISUAL WAJIB: semi-realistic cinematic, photorealistic environment, natural sunlight, detailed scales and fur, animated characters in a real-looking world. BUKAN kartun 3D polos, bukan gaya rekaman HP.
-- Ping: anak laki-laki sekitar 7 tahun, rambut hitam berantakan, jersey biru tua-putih nomor 86, celana pendek biru tua. Oyen: kucing oranye belang, mata hijau, kalung biru bandul emas, bisa berbicara. Wajah, rambut, pakaian, warna WAJIB sama di semua adegan, memakai character sheet tetap.
-- Full video berdialog Ping dan Oyen, tanpa narator.
-- Karakter tamu 1-2 per episode, dibuatkan character sheet persegi 1:1 gaya semi-realistis yang sama, maksimal 4 karakter per adegan.`}
+- Suara mengikuti spesies dan ide pemilik: hewan bersuara hewannya, manusia bicara hanya bila ide pemilik memintanya.
+- Tokoh fiktif AI tidak mengaku manusia asli dan tidak menjanjikan pekerjaan atau uang.`},
+  ping:{label:'🎬 Video Panjang Cerita · YouTube', dur:20,
+    rules:`Aturan channel Video Panjang Cerita (boleh kamu edit sesuai channelmu):
+- Nama channel, pemeran, dan gaya visual mengikuti isian pemilik dan karakter yang dicentang di Bank Aktor.
+- Video panjang 5-10 menit dibagi 16-20 adegan, kerangka cerita dikunci dulu, adegan dirender satu per satu berurutan.
+- Dialog penuh antar karakter, tanpa narator, kecuali ide pemilik meminta lain.
+- Wajah, pakaian, dan warna karakter wajib sama di semua adegan memakai character sheet tetap.
+- Maksimal 4 karakter per adegan, tamu 1-2 per episode.
+- Awal langsung masuk cerita, akhir mengarahkan ke episode berikutnya.
+- Judul dan deskripsi YouTube dibuatkan sekalian. Bila penonton anak, isi aman dan ingatkan tanda made for kids.`}
 };
 let channelState=(()=>{ try{ const s=JSON.parse(localStorage.getItem('channelState')||'null'); if(s) return {...s, refFiles:[]}; }catch(e){} return {tab:'karwo', ideas:[], check:'', idea:'', myIdea:'', charIds:null, refFiles:[]}; })();
 function saveChannelState(){ try{ const {refFiles, ...rest}=channelState; localStorage.setItem('channelState', JSON.stringify(rest)); }catch(e){} }
@@ -1772,17 +1775,19 @@ function renderChannel(){
   const ch=CHANNELS[channelState.tab];
   const hist=channelHistory(channelState.tab);
   $('appContent').innerHTML=`
-  <section class="card"><h2>📺 Studio Channel</h2>
-    <p class="status-txt">Otak AI tiap channel sudah berisi aturannya. Tidak ada upload otomatis, Bang upload sendiri.</p>
+  <section class="card"><h2>📺 Studio Channel Saya</h2>
+    <p class="status-txt">Pilih jenis channelmu, isi nama channel dan karaktermu sendiri. Tidak ada upload otomatis, kamu upload sendiri.</p>
     <div class="card sub mt-8"><b>Cara pakai, urut dari atas ke bawah:</b><br>
     1️⃣ Pilih channel dan mau buat video pendek atau panjang.<br>
     2️⃣ Centang karakter yang tampil, upload character sheet mereka sebagai foto referensi.<br>
     3️⃣ Tulis ide satu kalimat, klik Generate 2 Ide, pilih satu ide.<br>
     4️⃣ Video pendek: Cek Cerita Dulu, lalu Generate Video. Video panjang: Buat Cerita Panjang, lalu render adegan satu per satu dari prompt tiap adegan.<br>
     5️⃣ Kredit hanya terpakai saat Generate Video, dan selalu ada konfirmasi biaya dulu.</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()">${c.label}</button>`).join('')}</div>
+    <div class="chan-grid">${Object.entries(CHANNELS).map(([id,c])=>`<button class="chan-card ${id==='karwo'?'cc-blue':'cc-purple'} ${channelState.tab===id?'sel':''}" onclick="channelState={...channelState,tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()"><div class="cc-icon">${id==='karwo'?'📱':'🎬'}</div><div class="cc-title">${id==='karwo'?'Video Pendek Viral':'Video Panjang Cerita'}</div><div class="cc-sub">${id==='karwo'?'Facebook, TikTok, Reels · 9:16':'YouTube · 16:9 · 5-10 menit'}</div></button>`).join('')}</div>
+    <label>🐾 Nama Channel Kamu</label>
+    <input placeholder="Contoh: Kucing Kampungku" value="${esc(channelState.channelName||'')}" oninput="channelState.channelName=this.value;saveChannelState()" style="width:100%;padding:14px;border-radius:16px;font-size:16px">
     <div class="row mt-8"><button class="btn small danger" onclick="if(confirm('Bersihkan ide, hasil cek, dan cerita panjang di layar? Riwayat tetap tersimpan.')){channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';channelState.pingStory='';saveChannelState();renderChannel();showToast('Layar bersih, siap mulai dari awal','good')}">🧹 Bersihkan Layar, Mulai dari Awal</button></div>
-    <label class="mt-12">Bang mau buat apa?</label>
+    <label class="mt-12">Kamu mau buat apa?</label>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <button class="btn ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'primary':''}" onclick="channelState.mode='short';channelState.ratio='9:16';saveChannelState();renderChannel()">⚡ Video Pendek / Shorts (1 klip)</button>
       <button class="btn ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'primary':''}" onclick="channelState.mode='long';channelState.ratio='16:9';channelState.dur=30;saveChannelState();renderChannel()">📖 Video Panjang 8-10 Menit (banyak adegan)</button>
@@ -1794,14 +1799,14 @@ function renderChannel(){
     </details>
     <label class="mt-12">Karakter yang tampil (dari Bank Aktor, centang yang dipakai)</label>
     <div class="row" style="flex-wrap:wrap;gap:10px">${vault.actors.map(a=>{const on=channelState.charIds?channelState.charIds.includes(a.id):channelChars().some(c=>c.id===a.id);const img=previewImages['vault_actor_'+a.id];return `<label style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:8px;border-radius:16px;border:2px solid ${on?'#38bdf8':'transparent'};background:var(--surface,#1f2937)"><input type="checkbox" class="channelCharBox" value="${a.id}" ${on?'checked':''} onchange="channelState.charIds=[...document.querySelectorAll('.channelCharBox:checked')].map(x=>x.value);saveChannelState();renderChannel()" style="width:20px;height:20px">${img?`<img src="${img}" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:'<span style="font-size:40px">🎭</span>'}<b>${esc(a.name)}</b></label>`}).join('') || '<span class="status-txt">Belum ada karakter. Tambahkan dulu di menu Bank Aktor &amp; Lokasi.</span>'}</div>
-    <label class="mt-12">Ide Bang (satu kalimat saja, AI yang mengembangkan)</label>
-    <textarea id="channelMyIdea" oninput="channelState.myIdea=this.value;saveChannelState()" style="min-height:90px;font-size:17px;border-radius:16px;padding:14px" placeholder="Tulis ide Bang di sini, satu kalimat saja. Contoh: Ping dan Oyen bertemu dinosaurus biru di Pulau Awan">${esc(channelState.myIdea||'')}</textarea>
+    <label class="mt-12">Ide Kamu (satu kalimat saja, AI yang mengembangkan)</label>
+    <textarea id="channelMyIdea" oninput="channelState.myIdea=this.value;saveChannelState()" style="min-height:90px;font-size:17px;border-radius:16px;padding:14px" placeholder="Tulis idemu di sini, satu kalimat saja. Contoh: kucing oren merebut kerupuk terakhir tuannya">${esc(channelState.myIdea||'')}</textarea>
     <div class="row mt-12" style="flex-wrap:wrap;gap:8px">
       <button class="btn primary" onclick="channelGenIdeas(this)">💡 Generate 2 Ide · 3 credit</button>
     </div>
     <div id="channelIdeas" class="mt-12">${channelState.ideas.map((t,i)=>`<div class="card sub mt-8"><b>${i+1}. ${esc(t)}</b><div class="row mt-8"><button class="btn small" onclick="channelPick(${i})">Pilih Ide Ini</button></div></div>`).join('')}</div>
-    <label class="mt-12">Ide terpilih / ide Bang sendiri</label>
-    <textarea id="channelIdea" oninput="channelState.idea=this.value;saveChannelState()" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis ide Bang sendiri di sini">${esc(channelState.idea)}</textarea>
+    <label class="mt-12">Ide terpilih / idemu sendiri</label>
+    <textarea id="channelIdea" oninput="channelState.idea=this.value;saveChannelState()" style="min-height:64px" placeholder="Pilih ide di atas, atau tulis idemu sendiri di sini">${esc(channelState.idea)}</textarea>
     <div class="grid-3 mt-8">
       <div><label>⏱ Durasi</label><select id="channelDur" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.dur=Number(this.value);saveChannelState();renderChannel()">${[10,15,20,30].map(d=>`<option value="${d}" ${d===(channelState.dur||ch.dur)?'selected':''}>${d} detik</option>`).join('')}</select></div>
       <div style="flex:1;min-width:0"><label>📐 Rasio</label><select id="channelRatio" style="border-radius:999px;padding:14px;font-size:16px" onchange="channelState.ratio=this.value;saveChannelState();renderChannel()">${['9:16','16:9','1:1'].map(r=>`<option value="${r}" ${r===(channelState.ratio||(channelState.tab==='ping'?'16:9':'9:16'))?'selected':''}>${r}${r==='9:16'?' (Shorts/Reels)':r==='16:9'?' (YouTube panjang)':''}</option>`).join('')}</select></div>
@@ -1809,7 +1814,7 @@ function renderChannel(){
       ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='short'?'<div><label>&nbsp;</label><button class="btn" style="width:100%;font-size:16px;padding:13px" onclick="channelCheck(this)">🔍 Cek Cerita Dulu · 3 credit</button></div>':''}
     </div>
     <div id="channelCheckResult">${channelState.check?'<div class="card sub mt-12"><h3>🔍 Hasil Cek AI Klip Pendek (kredit video aman)</h3><button class="btn small danger mt-8" onclick="channelState.check=\'\';saveChannelState();renderChannel()">🗑 Hapus Hasil Video Pendek</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.check)+'</pre></div>':''}</div>
-    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang Ping Adventure 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>{const st=(channelState.pingStatus||{})[i];const label=st==='acc'?'✅ Adegan '+(i+1)+' disetujui':st==='rendered'?'🎞 Adegan '+(i+1)+' sudah dirender':'🎬 Adegan '+(i+1);return '<span style="display:inline-flex;gap:4px;align-items:center"><button class="btn small" onclick="pingSceneToIdea('+i+')">'+label+'</button><button class="btn small" title="Tandai adegan ini disetujui" onclick="pingSceneMark('+i+',\'acc\')">✅</button></span>'}).join('')+'</div><p class="status-txt mt-8">Peta Film: kerangka di atas terkunci, adegan dirender berurutan satu per satu. Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas, lalu Generate Video di bawah. Biaya tampil sebelum render. Sesudah hasil adegan bagus, tekan tombol ✅ di samping adegan itu supaya adegan berikutnya menyambung dengan benar.</p></div></div>':'')+'</div>':''}
+    ${(channelState.mode||(channelState.tab==='ping'?'long':'short'))==='long'?'<button class="btn primary mt-12" style="width:100%;font-size:16px;padding:14px" onclick="pingLongStory(this)">📖 Buat Cerita Panjang 8-10 Menit Berdialog (per Adegan 30 Detik)</button><div id="pingStoryResult" class="mt-12">'+(channelState.pingStory?'<div class="card sub"><h3>📖 Cerita Panjang 8-10 Menit</h3><button class="btn small danger mt-8" onclick="channelState.pingStory=\'\';saveChannelState();renderChannel()">🗑 Bersihkan Cerita Panjang</button><pre style="white-space:pre-wrap;font-size:14px;line-height:1.6">'+esc(channelState.pingStory)+'</pre><button class="btn small good mt-8" onclick="navigator.clipboard.writeText(channelState.pingStory);showToast(\'Cerita tersalin\',\'good\')">📋 Salin Cerita</button><div class="mt-8"><b>Render per adegan:</b><div class="row mt-8" style="flex-wrap:wrap;gap:8px">'+pingScenes().map((sc,i)=>{const st=(channelState.pingStatus||{})[i];const label=st==='acc'?'✅ Adegan '+(i+1)+' disetujui':st==='rendered'?'🎞 Adegan '+(i+1)+' sudah dirender':'🎬 Adegan '+(i+1);return '<span style="display:inline-flex;gap:4px;align-items:center"><button class="btn small" onclick="pingSceneToIdea('+i+')">'+label+'</button><button class="btn small" title="Tandai adegan ini disetujui" onclick="pingSceneMark('+i+',\'acc\')">✅</button></span>'}).join('')+'</div><p class="status-txt mt-8">Peta Film: kerangka di atas terkunci, adegan dirender berurutan satu per satu. Klik adegan, prompt-nya masuk ke kolom ide terpilih di atas, lalu Generate Video di bawah. Biaya tampil sebelum render. Sesudah hasil adegan bagus, tekan tombol ✅ di samping adegan itu supaya adegan berikutnya menyambung dengan benar.</p></div></div>':'')+'</div>':''}
     <div class="row mt-8"><button class="btn small" onclick="testLastFrame(this)">🧪 Tes Frame Akhir (gratis, tanpa render)</button></div>
     <div id="lastFrameTest" class="mt-8"></div>
     <label class="mt-12" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="channelUseLastFrame" checked> 🔗 Sambung dari frame akhir klip sebelumnya (klip berikutnya mulai persis dari akhir klip lalu)</label>
