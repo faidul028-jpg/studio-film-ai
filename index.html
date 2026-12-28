@@ -542,6 +542,17 @@ html,body{background:#020b18}
 .ratio-pill.sel{background:linear-gradient(180deg,#38bdf8,#1d4ed8);border-color:rgba(255,255,255,.5);box-shadow:0 5px 0 #123a7a,0 0 20px rgba(56,189,248,.55),inset 0 1px 0 rgba(255,255,255,.55)}
 .ratio-pill b{font-size:19px;display:block}
 .ratio-pill small{opacity:.85}
+
+/* Kartu channel Studio Channel pribadi */
+.chan-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.chan-card{border-radius:22px;padding:20px 14px;text-align:left;color:#fff;cursor:pointer;position:relative;overflow:hidden;font-family:inherit;border:1px solid rgba(255,255,255,.35)}
+.chan-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 65%);pointer-events:none}
+.chan-card .cc-icon{font-size:40px}
+.chan-card .cc-title{font-size:19px;font-weight:800;margin-top:8px;line-height:1.2}
+.chan-card .cc-sub{font-size:13px;opacity:.9;margin-top:4px}
+.cc-blue{background:linear-gradient(180deg,#1d6fd1,#0a2c5e);box-shadow:0 6px 0 #123a7a,0 0 24px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.cc-purple{background:linear-gradient(180deg,#7c3aed,#3b0764);box-shadow:0 6px 0 #2e1065,0 0 24px rgba(167,139,250,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.chan-card.sel{outline:3px solid #38bdf8;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1883,7 +1894,7 @@ function renderChannel(){
     3️⃣ Tulis ide satu kalimat, klik Generate 2 Ide, pilih satu ide.<br>
     4️⃣ Video pendek: Cek Cerita Dulu, lalu Generate Video. Video panjang: Buat Cerita Panjang, lalu render adegan satu per satu dari prompt tiap adegan.<br>
     5️⃣ Kredit video hanya terpakai saat Generate Video, chat kecil untuk ide/cek cerita, dan selalu ada konfirmasi biaya dulu.</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(CHANNELS).map(([id,c])=>`<button class="btn ${channelState.tab===id?'primary':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()">${c.label}</button>`).join('')}</div>
+    <div class="chan-grid">${Object.entries(CHANNELS).map(([id,c])=>`<button class="chan-card ${id==='karwo'?'cc-blue':'cc-purple'} ${channelState.tab===id?'sel':''}" onclick="channelState={tab:'${id}',ideas:[],check:'',idea:'',charIds:null,refFiles:[]};renderChannel()"><div class="cc-icon">${id==='karwo'?'👴':'🐣'}</div><div class="cc-title">${id==='karwo'?'Pakde Karwo':'Ping Adventure'}</div><div class="cc-sub">${id==='karwo'?'Facebook Juragan Karwo · 9:16':'YouTube Anak · 16:9'}</div></button>`).join('')}</div>
     <div class="row mt-8"><button class="btn small danger" onclick="if(confirm('Bersihkan ide, hasil cek, dan cerita panjang di layar? Riwayat tetap tersimpan.')){channelState.ideas=[];channelState.check='';channelState.idea='';channelState.myIdea='';channelState.pingStory='';saveChannelState();renderChannel();showToast('Layar bersih, siap mulai dari awal','good')}">🧹 Bersihkan Layar, Mulai dari Awal</button></div>
     <label class="mt-12">Bang mau buat apa?</label>
     <div class="row" style="flex-wrap:wrap;gap:8px">
