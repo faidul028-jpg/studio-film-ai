@@ -500,6 +500,25 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
 .ba-grid .ba-title{font-size:17px}
 .big-action.ba-blue .ba-icon{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:16px;padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .hero h2{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Persis contoh v2: latar gelap polos, glow neon */
+html,body{background:#020b18}
+.hero{background:transparent!important;border:none!important;box-shadow:none!important;padding:10px 4px}
+.hero::after{display:none}
+.card-kicker{color:#dbeafe;letter-spacing:.35em}
+.hero h2{font-size:38px}
+.saldo-pill{border-radius:20px;padding:12px 16px;box-shadow:0 0 18px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer}
+.big-action{border-radius:24px}
+.ba-blue{box-shadow:0 6px 0 #123a7a,0 0 28px rgba(56,189,248,.65),inset 0 1px 0 rgba(255,255,255,.65)}
+.ba-green{box-shadow:0 6px 0 #14532d,0 0 24px rgba(34,197,94,.5),inset 0 1px 0 rgba(255,255,255,.55)}
+.ba-orange{box-shadow:0 6px 0 #7c2d12,0 0 24px rgba(249,115,22,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+.ba-dark{box-shadow:0 6px 0 rgba(0,0,0,.5),0 0 20px rgba(56,189,248,.3),inset 0 1px 0 rgba(255,255,255,.3)}
+.ba-grid .ba-title{font-size:16px;white-space:nowrap}
+.ba-grid .ba-sub{font-size:12.5px;white-space:nowrap}
+.ba-grid .ba-icon{border-radius:14px;padding:9px;font-size:22px}
+.mini-card{box-shadow:0 6px 0 rgba(0,0,0,.45),0 0 22px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.mini-card .mc-icon{font-size:52px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.mini-card .mc-title{font-size:15px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2152,7 +2171,7 @@ function renderHome() {
       <div class="card-kicker">AI CONTENT STUDIO PRO</div>
       <h2>Halo, Kreator! 👋</h2>
       <p>Mau buat video seperti apa hari ini?</p>
-      <div class="saldo-row"><span class="saldo-pill" id="kieBalance">💎 Saldo render: ...</span><span class="saldo-pill" id="apimartBalance">⭐ Saldo cadangan: ...</span></div><button class="btn small mt-8" style="padding:4px 14px;min-height:0" onclick="refreshKieBalance();refreshApimartBalance()">↻ Perbarui Saldo</button>
+      <div class="saldo-row"><span class="saldo-pill" id="kieBalance" onclick="refreshKieBalance();refreshApimartBalance()">💎 Saldo render: ...</span><span class="saldo-pill" id="apimartBalance" onclick="refreshKieBalance();refreshApimartBalance()">⭐ Saldo cadangan: ...</span></div>
       <button class="big-action ba-blue mt-18" onclick="genState.mode='edit';saveGenHistory();switchView('genvideo')"><span class="ba-icon">✂️</span><span><span class="ba-title">Edit Video Langsung</span><br><span class="ba-sub">Ganti pemeran, lokasi &amp; suara</span></span><span class="ba-arrow">›</span></button>
       <div class="ba-grid">
         <button class="big-action ba-green" onclick="switchView('render')"><span class="ba-icon">✨</span><span><span class="ba-title">Buat Videonya</span><br><span class="ba-sub">Foto &amp; video AI</span></span><span class="ba-arrow">›</span></button>
