@@ -466,6 +466,14 @@ h1,h2,h3,.brand-title{letter-spacing:-.03em;font-weight:800} label{letter-spacin
  .big-action.ba-blue .ba-title{font-size:21px}
  .big-action.ba-blue .ba-sub{font-size:13.5px}
 }
+
+/* Kilap putih mengkilap seperti contoh */
+.btn,.big-action,.nav-btn.active{position:relative;overflow:hidden}
+.btn::after,.big-action::after,.nav-btn.active::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,rgba(255,255,255,.05) 55%,transparent 70%);pointer-events:none}
+.big-action::before{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));border-radius:22px 22px 50% 50%;pointer-events:none}
+.btn.primary::before,.btn.good::before{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));border-radius:16px 16px 50% 50%;pointer-events:none}
+.card{position:relative}
+.card::after{content:"";position:absolute;inset:0;border-radius:20px;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.05) 50%,transparent 60%);pointer-events:none}
 </style>
 </head>
 <body>
